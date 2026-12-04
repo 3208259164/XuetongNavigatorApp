@@ -154,7 +154,10 @@ private fun NavRow(item: NavItem) {
             .fillMaxWidth()
             .clickable {
                 runCatching {
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+                    ctx.startActivity(
+                        android.content.Intent(ctx, WebViewActivity::class.java)
+                            .putExtra(WebViewActivity.EXTRA_URL, item.url)
+                    )
                 }
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),

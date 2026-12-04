@@ -421,6 +421,11 @@
             android:authorities="${applicationId}.launchgate"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.nav.WebViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ComposeEmptyActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" />
     </application>
 
 </manifest>
