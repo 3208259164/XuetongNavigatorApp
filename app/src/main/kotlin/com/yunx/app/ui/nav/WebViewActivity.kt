@@ -7,18 +7,21 @@
 package com.yunx.app.ui.nav
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Environment
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -30,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 
 /**
  * 站点浏览页，照 X（推特）2025 年的外链形态做：
@@ -348,10 +352,50 @@ class WebViewActivity : Activity() {
         }.toTypedArray()
         android.app.AlertDialog.Builder(this)
             .setTitle("发现 ${urls.size} 个可下载资源")
-            .setItems(labels) { _, i -> sendToResolver(urls[i]) }
+            .setItems(labels) { _, i ->
+                val u = urls[i]
+                if (found[u] == "HLS") {
+                    Toast.makeText(this, "播放列表交给云析处理", Toast.LENGTH_SHORT).show()
+                    sendToResolver(u)
+                } else {
+                    downloadWithHeaders(u)
+                }
+            }
             .setMessage("选中后交给云析的解析器处理")
             .setNegativeButton("关闭", null)
             .show()
+    }
+
+    /**
+     * 带防盗链请求头直接下载。
+     * 很多影视站/图床的资源光有 URL 打不开，必须带 Referer 和 Cookie，
+     * 这里从当前 WebView 取，交给系统 DownloadManager 落盘。
+     */
+    private fun downloadWithHeaders(url: String) {
+        runCatching {
+            val dm = getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager
+            val req = DownloadManager.Request(Uri.parse(url))
+            val wv = web
+            val referer = wv?.url ?: url
+            req.addRequestHeader("Referer", referer)
+            val ua = wv?.settings?.userAgentString
+            if (!ua.isNullOrBlank()) req.addRequestHeader("User-Agent", ua)
+            val cookie = CookieManager.getInstance().getCookie(url)
+            if (!cookie.isNullOrBlank()) req.addRequestHeader("Cookie", cookie)
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nameFromUrl(url))
+            req.setTitle(nameFromUrl(url))
+            dm.enqueue(req)
+            Toast.makeText(this, "已开始下载：${nameFromUrl(url)}", Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(this, "下载失败：${it.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun nameFromUrl(url: String): String {
+        val base = url.substringBefore('?').substringAfterLast('/')
+        val name = if (base.isBlank() || !base.contains('.')) "xuetong_${System.currentTimeMillis()}.mp4" else base
+        return name.take(120)
     }
 
     /** 把链接交给云析的解析页（ACTION_SEND + EXTRA_TEXT） */
