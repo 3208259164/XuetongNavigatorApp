@@ -44,6 +44,8 @@ class WebViewActivity : Activity() {
     private var prog: ProgressBar? = null
     private var bar: LinearLayout? = null
     private var sheet: LinearLayout? = null
+    private var findBtn: TextView? = null
+    private val found = LinkedHashMap<String, String>()
 
     private var peekPx = 0
     private var expandPx = 0
@@ -104,6 +106,23 @@ class WebViewActivity : Activity() {
                 override fun onPageStarted(view: WebView?, u: String?, f: Bitmap?) {
                     hostView?.text = hostOf(u ?: "")
                 }
+
+                // 资源嗅探：抓播放列表与媒体文件
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
+                    val u = request?.url?.toString() ?: return null
+                    val low = u.lowercase()
+                    val kind = when {
+                        low.contains(".m3u8") -> "HLS"
+                        low.contains(".mp4") -> "MP4"
+                        low.contains(".webm") -> "WEBM"
+                        low.contains(".flv") -> "FLV"
+                        low.contains(".mp3") -> "MP3"
+                        low.contains(".m4a") -> "M4A"
+                        else -> null
+                    }
+                    if (kind != null) addFound(u, kind)
+                    return null
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -151,11 +170,16 @@ class WebViewActivity : Activity() {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE; setPadding(dp(4), 0, dp(4), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
+        findBtn = TextView(this).apply {
+            text = "\u2193"; textSize = 17f; setTextColor(Color.parseColor("#2F6BFF"))
+            setPadding(dp(10), dp(2), dp(10), dp(2)); visibility = View.GONE
+            setOnClickListener { showFound() }
+        }
         val more = TextView(this).apply {
             text = "\u22EF"; textSize = 22f; setTextColor(Color.parseColor("#1A1A1A"))
             setPadding(dp(4), 0, dp(12), dp(4)); setOnClickListener { showMenu() }
         }
-        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(more)
+        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(findBtn); toolbar.addView(more)
         return toolbar
     }
 
@@ -304,6 +328,45 @@ class WebViewActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { setMargins(0, 0, dp(10), 0) }
         }
+
+    private fun addFound(url: String, kind: String) {
+        if (found.containsKey(url) || found.size >= 40) return
+        found[url] = kind
+        runOnUiThread {
+            findBtn?.let {
+                it.visibility = View.VISIBLE
+                it.text = "\u2193 ${found.size}"
+            }
+        }
+    }
+
+    private fun showFound() {
+        if (found.isEmpty()) return
+        val urls = found.keys.toList()
+        val labels = urls.map { u ->
+            found[u] + "  \u00B7  " + u.substringAfterLast('/').take(56)
+        }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("发现 ${urls.size} 个可下载资源")
+            .setItems(labels) { _, i -> sendToResolver(urls[i]) }
+            .setMessage("选中后交给云析的解析器处理")
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    /** 把链接交给云析的解析页（ACTION_SEND + EXTRA_TEXT） */
+    private fun sendToResolver(url: String) {
+        runCatching {
+            startActivity(
+                Intent(this, com.yunx.app.MainActivity::class.java).apply {
+                    action = Intent.ACTION_SEND
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, url)
+                    addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                }
+            )
+        }
+    }
 
     private fun showMenu() {
         val wv = web ?: return
