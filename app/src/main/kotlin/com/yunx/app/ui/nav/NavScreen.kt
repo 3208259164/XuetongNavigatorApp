@@ -61,7 +61,7 @@ data class NavItem(
 
 /** 从 assets/nav/links.json 读取全部条目 */
 private fun loadNavItems(ctx: Context): List<NavItem> {
-    val txt = ctx.assets.open("nav/links.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    val txt = NavStore.readText(ctx)
     val arr = JSONObject(txt).getJSONArray("links")
     val out = ArrayList<NavItem>(arr.length())
     for (i in 0 until arr.length()) {
@@ -99,11 +99,18 @@ fun NavScreen() {
     var all by remember { mutableStateOf<List<NavItem>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
 
+    var dataStamp by remember { mutableStateOf("") }
+
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             runCatching { loadNavItems(ctx) }
-                .onSuccess { all = it }
+                .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
                 .onFailure { err = it.message ?: "读取失败" }
+        }
+        // 后台静默更新：有新版数据就重载，失败不影响使用
+        if (NavStore.refresh(ctx)) {
+            withContext(Dispatchers.IO) { runCatching { loadNavItems(ctx) } }
+                .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
         }
     }
 
@@ -130,7 +137,8 @@ fun NavScreen() {
                 shape = RoundedCornerShape(12.dp)
             )
             Text(
-                text = if (err != null) "目录加载失败：$err" else "共 ${shown.size} 个站点",
+                text = if (err != null) "目录加载失败：$err"
+                else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
