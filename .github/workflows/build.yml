@@ -33,6 +33,13 @@ jobs:
           YUNX_USE_MIRROR: "false"
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Verify APK
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          ls -lh "$APK"
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | tail -1)
+          "$BT/aapt2" dump badging "$APK" | head -6
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
