@@ -193,7 +193,8 @@
     <!-- オンボーディング -->
     <string name="rs_app_name">YunX</string>
     <string name="rs_app_icon_desc">YunX アイコン</string>
-    <string name="rs_onboarding_tagline">ドライブ＆動画リンク解析 · オンラインプレビュー · 高速ダウンロード</string>
+    <string name="rs_onboarding_tagline">1641 サイトのナビ · 10 大ドライブ＆7 大動画サイト解析 · 高速分割ダウンロード</string>
+    <string name="rs_fact_sites">1641 サイト</string>
     <string name="rs_fact_drives">10 大ドライブ</string>
     <string name="rs_fact_video_platforms">7 大動画プラットフォーム</string>
     <string name="rs_fact_chunked_download">分割ダウンロード</string>

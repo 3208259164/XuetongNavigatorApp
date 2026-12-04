@@ -345,7 +345,7 @@ private fun WelcomePage(context: Context) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "YunX · v$versionName",
+            text = stringResource(R.string.rs_app_name) + " · v$versionName",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -363,9 +363,9 @@ private fun WelcomePage(context: Context) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            FactChip(stringResource(R.string.rs_fact_sites))
             FactChip(stringResource(R.string.rs_fact_drives))
             FactChip(stringResource(R.string.rs_fact_video_platforms))
-            FactChip(stringResource(R.string.rs_fact_chunked_download))
             FactChip(stringResource(R.string.rs_fact_free))
         }
 

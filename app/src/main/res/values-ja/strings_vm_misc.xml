@@ -103,14 +103,14 @@
     <string name="vm_update_open_github_page">GitHub ページを開く</string>
 
     <!-- アプリについて -->
-    <string name="vm_about_title">YunX について</string>
+    <string name="vm_about_title">このアプリについて</string>
     <string name="vm_about_intro_title">アプリの概要</string>
     <string name="vm_about_intro_desc">YunX はドライブ / 動画の共有リンクを解析して高速ダウンロードするツールです。リンクを貼り付けるだけで、ドライブ共有は内容を閲覧して高速ダウンロードでき、動画リンクは直リンクと元画像を解析できます。画像 / 動画 / 音声はすべてオンラインプレビュー・再生に対応しています。</string>
     <string name="vm_about_license">本プロジェクトは GNU AGPL-3.0 ライセンスで公開されています</string>
-    <string name="vm_about_version_footer">YunX v%1$s · Made with ❤ and deepseek</string>
+    <string name="vm_about_version_footer">学通ナビ v%1$s · データ更新 2026-12-01</string>
     <string name="vm_about_icon">YunX アイコン</string>
     <string name="vm_about_app_name">YunX</string>
-    <string name="vm_about_version_name">YunX · v%1$s (%2$d)</string>
+    <string name="vm_about_version_name">学通导航 · v%1$s (%2$d)</string>
     <string name="vm_about_tagline">ドライブ / 動画リンクの解析と高速ダウンロード</string>
     <string name="vm_about_supported_platforms">対応プラットフォーム</string>
     <string name="vm_about_drives">ドライブ</string>

@@ -193,7 +193,8 @@
     <!-- Onboarding -->
     <string name="rs_app_name">YunX</string>
     <string name="rs_app_icon_desc">Icône YunX</string>
-    <string name="rs_onboarding_tagline">Analyse de liens Drive et vidéo · Aperçu en ligne · Téléchargements rapides</string>
+    <string name="rs_onboarding_tagline">1641 sites sélectionnés · 10+ drives et 7 plateformes vidéo · Téléchargement segmenté</string>
+    <string name="rs_fact_sites">1641 sites</string>
     <string name="rs_fact_drives">10 drives</string>
     <string name="rs_fact_video_platforms">7 plateformes vidéo</string>
     <string name="rs_fact_chunked_download">Téléchargement segmenté</string>

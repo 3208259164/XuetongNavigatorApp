@@ -103,18 +103,20 @@
     <string name="vm_update_open_github_page">打开 GitHub 页面</string>
 
     <!-- 关于 -->
-    <string name="vm_about_title">关于学通导航</string>
+    <string name="vm_about_title">关于</string>
     <string name="vm_about_intro_title">应用简介</string>
-    <string name="vm_about_intro_desc">学通导航是一个面向马列主义与人文社科方向的资源导航站，收录 1600 多个站点、按 23 个分类整理，可直接在应用内浏览。同时内置云析（YunX）的解析与下载能力：主流网盘分享与视频平台链接都能解析下载，支持 HLS / DASH / 磁力，图片与音视频可在线预览。</string>
+    <string name="vm_about_intro_desc">学通导航精选网站、在线工具与数字资源，整理成一份可检索的索引：收录 1641 个站点、23 个分类，移动端优先，纯静态部署。这并不是一个大而全的网址大全，它只做三件事：把零散但有价值的入口收在一起，给每条资源写一句能看懂的中文说明，让找东西这件事少走几步。</string>
     <string name="vm_about_license">本项目基于 GNU AGPL-3.0 协议开源</string>
-    <string name="vm_about_version_footer">学通导航 v%1$s · Made with ❤ and deepseek</string>
+    <string name="vm_about_version_footer">学通导航 v%1$s · 数据更新 2026-12-01</string>
     <string name="vm_about_icon">学通导航图标</string>
     <string name="vm_about_app_name">学通导航</string>
-    <string name="vm_about_version_name">YunX · v%1$s (%2$d)</string>
-    <string name="vm_about_tagline">网盘 / 视频链接解析与高速下载</string>
+    <string name="vm_about_version_name">学通导航 · v%1$s (%2$d)</string>
+    <string name="vm_about_tagline">站点导航 · 网盘与视频解析 · 高速下载</string>
     <string name="vm_about_supported_platforms">支持平台</string>
     <string name="vm_about_drives">网盘</string>
     <string name="vm_about_video_parsing">视频解析</string>
+    <string name="vm_about_feature_nav_title">站点导航</string>
+    <string name="vm_about_feature_nav_desc">收录 1641 个站点、23 个分类，按类筛选，搜索即时命中名称与简介</string>
     <string name="vm_about_feature_netdisk_title">网盘分享解析</string>
     <string name="vm_about_feature_netdisk_desc">夸克 / UC / 迅雷 / 百度 / 139 / 123 / 115 / 光鸭 / 蓝奏云 / 蓝奏云优享版 直链识别</string>
     <string name="vm_about_feature_video_title">视频链接解析</string>
@@ -129,12 +131,20 @@
     <string name="vm_about_feature_cleanup_desc">转存后立即清理，不留残留</string>
     <string name="vm_about_feature_credentials_title">凭证本地化</string>
     <string name="vm_about_feature_credentials_desc">Cookie 加密落库，仅存本机</string>
-    <string name="vm_about_features">功能特性</string>
-    <string name="vm_about_tech_stack">技术栈</string>
+    <string name="vm_about_feature_index_title">只做索引</string>
+    <string name="vm_about_feature_index_desc">只收链接与说明，不存储、不代理、不镜像任何站点内容</string>
+    <string name="vm_about_feature_patrol_title">链接巡检</string>
+    <string name="vm_about_feature_patrol_desc">每日自动巡检，两次请求都返回 404 或 410 的条目才会删除，单次失败不算失效</string>
+    <string name="vm_about_features">内容与能力</string>
+    <string name="vm_about_tech_stack">技术说明</string>
     <string name="vm_about_disclaimer_title">免责声明</string>
-    <string name="vm_about_disclaimer_body">本应用仅供个人学习与技术交流使用，请勿用于任何商业用途。下载内容版权归原作者所有，请于下载后 24 小时内删除。使用本应用产生的任何后果由使用者自行承担。</string>
+    <string name="vm_about_disclaimer_body">只提供索引，不对第三方站点的内容、可用性、安全性作任何担保。能打开不等于内容安全，下载类资源请自行判断。部分站点在特定网络环境下需要代理才能访问，能否访问取决于你的网络环境，不代表站点失效。资源版权归各自权利人所有，如有侵权，通过反馈渠道告知，核实后移除对应条目。</string>
     <string name="vm_about_preview_onboarding_title">重新预览欢迎界面</string>
     <string name="vm_about_preview_onboarding_desc">重新展示首次启动引导页</string>
+    <string name="vm_about_feedback_title">反馈渠道</string>
+    <string name="vm_about_feedback_desc">哪个链接打不开、哪个站值得收，直接说就行。每个资源的详情页都有反馈入口，点开会自动带上名称和地址。</string>
+    <string name="vm_about_feedback_qq">QQ 群 %1$s</string>
+    <string name="vm_about_feedback_issue">提交 GitHub issue</string>
     <string name="vm_about_open_source_repo">开源仓库</string>
 
     <!-- 支持开发 -->

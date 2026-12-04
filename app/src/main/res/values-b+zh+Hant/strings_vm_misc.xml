@@ -103,14 +103,14 @@
     <string name="vm_update_open_github_page">開啟 GitHub 頁面</string>
 
     <!-- 關於 -->
-    <string name="vm_about_title">關於雲析</string>
+    <string name="vm_about_title">關於</string>
     <string name="vm_about_intro_title">應用程式簡介</string>
     <string name="vm_about_intro_desc">雲析（YunX）是一款網盤 / 影片分享連結解析與高速下載工具。貼上連結即可：網盤分享能瀏覽內容並高速下載，影片連結能解析出直連與原圖，圖片 / 影片 / 音訊都支援線上預覽播放。</string>
     <string name="vm_about_license">本專案基於 GNU AGPL-3.0 協議開源</string>
-    <string name="vm_about_version_footer">雲析 v%1$s · Made with ❤ and deepseek</string>
+    <string name="vm_about_version_footer">學通導航 v%1$s · 資料更新 2026-12-01</string>
     <string name="vm_about_icon">雲析圖示</string>
     <string name="vm_about_app_name">雲析</string>
-    <string name="vm_about_version_name">YunX · v%1$s (%2$d)</string>
+    <string name="vm_about_version_name">学通导航 · v%1$s (%2$d)</string>
     <string name="vm_about_tagline">網盤 / 影片連結解析與高速下載</string>
     <string name="vm_about_supported_platforms">支援平台</string>
     <string name="vm_about_drives">網盤</string>

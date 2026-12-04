@@ -20,6 +20,7 @@ package com.yunx.app.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.runtime.getValue
@@ -163,6 +166,9 @@ fun AboutScreen(
 
             // ---------- 重新预览欢迎界面 ----------
             PreviewOnboardingCard(onClick = onPreviewOnboarding)
+
+            // ---------- 反馈渠道 ----------
+            FeedbackCard(context)
 
             // ---------- 开源仓库 ----------
             GitHubCard(context)
@@ -335,13 +341,13 @@ private fun PlatformChipGroup(label: String, chips: List<PlatformChip>) {
 @Composable
 private fun FeatureCard() {
     val features = listOf(
+        stringResource(R.string.vm_about_feature_nav_title) to stringResource(R.string.vm_about_feature_nav_desc),
         stringResource(R.string.vm_about_feature_netdisk_title) to stringResource(R.string.vm_about_feature_netdisk_desc),
         stringResource(R.string.vm_about_feature_video_title) to stringResource(R.string.vm_about_feature_video_desc),
         stringResource(R.string.vm_about_feature_preview_title) to stringResource(R.string.vm_about_feature_preview_desc),
-        stringResource(R.string.vm_about_feature_mux_title) to stringResource(R.string.vm_about_feature_mux_desc),
         stringResource(R.string.vm_about_feature_download_title) to stringResource(R.string.vm_about_feature_download_desc),
-        stringResource(R.string.vm_about_feature_cleanup_title) to stringResource(R.string.vm_about_feature_cleanup_desc),
-        stringResource(R.string.vm_about_feature_credentials_title) to stringResource(R.string.vm_about_feature_credentials_desc)
+        stringResource(R.string.vm_about_feature_index_title) to stringResource(R.string.vm_about_feature_index_desc),
+        stringResource(R.string.vm_about_feature_patrol_title) to stringResource(R.string.vm_about_feature_patrol_desc)
     )
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -384,9 +390,10 @@ private fun FeatureCard() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TechCard() {
+    // 站点口径的技术说明（原「技术栈」标签换成站点自己的部署事实）
     val techs = listOf(
-        "Kotlin", "Jetpack Compose", "Material 3", "Room", "OkHttp", "KSP",
-        "Media3 ExoPlayer", "Coil 3"
+        "纯静态页面", "GitHub Pages", "无后台", "不收集数据", "无需注册",
+        "数据前端生成", "收藏仅存本机"
     )
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -528,6 +535,98 @@ private fun CardIcon(icon: ImageVector) {
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
+    }
+}
+
+/**
+ * 反馈渠道卡片（内容来自站点「关于与反馈」页）：QQ 群 / 邮箱 / GitHub issue，三行都可点。
+ * ★ 与「开源仓库」卡片同一套视觉（SectionCard + 行式入口），不改原页面框架。
+ */
+@Composable
+private fun FeedbackCard(context: android.content.Context) {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CardIcon(Icons.Outlined.Email)
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = stringResource(R.string.vm_about_feedback_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.vm_about_feedback_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            lineHeight = 20.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // ① QQ 群：装了 QQ 直接拉起群卡片，没装则复制群号
+        FeedbackRow(
+            icon = Icons.Outlined.Groups,
+            label = stringResource(R.string.vm_about_feedback_qq, AppLinks.QQ_GROUP)
+        ) {
+            if (!AppLinks.openQQGroup(context)) {
+                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("QQ", AppLinks.QQ_GROUP))
+                android.widget.Toast.makeText(context, "群号已复制", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // ② 邮箱：走系统发信，标题已预填
+        FeedbackRow(icon = Icons.Outlined.Email, label = AppLinks.FEEDBACK_EMAIL) {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse(AppLinks.FEEDBACK_MAILTO)))
+            }.onFailure {
+                android.widget.Toast.makeText(context, "没有可用的邮件应用", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // ③ GitHub issue
+        FeedbackRow(
+            icon = Icons.Outlined.Code,
+            label = stringResource(R.string.vm_about_feedback_issue)
+        ) {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.ISSUE_URL)))
+            }
+        }
+    }
+}
+
+/** 反馈渠道里的一行：图标 + 文案 + 外链角标，整行可点 */
+@Composable
+private fun FeedbackRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.Outlined.OpenInNew,
+            contentDescription = null,
+            modifier = Modifier.size(15.dp),
+            tint = MaterialTheme.colorScheme.outline
+        )
     }
 }
 

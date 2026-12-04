@@ -159,7 +159,7 @@
     <string name="settings_import_auth_desc">选择加密或明文的认证备份文件，恢复网盘与视频平台登录</string>
     <string name="settings_link_open_desc">点分享链接（或分享到学通导航）直接进来解析；可按平台逐个开关</string>
     <string name="settings_about_app_desc">版本信息、支持平台与技术说明</string>
-    <string name="settings_support_dev_desc">微信扫码捐赠，支持项目持续维护</string>
+    <string name="settings_support_dev_desc">完全免费开源，无需捐赠即可使用全部功能</string>
     <string name="settings_qq_group_desc">群号 %1$s（点击加入群聊，长按复制群号）</string>
     <string name="settings_github_repo_desc">%1$s · 查看源码与反馈问题</string>
 
@@ -270,6 +270,7 @@
     <string name="platform_lanzou">蓝奏云</string>
     <string name="platform_github">GitHub</string>
     <string name="snack_no_browser_link_copied">未找到可用浏览器，链接已复制</string>
+    <string name="snack_qq_copied">群号已复制</string>
     <string name="snack_gopeed_dir_updated">Gopeed 下载目录已更新：%1$s</string>
     <string name="snack_engine_dir_no_real_path">这个位置拿不到真实路径，请手动输入目录</string>
     <string name="snack_dir_not_writable_hint">这个目录不可写，请手动输入或先授予「所有文件访问」</string>

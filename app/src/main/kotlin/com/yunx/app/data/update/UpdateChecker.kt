@@ -41,7 +41,7 @@ import org.json.JSONObject
 object UpdateChecker {
 
     /** 本应用自己的仓库（更新检测默认走它） */
-    const val APP_REPO = "CYQawa/YunX"
+    const val APP_REPO = "3208259164/XuetongNavigatorApp"
 
     private fun latestUrl(repo: String) = "https://api.github.com/repos/$repo/releases/latest"
 

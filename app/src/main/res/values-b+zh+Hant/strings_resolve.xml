@@ -193,7 +193,8 @@
     <!-- 引導頁 -->
     <string name="rs_app_name">雲析</string>
     <string name="rs_app_icon_desc">雲析圖示</string>
-    <string name="rs_onboarding_tagline">網盤與影片連結解析 · 線上預覽 · 高速下載</string>
+    <string name="rs_onboarding_tagline">1641 個站點導覽 · 10 大網盤與 7 大影片平台解析 · 高速分段下載</string>
+    <string name="rs_fact_sites">1641 個站點</string>
     <string name="rs_fact_drives">10 大網盤</string>
     <string name="rs_fact_video_platforms">7 大影片平台</string>
     <string name="rs_fact_chunked_download">分段下載</string>

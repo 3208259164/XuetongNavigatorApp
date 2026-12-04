@@ -193,7 +193,8 @@
     <!-- Onboarding -->
     <string name="rs_app_name">YunX</string>
     <string name="rs_app_icon_desc">YunX icon</string>
-    <string name="rs_onboarding_tagline">Drive &amp; video link parsing · Online preview · High-speed downloads</string>
+    <string name="rs_onboarding_tagline">1641 curated sites · 10+ drives &amp; 7 video platforms · High-speed chunked downloads</string>
+    <string name="rs_fact_sites">1641 sites</string>
     <string name="rs_fact_drives">10+ drives</string>
     <string name="rs_fact_video_platforms">7 video platforms</string>
     <string name="rs_fact_chunked_download">Chunked downloads</string>

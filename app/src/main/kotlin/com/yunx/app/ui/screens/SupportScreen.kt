@@ -210,16 +210,6 @@ fun SupportScreen(
                 }
             }
 
-            // ---------- 微信捐赠码：堆叠卡片（左右滑动切换） ----------
-            //   两张码（作者 / 协作者）不做成上下两张：并排两张码像在催捐，堆成一副牌、滑一下换一张，
-            //   观感克制些，也省一屏高度。当前是哪张由 SupportScreen 持有 —— 「保存到相册」要存它。
-            var cardIndex by remember { mutableStateOf(0) }
-            SponsorCardStack(
-                cards = sponsorCards,
-                currentIndex = cardIndex,
-                onCurrentIndexChange = { cardIndex = it }
-            )
-
             // ---------- 免责说明（委婉） ----------
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -259,72 +249,6 @@ fun SupportScreen(
                 textAlign = TextAlign.Center
             )
 
-            // ---------- 保存到相册 ----------
-            Button(
-                onClick = {
-                    scope.launch {
-                        // Android 9- 保存相册前检查并动态申请存储权限
-                        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            true
-                        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
-                            true
-                        } else {
-                            val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
-                            pendingPermission = deferred
-                            withContext(Dispatchers.Main) {
-                                permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            }
-                            deferred.await()
-                        }
-                        if (!granted) {
-                            SnackbarController.show(AppStrings.get(R.string.vm_support_no_storage_permission))
-                            return@launch
-                        }
-                        val current = sponsorCards[cardIndex]
-                        val ok = withContext(Dispatchers.IO) {
-                            saveQrToGallery(context, current.drawableRes, current.fileTag)
-                        }
-                        if (ok) saved = true
-                        SnackbarController.show(
-                            if (ok) {
-                                AppStrings.get(R.string.vm_support_saved_to_gallery)
-                            } else {
-                                AppStrings.get(R.string.vm_support_save_failed)
-                            }
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Download,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                // 说清存的是哪张：翻过卡片后用户需要知道这一下存的是谁的码
-                Text(
-                    if (saved) {
-                        stringResource(R.string.vm_support_saved)
-                    } else {
-                        stringResource(
-                            R.string.vm_support_save_qr_of,
-                            stringResource(sponsorCards[cardIndex].roleRes)
-                        )
-                    }
-                )
-            }
-            // 保存成功本地反馈（避免覆盖层遮挡全局 Snackbar 时无提示）
-            if (saved) {
-                Text(
-                    text = stringResource(R.string.vm_support_saved_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }

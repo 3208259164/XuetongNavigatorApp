@@ -259,7 +259,13 @@ class WebViewActivity : Activity() {
             icoBox.addView(ico)
             Thread {
                 runCatching {
-                    val bmp = android.graphics.BitmapFactory.decodeStream(java.net.URL(ICON_BASE + icon).openStream())
+                    // ★ 必须带 UA：GitHub Pages 的图标在国内网络下裸 java.net 请求会超时
+                    val conn = java.net.URL(ICON_BASE + icon).openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 8000
+                    conn.readTimeout = 8000
+                    conn.setRequestProperty("User-Agent", NAV_UA)
+                    conn.setRequestProperty("Referer", ICON_BASE)
+                    val bmp = conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
                     runOnUiThread { if (bmp != null) ico.setImageBitmap(bmp) }
                 }
             }.start()
@@ -275,6 +281,10 @@ class WebViewActivity : Activity() {
         head.addView(icoBox); head.addView(titles)
         head.setOnTouchListener(touch)
         panel.addView(head)
+
+        // ★ 整块盖板都能拖：有 # 点击 的子视图（按钮）会先消费事件，
+        //   剩余的文字区 / 分类 / 简介 / 空白 padding 全部落到面板自身这里。
+        panel.setOnTouchListener(touch)
 
         // 分类
         val catText = buildString {
@@ -459,5 +469,8 @@ class WebViewActivity : Activity() {
         const val EXTRA_DESC = "nav_desc"
         const val EXTRA_ICON = "nav_icon"
         private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"
+        private const val NAV_UA =
+            "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/120.0.0.0 Mobile Safari/537.36"
     }
 }

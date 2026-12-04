@@ -83,7 +83,9 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 cat = o.optString("cat"),
                 sub = o.optString("sub"),
                 desc = o.optString("desc"),
-                icon = o.optString("icon")
+                // links.json 里没有 icon 字段，站点图标的规则是 ids 目录下的 <id>.png。
+                // 这里统一补成 "icons/<id>.png"，下游 ICON_BASE + icon 就能拼出正确地址。
+                icon = o.optString("icon").ifBlank { "icons/" + o.optString("id") + ".png" }
             )
         )
     }

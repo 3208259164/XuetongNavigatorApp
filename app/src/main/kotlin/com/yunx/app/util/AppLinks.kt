@@ -30,8 +30,18 @@ import android.net.Uri
  * ★ 新增对外入口（比如 Telegram 群、邮件反馈）时，先往这里加常量，再到界面里引用。
  */
 object AppLinks {
-    /** QQ 交流群群号（引导页首页、设置页「关于」组都有入口） */
-    const val QQ_GROUP = ""
+    /** QQ 交流群群号（引导页首页、设置页「关于」组、关于页反馈渠道都有入口） */
+    const val QQ_GROUP = "1131617385"
+
+    /** 反馈邮箱（关于页「反馈渠道」） */
+    const val FEEDBACK_EMAIL = "fictional-doodle.percolate882@passinbox.com"
+
+    /** 反馈邮件标题前缀：站点约定「推荐站点 / 报告失效」二选一写在标题里 */
+    const val FEEDBACK_MAILTO =
+        "mailto:$FEEDBACK_EMAIL?subject=" + "%E5%AD%A6%E9%80%9A%E5%AF%BC%E8%88%AA%E5%8F%8D%E9%A6%88"
+
+    /** GitHub issue 新建页（关于页「反馈渠道」） */
+    const val ISSUE_URL = "https://github.com/3208259164/XuetongNavigatorApp/issues/new"
 
     /** GitHub 仓库完整地址（点击用系统浏览器打开） */
     const val GITHUB_REPO = "https://github.com/3208259164/XuetongNavigatorApp"
@@ -47,7 +57,7 @@ object AppLinks {
      * ★ `scopes=public_repo` 必须与 Token 弹窗里「勾选 public_repo」那句话保持一致，
      *   两边不一致会让人按文字去补勾权限。
      */
-    const val GITHUB_TOKEN_PAGE = "https://github.com/settings/tokens/new?scopes=public_repo&description=YunX"
+    const val GITHUB_TOKEN_PAGE = "https://github.com/settings/tokens/new?scopes=public_repo&description=XuetongNav"
 
     /**
      * QQ 群资料页 scheme：QQ 已安装时直接拉起群卡片，用户点一下「加入」即可进群。
