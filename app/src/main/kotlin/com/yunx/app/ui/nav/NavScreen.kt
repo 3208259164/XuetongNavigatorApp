@@ -49,6 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
+import com.yunx.app.ui.preview.previewNetworkHeaders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -223,8 +226,14 @@ private fun NavRow(item: NavItem) {
                 fontWeight = FontWeight.Bold
             )
             if (item.icon.isNotBlank()) {
+                val req = remember(item.icon) {
+                    ImageRequest.Builder(ctx)
+                        .data(ICON_BASE + item.icon)
+                        .httpHeaders(previewNetworkHeaders(emptyMap()))
+                        .build()
+                }
                 AsyncImage(
-                    model = ICON_BASE + item.icon,
+                    model = req,
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop

@@ -27,7 +27,7 @@
     <string name="app_name">学通导航</string>
     <!-- 系统「选中文本 → 更多」菜单里显示的条目名（见 AndroidManifest 的 ProcessTextLink）：
          比光秃秃一个「云析」更清楚要干什么 -->
-    <string name="process_text_action">用云析解析</string>
+    <string name="process_text_action">用学通导航解析</string>
 
     <!-- ================= 语言 ================= -->
     <string name="language_follow_system">跟随系统</string>
@@ -115,7 +115,7 @@
     <string name="section_link_open">链接唤起</string>
     <string name="settings_link_open">网盘链接一键唤起</string>
     <string name="section_about">关于</string>
-    <string name="settings_about_app">关于云析</string>
+    <string name="settings_about_app">关于学通导航</string>
     <string name="settings_support_dev">支持开发</string>
     <string name="settings_qq_group">QQ 交流群</string>
     <string name="settings_github_repo">GitHub 仓库</string>
@@ -157,7 +157,7 @@
     <string name="settings_export_log_desc">导出崩溃日志与应用信息，便于排查问题</string>
     <string name="settings_export_auth_desc">使用至少 8 位口令加密网盘与视频平台的 Cookie/JWT 后导出</string>
     <string name="settings_import_auth_desc">选择加密或明文的认证备份文件，恢复网盘与视频平台登录</string>
-    <string name="settings_link_open_desc">点分享链接（或分享到云析）直接进来解析；可按平台逐个开关</string>
+    <string name="settings_link_open_desc">点分享链接（或分享到学通导航）直接进来解析；可按平台逐个开关</string>
     <string name="settings_about_app_desc">版本信息、支持平台与技术说明</string>
     <string name="settings_support_dev_desc">微信扫码捐赠，支持项目持续维护</string>
     <string name="settings_qq_group_desc">群号 %1$s（点击加入群聊，长按复制群号）</string>
@@ -195,7 +195,7 @@
     <string name="option_retry_never">不自动重试</string>
     <string name="option_retry_times">失败后自动重试 %1$d 次</string>
     <string name="dialog_battery_title">保持后台下载</string>
-    <string name="dialog_battery_message">为确保障屏后下载不中断，建议将云析加入「忽略电池优化」白名单。是否前往系统设置？</string>
+    <string name="dialog_battery_message">为确保障屏后下载不中断，建议将学通导航加入「忽略电池优化」白名单。是否前往系统设置？</string>
     <string name="action_go_settings">前往设置</string>
     <string name="action_not_now">暂不</string>
     <string name="dialog_mirror_title">GitHub 下载镜像</string>

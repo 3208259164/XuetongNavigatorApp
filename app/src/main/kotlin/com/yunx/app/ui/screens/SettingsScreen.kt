@@ -628,35 +628,6 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(ListGroupGap))
         SettingsItem(
-            icon = Icons.Outlined.VolunteerActivism,
-            shape = listGroupShape(ListGroupPos.MIDDLE),
-            title = stringResource(R.string.settings_support_dev),
-            description = stringResource(R.string.settings_support_dev_desc),
-            modifier = supportRowModifier,
-            onClick = onSupportClick
-        )
-
-        Spacer(modifier = Modifier.height(ListGroupGap))
-        SettingsItem(
-            icon = Icons.Outlined.Groups,
-            shape = listGroupShape(ListGroupPos.MIDDLE),
-            title = stringResource(R.string.settings_qq_group),
-            description = stringResource(R.string.settings_qq_group_desc, AppLinks.QQ_GROUP),
-            // 优先拉起 QQ 群卡片；设备上没装 QQ 时退回复制群号，保证入口永远可用
-            onClick = {
-                if (!AppLinks.openQQGroup(context)) {
-                    copyToClipboard(context, AppLinks.QQ_GROUP)
-                    SnackbarController.show(AppStrings.get(R.string.snack_qq_not_installed, AppLinks.QQ_GROUP))
-                }
-            },
-            onLongClick = {
-                copyToClipboard(context, AppLinks.QQ_GROUP)
-                SnackbarController.show(AppStrings.get(R.string.snack_qq_group_copied, AppLinks.QQ_GROUP))
-            }
-        )
-
-        Spacer(modifier = Modifier.height(ListGroupGap))
-        SettingsItem(
             icon = Icons.Outlined.Code,
             shape = listGroupShape(ListGroupPos.LAST),
             title = stringResource(R.string.settings_github_repo),

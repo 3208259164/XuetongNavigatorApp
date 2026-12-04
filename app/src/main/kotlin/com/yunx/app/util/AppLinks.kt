@@ -31,13 +31,13 @@ import android.net.Uri
  */
 object AppLinks {
     /** QQ 交流群群号（引导页首页、设置页「关于」组都有入口） */
-    const val QQ_GROUP = "635207650"
+    const val QQ_GROUP = ""
 
     /** GitHub 仓库完整地址（点击用系统浏览器打开） */
-    const val GITHUB_REPO = "https://github.com/CYQawa/YunX"
+    const val GITHUB_REPO = "https://github.com/3208259164/XuetongNavigatorApp"
 
     /** GitHub 仓库展示用短地址（去掉协议头，界面文字用；与 [GITHUB_REPO] 必须指向同一仓库） */
-    const val GITHUB_REPO_DISPLAY = "github.com/CYQawa/YunX"
+    const val GITHUB_REPO_DISPLAY = "github.com/3208259164/XuetongNavigatorApp"
 
     /**
      * GitHub 个人访问令牌（classic）创建页，带 `scopes` 与 `description` 预填。

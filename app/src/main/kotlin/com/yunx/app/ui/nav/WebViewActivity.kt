@@ -69,7 +69,7 @@ class WebViewActivity : Activity() {
 
         val dm = resources.displayMetrics
         expandPx = (dm.heightPixels * 0.86f).toInt()
-        peekPx = dp(196)
+        peekPx = dp(148)
         curPx = peekPx
 
         val root = FrameLayout(this)
@@ -195,6 +195,31 @@ class WebViewActivity : Activity() {
             elevation = dp(14).toFloat()
         }
 
+        // 手势：把手、图标名称区、分类、简介都能拖；按钮保持点击
+        val touch = View.OnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downRawY = e.rawY; startPx = curPx; true }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (downRawY - e.rawY).toInt()
+                    setSheetHeight((startPx + dy).coerceIn(peekPx, expandPx))
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val dy = (downRawY - e.rawY).toInt()
+                    val fling = Math.abs(dy) > dp(60)
+                    val mid = (peekPx + expandPx) / 2
+                    val open = when {
+                        fling && dy > 0 -> true
+                        fling && dy < 0 -> false
+                        else -> curPx >= mid
+                    }
+                    setSheetHeight(if (open) expandPx else peekPx)
+                    true
+                }
+                else -> false
+            }
+        }
+
         // 拖拽把手
         val handleArea = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -209,6 +234,10 @@ class WebViewActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(4))
         }
         handleArea.addView(handle)
+        handleArea.setOnTouchListener(touch)
+        handleArea.setOnClickListener {
+            setSheetHeight(if (curPx >= (peekPx + expandPx) / 2) peekPx else expandPx)
+        }
         panel.addView(handleArea)
 
         // 图标 + 名称 + 域名
@@ -244,6 +273,7 @@ class WebViewActivity : Activity() {
             text = hostOf(url); textSize = 12f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, dp(3), 0, 0)
         })
         head.addView(icoBox); head.addView(titles)
+        head.setOnTouchListener(touch)
         panel.addView(head)
 
         // 分类
@@ -280,28 +310,6 @@ class WebViewActivity : Activity() {
         })
         panel.addView(ops)
 
-        // 拖拽：在把手区域与面板空白处都能拖
-        val touch = View.OnTouchListener { _, e ->
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downRawY = e.rawY; startPx = curPx; true }
-                MotionEvent.ACTION_MOVE -> {
-                    val dy = (downRawY - e.rawY).toInt()
-                    setSheetHeight((startPx + dy).coerceIn(peekPx, expandPx))
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val mid = (peekPx + expandPx) / 2
-                    if (curPx >= mid) setSheetHeight(expandPx) else setSheetHeight(peekPx)
-                    true
-                }
-                else -> false
-            }
-        }
-        handleArea.setOnTouchListener(touch)
-        // 点击把手也能切换
-        handleArea.setOnClickListener {
-            setSheetHeight(if (curPx >= (peekPx + expandPx) / 2) peekPx else expandPx)
-        }
         return panel
     }
 
