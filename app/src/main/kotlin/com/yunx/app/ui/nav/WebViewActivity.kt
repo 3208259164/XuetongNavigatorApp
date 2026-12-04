@@ -16,6 +16,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -23,17 +24,18 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * 站点详情页（参照推特 / 小红书的外链形态）：
- * 上半屏是网页卡片，下半屏是这个站点自己的信息，而不是把网页铺满整屏。
- * 顶部 ⤢ 可切换「整页浏览」与「半屏预览」。
+ * 站点浏览页，照 X（推特）2025 年的外链形态做：
+ *   - 网页占满屏幕
+ *   - 站点信息做成底部「悬浮盖板」，可上下拖拽
+ *   - 上拉展开看完整信息，下拉收到只露一条摘要
  */
 class WebViewActivity : Activity() {
 
@@ -41,9 +43,13 @@ class WebViewActivity : Activity() {
     private var hostView: TextView? = null
     private var prog: ProgressBar? = null
     private var bar: LinearLayout? = null
-    private var detailPanel: View? = null
-    private var expandBtn: TextView? = null
-    private var expanded = false
+    private var sheet: LinearLayout? = null
+
+    private var peekPx = 0
+    private var expandPx = 0
+    private var curPx = 0
+    private var downRawY = 0f
+    private var startPx = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,51 +61,21 @@ class WebViewActivity : Activity() {
         val desc = intent?.getStringExtra(EXTRA_DESC) ?: ""
         val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F7F8FA"))
-        }
+        val dm = resources.displayMetrics
+        expandPx = (dm.heightPixels * 0.86f).toInt()
+        peekPx = dp(196)
+        curPx = peekPx
 
-        // ── 顶栏 ──
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(10), dp(2), dp(6))
-            setBackgroundColor(Color.WHITE)
-        }
-        bar = toolbar
+        val root = FrameLayout(this)
 
-        val back = TextView(this).apply {
-            text = "\u2190"; textSize = 20f; setTextColor(Color.parseColor("#1A1A1A"))
-            setPadding(dp(12), 0, dp(10), dp(2)); setOnClickListener { finish() }
-        }
-        hostView = TextView(this).apply {
-            text = hostOf(url); textSize = 14f; setTextColor(Color.parseColor("#1A1A1A"))
-            maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE; setPadding(dp(4), 0, dp(4), 0)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        expandBtn = TextView(this).apply {
-            text = "\u2922"; textSize = 18f; setTextColor(Color.parseColor("#1A1A1A"))
-            setPadding(dp(8), 0, dp(8), dp(2)); setOnClickListener { toggleExpand() }
-        }
-        val more = TextView(this).apply {
-            text = "\u22EF"; textSize = 22f; setTextColor(Color.parseColor("#1A1A1A"))
-            setPadding(dp(4), 0, dp(12), dp(4)); setOnClickListener { showMenu() }
-        }
-        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(expandBtn); toolbar.addView(more)
-
+        // ── 网页（铺满） ──
+        val webWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val toolbar = buildToolbar(url)
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; progress = 0
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
         }
         prog = progress
-
-        // ── 网页卡片 ──
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            setPadding(dp(6), 0, dp(6), dp(6))
-        }
         val wv = WebView(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
             setBackgroundColor(Color.WHITE)
@@ -141,28 +117,71 @@ class WebViewActivity : Activity() {
             loadUrl(url)
         }
         web = wv
-        card.addView(wv)
+        webWrap.addView(toolbar)
+        webWrap.addView(progress)
+        webWrap.addView(wv)
+        root.addView(webWrap, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // ── 下方：站点信息 ──
-        val detail = buildDetail(name, url, cat, sub, desc, icon)
-        detailPanel = detail
+        // ── 底部悬浮盖板 ──
+        val panel = buildSheet(name, url, cat, sub, desc, icon)
+        val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, curPx)
+        lp.gravity = Gravity.BOTTOM
+        root.addView(panel, lp)
+        sheet = panel
+        applySheetShape(panel, curPx >= expandPx - dp(4))
 
-        root.addView(toolbar)
-        root.addView(progress)
-        root.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        root.addView(detail)
         setContentView(root)
     }
 
-    private fun buildDetail(name: String, url: String, cat: String, sub: String, desc: String, icon: String): View {
-        val wrap = ScrollView(this).apply {
+    private fun buildToolbar(url: String): LinearLayout {
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(10), dp(2), dp(6))
             setBackgroundColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250))
         }
-        val col = LinearLayout(this).apply {
+        bar = toolbar
+        val back = TextView(this).apply {
+            text = "\u2190"; textSize = 20f; setTextColor(Color.parseColor("#1A1A1A"))
+            setPadding(dp(12), 0, dp(10), dp(2)); setOnClickListener { finish() }
+        }
+        hostView = TextView(this).apply {
+            text = hostOf(url); textSize = 14f; setTextColor(Color.parseColor("#1A1A1A"))
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE; setPadding(dp(4), 0, dp(4), 0)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val more = TextView(this).apply {
+            text = "\u22EF"; textSize = 22f; setTextColor(Color.parseColor("#1A1A1A"))
+            setPadding(dp(4), 0, dp(12), dp(4)); setOnClickListener { showMenu() }
+        }
+        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(more)
+        return toolbar
+    }
+
+    private fun buildSheet(name: String, url: String, cat: String, sub: String, desc: String, icon: String): LinearLayout {
+        val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(18), dp(18))
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(18), 0, dp(18), dp(16))
+            elevation = dp(14).toFloat()
         }
+
+        // 拖拽把手
+        val handleArea = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(10), 0, dp(8))
+        }
+        val handle = View(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(2).toFloat()
+                setColor(Color.parseColor("#D5D8DE"))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(4))
+        }
+        handleArea.addView(handle)
+        panel.addView(handleArea)
 
         // 图标 + 名称 + 域名
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -170,45 +189,36 @@ class WebViewActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                cornerRadius = dp(11).toFloat()
-                setColor(Color.parseColor("#2F6BFF"))
+                cornerRadius = dp(11).toFloat(); setColor(Color.parseColor("#2F6BFF"))
             }
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(0, 0, dp(12), 0) }
         }
-        val letter = TextView(this).apply {
+        icoBox.addView(TextView(this).apply {
             text = if (name.isNotEmpty()) name.substring(0, 1) else "?"
             textSize = 18f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
-        }
-        icoBox.addView(letter)
-        val ico = ImageView(this)
-        ico.layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
-        ico.scaleType = ImageView.ScaleType.CENTER_CROP
+        })
         if (icon.isNotBlank()) {
+            val ico = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)); scaleType = ImageView.ScaleType.CENTER_CROP }
             icoBox.addView(ico)
             Thread {
                 runCatching {
-                    val bmp = android.graphics.BitmapFactory.decodeStream(
-                        java.net.URL(ICON_BASE + icon).openStream()
-                    )
+                    val bmp = android.graphics.BitmapFactory.decodeStream(java.net.URL(ICON_BASE + icon).openStream())
                     runOnUiThread { if (bmp != null) ico.setImageBitmap(bmp) }
                 }
             }.start()
         }
-        (icoBox.layoutParams as LinearLayout.LayoutParams).setMargins(0, 0, dp(12), 0)
-
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(TextView(this).apply {
             text = name; textSize = 17f; setTextColor(Color.parseColor("#111111")); typeface = Typeface.DEFAULT_BOLD
-            maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
         })
         titles.addView(TextView(this).apply {
-            text = hostOf(url); textSize = 12f; setTextColor(Color.parseColor("#8A8F99"))
-            setPadding(0, dp(3), 0, 0)
+            text = hostOf(url); textSize = 12f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, dp(3), 0, 0)
         })
         head.addView(icoBox); head.addView(titles)
-        col.addView(head)
+        panel.addView(head)
 
-        // 分类标签
+        // 分类
         val catText = buildString {
             if (cat.isNotBlank()) append(cat)
             if (sub.isNotBlank()) { if (isNotEmpty()) append(" · "); append(sub) }
@@ -216,65 +226,84 @@ class WebViewActivity : Activity() {
         if (catText.isNotBlank()) {
             val chip = TextView(this).apply {
                 text = catText; textSize = 12f; setTextColor(Color.parseColor("#2F6BFF"))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(6).toFloat()
-                    setColor(Color.parseColor("#EDF2FF"))
-                }
+                background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setColor(Color.parseColor("#EDF2FF")) }
                 setPadding(dp(9), dp(4), dp(9), dp(4))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     .apply { setMargins(0, dp(12), 0, 0) }
             }
-            col.addView(chip)
+            panel.addView(chip)
         }
 
         // 简介
         if (desc.isNotBlank()) {
-            col.addView(TextView(this).apply {
+            panel.addView(TextView(this).apply {
                 text = desc; textSize = 14f; setTextColor(Color.parseColor("#333333"))
-                setLineSpacing(dp(4).toFloat(), 1f)
-                setPadding(0, dp(12), 0, 0)
+                setLineSpacing(dp(4).toFloat(), 1f); setPadding(0, dp(12), 0, 0)
+                maxLines = 6; ellipsize = TextUtils.TruncateAt.END
             })
         }
 
         // 操作
-        val ops = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(16), 0, 0)
-        }
-        ops.addView(button("在浏览器中打开") {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        })
+        val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(16), 0, 0) }
+        ops.addView(button("在浏览器中打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
         ops.addView(button("分享") {
-            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, url) }
-            runCatching { startActivity(Intent.createChooser(send, "分享链接")) }
+            val s = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, url) }
+            runCatching { startActivity(Intent.createChooser(s, "分享链接")) }
         })
-        col.addView(ops)
+        panel.addView(ops)
 
-        wrap.addView(col)
-        return wrap
+        // 拖拽：在把手区域与面板空白处都能拖
+        val touch = View.OnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downRawY = e.rawY; startPx = curPx; true }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = (downRawY - e.rawY).toInt()
+                    setSheetHeight((startPx + dy).coerceIn(peekPx, expandPx))
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val mid = (peekPx + expandPx) / 2
+                    if (curPx >= mid) setSheetHeight(expandPx) else setSheetHeight(peekPx)
+                    true
+                }
+                else -> false
+            }
+        }
+        handleArea.setOnTouchListener(touch)
+        // 点击把手也能切换
+        handleArea.setOnClickListener {
+            setSheetHeight(if (curPx >= (peekPx + expandPx) / 2) peekPx else expandPx)
+        }
+        return panel
+    }
+
+    private fun setSheetHeight(h: Int) {
+        curPx = h
+        val p = sheet ?: return
+        val lp = p.layoutParams as FrameLayout.LayoutParams
+        lp.height = h
+        p.layoutParams = lp
+        applySheetShape(p, h >= expandPx - dp(4))
+    }
+
+    private fun applySheetShape(v: View, expanded: Boolean) {
+        val d = GradientDrawable()
+        val r = dp(if (expanded) 0 else 18).toFloat()
+        d.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        d.setColor(Color.WHITE)
+        v.background = d
     }
 
     private fun button(text: String, onClick: () -> Unit): TextView =
         TextView(this).apply {
-            this.text = text
-            textSize = 13f
-            setTextColor(Color.parseColor("#1A1A1A"))
+            this.text = text; textSize = 13f; setTextColor(Color.parseColor("#1A1A1A"))
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                cornerRadius = dp(9).toFloat()
-                setColor(Color.parseColor("#F0F2F5"))
-            }
+            background = GradientDrawable().apply { cornerRadius = dp(9).toFloat(); setColor(Color.parseColor("#F0F2F5")) }
             setPadding(dp(16), dp(9), dp(16), dp(9))
             setOnClickListener { onClick() }
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { setMargins(0, 0, dp(10), 0) }
         }
-
-    private fun toggleExpand() {
-        expanded = !expanded
-        detailPanel?.visibility = if (expanded) View.GONE else View.VISIBLE
-        expandBtn?.text = if (expanded) "\u2921" else "\u2922"
-    }
 
     private fun showMenu() {
         val wv = web ?: return
