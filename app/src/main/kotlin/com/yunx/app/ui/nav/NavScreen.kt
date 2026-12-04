@@ -197,6 +197,11 @@ private fun NavRow(item: NavItem) {
                     ctx.startActivity(
                         android.content.Intent(ctx, WebViewActivity::class.java)
                             .putExtra(WebViewActivity.EXTRA_URL, item.url)
+                            .putExtra(WebViewActivity.EXTRA_NAME, item.name)
+                            .putExtra(WebViewActivity.EXTRA_CAT, item.cat)
+                            .putExtra(WebViewActivity.EXTRA_SUB, item.sub)
+                            .putExtra(WebViewActivity.EXTRA_DESC, item.desc)
+                            .putExtra(WebViewActivity.EXTRA_ICON, item.icon)
                     )
                 }
             }
