@@ -7,10 +7,9 @@
 package com.yunx.app.ui.nav
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,26 +41,31 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** 导航条目（对应站点 data/links.json 的一条） */
+private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"
+
+/** 导航条目 */
 data class NavItem(
     val id: String,
     val name: String,
     val url: String,
     val cat: String,
     val sub: String,
-    val desc: String
+    val desc: String,
+    val icon: String
 )
 
-/** 从 assets/nav/links.json 读取全部条目 */
 private fun loadNavItems(ctx: Context): List<NavItem> {
     val txt = NavStore.readText(ctx)
     val arr = JSONObject(txt).getJSONArray("links")
@@ -73,14 +79,14 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 url = o.optString("url"),
                 cat = o.optString("cat"),
                 sub = o.optString("sub"),
-                desc = o.optString("desc")
+                desc = o.optString("desc"),
+                icon = o.optString("icon")
             )
         )
     }
     return out
 }
 
-/** 按名字生成稳定的头像底色 */
 private fun colorOf(name: String): Color {
     val palette = intArrayOf(
         0xFF2F6BFF.toInt(), 0xFF16A34A.toInt(), 0xFFDC2626.toInt(), 0xFF9333EA.toInt(),
@@ -96,9 +102,9 @@ private fun colorOf(name: String): Color {
 fun NavScreen() {
     val ctx = LocalContext.current
     var q by rememberSaveable { mutableStateOf("") }
+    var cat by rememberSaveable { mutableStateOf("全部") }
     var all by remember { mutableStateOf<List<NavItem>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
-
     var dataStamp by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -107,43 +113,69 @@ fun NavScreen() {
                 .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
                 .onFailure { err = it.message ?: "读取失败" }
         }
-        // 后台静默更新：有新版数据就重载，失败不影响使用
         if (NavStore.refresh(ctx)) {
             withContext(Dispatchers.IO) { runCatching { loadNavItems(ctx) } }
                 .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
         }
     }
 
-    val shown = remember(q, all) {
-        if (q.isBlank()) all
-        else all.filter {
-            it.name.contains(q, true) || it.desc.contains(q, true) ||
-                it.cat.contains(q, true) || it.sub.contains(q, true)
+    val cats = remember(all) {
+        val list = ArrayList<String>()
+        list.add("全部")
+        for (it in all) if (it.cat.isNotBlank() && !list.contains(it.cat)) list.add(it.cat)
+        list
+    }
+
+    val shown = remember(q, all, cat) {
+        var r = all
+        if (cat != "全部") r = r.filter { it.cat == cat }
+        if (q.isNotBlank()) {
+            r = r.filter {
+                it.name.contains(q, true) || it.desc.contains(q, true) ||
+                    it.cat.contains(q, true) || it.sub.contains(q, true)
+            }
         }
+        r
     }
 
     Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(title = { Text("学通导航") })
-        }
+        topBar = { CenterAlignedTopAppBar(title = { Text("学通导航") }) }
     ) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             OutlinedTextField(
                 value = q,
                 onValueChange = { q = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 singleLine = true,
                 placeholder = { Text("搜站点、分类或简介") },
                 shape = RoundedCornerShape(12.dp)
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (c in cats) {
+                    FilterChip(
+                        selected = cat == c,
+                        onClick = { cat = c },
+                        label = { Text(c, maxLines = 1) }
+                    )
+                }
+            }
+
             Text(
                 text = if (err != null) "目录加载失败：$err"
                 else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
             HorizontalDivider()
+
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.id }) { item ->
                     NavRow(item)
@@ -168,14 +200,16 @@ private fun NavRow(item: NavItem) {
                     )
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
     ) {
+        // 底层色块（首字母），远程图标加载成功后覆盖上去
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .background(colorOf(item.name), RoundedCornerShape(10.dp)),
+                .size(42.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colorOf(item.name)),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -183,6 +217,14 @@ private fun NavRow(item: NavItem) {
                 color = Color.White,
                 fontWeight = FontWeight.Bold
             )
+            if (item.icon.isNotBlank()) {
+                AsyncImage(
+                    model = ICON_BASE + item.icon,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -192,9 +234,14 @@ private fun NavRow(item: NavItem) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (item.cat.isNotEmpty()) {
+            val sub = buildString {
+                if (item.cat.isNotBlank()) append(item.cat)
+                if (item.sub.isNotBlank()) { if (isNotEmpty()) append(" · "); append(item.sub) }
+                if (item.desc.isNotBlank()) { if (isNotEmpty()) append("  "); append(item.desc) }
+            }
+            if (sub.isNotBlank()) {
                 Text(
-                    text = item.cat + (if (item.sub.isNotEmpty()) " · " + item.sub else ""),
+                    text = sub,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
