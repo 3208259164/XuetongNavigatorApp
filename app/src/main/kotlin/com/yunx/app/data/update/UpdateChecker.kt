@@ -217,21 +217,12 @@ object UpdateChecker {
             }
     }
 
-    /** 正式版通道：GET /releases/latest，GitHub 保证返回最新的非 Pre-release、非 Draft 版本 */
-    private fun requestLatestRelease(repo: String): CheckResult {
-        return when (val body = fetchBody(latestUrl(repo))) {
-            is BodyResult.Error -> CheckResult.Failure(body.reason)
-            is BodyResult.Ok -> {
-                val json = try {
-                    JSONObject(body.text)
-                } catch (e: Exception) {
-                    Log.e(TAG, "获取最新 Release 失败：响应不是合法 JSON（前 200 字=${body.text.take(200)}）", e)
-                    return CheckResult.Failure(AppStrings.get(R.string.em_update_bad_format))
-                }
-                parseRelease(json)
-            }
-        }
-    }
+    /**
+     * 正式版通道。学通导航版改为直接读 Release 列表取第一条：
+     * 本仓库的 Release 全部标着 prerelease，而 /releases/latest 对 prerelease 返回 404，
+     * 用户点「检查更新」只会看到找不到版本。列表接口包含 prerelease，据此判断最稳。
+     */
+    private fun requestLatestRelease(repo: String): CheckResult = requestReleaseList(repo)
 
     /** 预发布通道：GET /releases（数组、按发布时间倒序），取第一条非 Draft 且带 tag_name 的版本 */
     private fun requestReleaseList(repo: String): CheckResult {

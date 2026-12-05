@@ -136,8 +136,27 @@ object AnnouncementApi {
         request("/api/v1/announcements/${encodeId(id)}") { data -> parseAnnouncement(data) }
 
     /** 发 GET 请求并解析统一响应结构；所有失败路径都返回 [Result.Failure]（不抛异常） */
+    /**
+     * 学通导航版：不再请求云析的公告服务器（那里全是原作者的公告与广告）。
+     * 这里改为返回包内自带的公告，界面、置顶、未读角标、详情页全部沿用原实现。
+     * 以后要发新公告：修改 [LOCAL_LIST] / [LOCAL_DETAIL] 后发版，或改为读站点上的同类 JSON。
+     */
+    private const val LOCAL_AUTHOR = "学通"
+
+    private fun localEnvelope(path: String): String? {
+        val isDetail = path.contains("/announcements/") && !path.endsWith("/announcements")
+        return if (isDetail) {
+            """{"success":true,"data":${LOCAL_DETAIL}}"""
+        } else {
+            """{"success":true,"data":{"total":1,"page":1,"pageSize":100,"totalPages":1,"hasMore":false,"list":[${LOCAL_LIST}]}}"""
+        }
+    }
+
     private suspend fun <T> request(path: String, fromData: (JSONObject) -> T): Result<T> =
         withContext(Dispatchers.IO) {
+            runCatching { localEnvelope(path) }.getOrNull()?.let { local ->
+                return@withContext parseEnvelope(local, "local", fromData)
+            }
             val url = BASE_URL + path
             val body = try {
                 val call = Request.Builder()
@@ -235,6 +254,24 @@ object AnnouncementApi {
         createdAt = json.stringOrNull("createdAt").orEmpty(),
         updatedAt = json.stringOrNull("updatedAt").orEmpty()
     )
+
+    /** 内置公告：单条，保持与接口一致的字段名，界面不用改 */
+    private val LOCAL_LIST = """
+        {"id":"ann_welcome","title":"学通导航","summary":"站点数据已全部内置，断网也能用；网站只负责更新。",
+         "coverImage":null,"images":[],"publishAt":"2026-12-05T12:00:00Z","author":"$LOCAL_AUTHOR",
+         "viewCount":0,"publisher":{"name":"$LOCAL_AUTHOR","avatarUrl":null},"isPinned":true,
+         "pinnedAt":"2026-12-05T12:00:00Z","pinExpireAt":null,"sortOrder":0,
+         "createdAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}
+    """.trimIndent()
+
+    private val LOCAL_DETAIL = """
+        {"id":"ann_welcome","title":"学通导航","summary":"站点数据已全部内置，断网也能用；网站只负责更新。",
+         "content":"站点数据、书库书目、指南正文与图标都已打包进 App，网站关闭或断网时仍可完整浏览。\n\n联网时后台会比对站点上的数据版本，有更新自动覆盖，不必重新安装。\n\n以后的新公告会继续保持这个格式。",
+         "coverImage":null,"images":[],"publishAt":"2026-12-05T12:00:00Z","author":"$LOCAL_AUTHOR",
+         "viewCount":0,"publisher":{"name":"$LOCAL_AUTHOR","avatarUrl":null},"isPinned":true,
+         "pinnedAt":"2026-12-05T12:00:00Z","pinExpireAt":null,"sortOrder":0,
+         "createdAt":"2026-12-05T12:00:00Z","updatedAt":"2026-12-05T12:00:00Z"}
+    """.trimIndent()
 
     /** 公告 ID 长度 <= 128 且允许客户端自定义，进路径前统一编码（正常 ann_xxx 编码后原样） */
     private fun encodeId(id: String): String = URLEncoder.encode(id.trim(), "UTF-8")

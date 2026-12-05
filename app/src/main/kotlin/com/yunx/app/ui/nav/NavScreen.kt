@@ -113,6 +113,7 @@ fun NavScreen() {
     var all by remember { mutableStateOf<List<NavItem>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var dataStamp by remember { mutableStateOf("") }
+    var sel by remember { mutableStateOf<NavItem?>(null) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -145,9 +146,13 @@ fun NavScreen() {
         r
     }
 
-    Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("学通导航") }) }
-    ) { inner ->
+    val cur = sel
+    if (cur != null) {
+        NavDetail(item = cur, onBack = { sel = null })
+        return
+    }
+
+    Scaffold { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             OutlinedTextField(
                 value = q,
@@ -185,7 +190,7 @@ fun NavScreen() {
 
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.id }) { item ->
-                    NavRow(item)
+                    NavRow(item) { sel = item }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 }
             }
@@ -194,24 +199,12 @@ fun NavScreen() {
 }
 
 @Composable
-private fun NavRow(item: NavItem) {
+private fun NavRow(item: NavItem, onClick: () -> Unit) {
     val ctx = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                runCatching {
-                    ctx.startActivity(
-                        android.content.Intent(ctx, WebViewActivity::class.java)
-                            .putExtra(WebViewActivity.EXTRA_URL, item.url)
-                            .putExtra(WebViewActivity.EXTRA_NAME, item.name)
-                            .putExtra(WebViewActivity.EXTRA_CAT, item.cat)
-                            .putExtra(WebViewActivity.EXTRA_SUB, item.sub)
-                            .putExtra(WebViewActivity.EXTRA_DESC, item.desc)
-                            .putExtra(WebViewActivity.EXTRA_ICON, item.icon)
-                    )
-                }
-            }
+            .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
