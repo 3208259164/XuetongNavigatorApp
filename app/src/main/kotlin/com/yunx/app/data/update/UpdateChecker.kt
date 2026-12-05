@@ -75,6 +75,8 @@ object UpdateChecker {
 
     data class Release(
         val tagName: String,
+        /** 用于比较与展示的规范版本号（如 0.1.24）；tag 叫 build-24 时由它换算而来 */
+        val versionName: String = tagName,
         val body: String,
         val assets: List<Asset>,
         val publishedAt: String,
@@ -313,6 +315,16 @@ object UpdateChecker {
                 }
             }
         }
+        // 标签是 build-24 这类流水号，直接和 0.1.24 比较会把 24 当成主版本，误判成有新版本。
+        // 这里换成规范版本号：优先取 Release 名称里的形如 0.1.24 的串，其次按 build-N 推出 0.1.N。
+        val versionName = run {
+            val nm = json.optString("name")
+            Regex("""(\d+(?:\.\d+){1,3})""").find(nm)?.value
+                ?: if (tag.startsWith("build-")) {
+                    val n = tag.removePrefix("build-").filter { it.isDigit() }
+                    if (n.isNotBlank()) "0.1.$n" else tag
+                } else tag
+        }
         val rawBody = json.optString("body")
         // 说明正文只在这一处清洗（UpdateSheet / 网盘链接提取读到的都是清洗后的那份，别再各清一遍）
         val body = cleanReleaseNotes(rawBody)
@@ -325,6 +337,7 @@ object UpdateChecker {
         return CheckResult.Success(
             Release(
                 tagName = tag,
+                versionName = versionName,
                 body = body,
                 assets = assets,
                 publishedAt = json.optString("published_at"),

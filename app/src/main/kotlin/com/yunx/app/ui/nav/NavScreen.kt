@@ -154,6 +154,7 @@ fun NavScreen() {
     var showFilter by remember { mutableStateOf(false) }
     var showLib by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
+    var showSec by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -199,6 +200,11 @@ fun NavScreen() {
     }
     if (showGuide) {
         NavGuides { showGuide = false }
+        return
+    }
+
+    if (showSec) {
+        NavSecurity { showSec = false }
         return
     }
 
@@ -257,7 +263,7 @@ fun NavScreen() {
                 }
 
                 Text(
-                    "书库与指南",
+                    "书库、指南与专题",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
@@ -265,6 +271,7 @@ fun NavScreen() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
                     AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
+                    AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
                 }
             }
         }

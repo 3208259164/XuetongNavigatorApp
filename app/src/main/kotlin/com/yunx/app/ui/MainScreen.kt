@@ -355,8 +355,8 @@ fun MainScreen(
                 val current = UpdateChecker.currentVersion(context)
                 val prefs = context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
                 val ignored = prefs.getString("ignored_version", "")
-                if (UpdateChecker.compareVersions(release.tagName, current) > 0 &&
-                    release.tagName != ignored
+                if (UpdateChecker.compareVersions(release.versionName, current) > 0 &&
+                    release.versionName != ignored
                 ) {
                     showUpdateSheet = true
                 }
@@ -378,7 +378,7 @@ fun MainScreen(
                 is UpdateChecker.CheckResult.Success -> {
                     val release = result.release
                     latestRelease = release
-                    if (UpdateChecker.compareVersions(release.tagName, UpdateChecker.currentVersion(context)) > 0) {
+                    if (UpdateChecker.compareVersions(release.versionName, UpdateChecker.currentVersion(context)) > 0) {
                         showUpdateSheet = true
                     } else {
                         SnackbarController.show(AppStrings.get(R.string.vm_main_up_to_date))
