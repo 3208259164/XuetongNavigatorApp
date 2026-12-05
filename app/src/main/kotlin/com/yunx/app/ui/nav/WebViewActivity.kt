@@ -346,6 +346,32 @@ class WebViewActivity : Activity() {
         }
         body.addView(longBox)
 
+        // 网盘分享链接：在软件内直接解析，不跳浏览器
+        if (isPanLink(url)) {
+            body.addView(TextView(this).apply {
+                text = "解析并下载"
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(Color.parseColor("#2F6BFF"))
+                }
+                isClickable = true
+                setOnClickListener {
+                    sendToResolver(url)
+                    finish()
+                }
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+            ).apply { setMargins(0, dp(12), 0, 0) })
+            body.addView(TextView(this).apply {
+                text = "识别到网盘分享链接，可在软件内直接解析下载"
+                textSize = 11f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, dp(6), 0, 0)
+            })
+        }
+
         // 信息表
         val infoBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(0, dp(14), 0, 0)
@@ -541,6 +567,18 @@ class WebViewActivity : Activity() {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("xuetong", t))
             Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** 网盘分享链接判断：命中才显示「解析并下载」，避免普通站点误触 */
+    private fun isPanLink(u: String): Boolean {
+        val h = hostOf(u).lowercase()
+        val keys = listOf(
+            "pan.quark.cn", "drive.uc.cn", "pan.xunlei.com", "pan.baidu.com", "yun.baidu.com",
+            "aliyundrive.com", "alipan.com", "115.com", "115cdn.com", "123pan.com", "123684.com",
+            "lanzou", "caiyun.139.com", "jianguoyun.com", "share.weiyun.com", "pan.wo.cn",
+            "cloud.189.cn", "mypikpak.com"
+        )
+        return keys.any { h.contains(it) }
     }
 
     private fun statusText(s: String): String = when (s) {

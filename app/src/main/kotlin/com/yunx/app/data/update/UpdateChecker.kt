@@ -218,11 +218,24 @@ object UpdateChecker {
     }
 
     /**
-     * 正式版通道。学通导航版改为直接读 Release 列表取第一条：
-     * 本仓库的 Release 全部标着 prerelease，而 /releases/latest 对 prerelease 返回 404，
-     * 用户点「检查更新」只会看到找不到版本。列表接口包含 prerelease，据此判断最稳。
+     * 正式版通道：GET /releases/latest，GitHub 只会返回最新的正式版。
+     * 是否接受预发版完全由「网络与更新」里的开关决定（开启才走 requestReleaseList），
+     * 这里不能替用户越过该开关，否则关掉预发版也会收到预发版，版本判断会乱。
      */
-    private fun requestLatestRelease(repo: String): CheckResult = requestReleaseList(repo)
+    private fun requestLatestRelease(repo: String): CheckResult {
+        return when (val body = fetchBody(latestUrl(repo))) {
+            is BodyResult.Error -> CheckResult.Failure(body.reason)
+            is BodyResult.Ok -> {
+                val json = try {
+                    JSONObject(body.text)
+                } catch (e: Exception) {
+                    Log.e(TAG, "获取最新 Release 失败：响应不是合法 JSON 对象（前 200 字=${body.text.take(200)}）", e)
+                    return CheckResult.Failure(AppStrings.get(R.string.em_update_bad_format))
+                }
+                parseRelease(json)
+            }
+        }
+    }
 
     /** 预发布通道：GET /releases（数组、按发布时间倒序），取第一条非 Draft 且带 tag_name 的版本 */
     private fun requestReleaseList(repo: String): CheckResult {

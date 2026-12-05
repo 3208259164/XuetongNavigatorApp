@@ -56,6 +56,14 @@ import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 
 
 /** 导航条目 */
@@ -89,6 +97,7 @@ private fun statusLabel(s: String) = when (s) {
     "env" -> "未连通"
     "dead" -> "已失效"
     "server_error" -> "服务器异常"
+    "blocked" -> "被拦截"
     "other" -> "状态不明"
     else -> ""
 }
@@ -142,9 +151,7 @@ fun NavScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     var dataStamp by remember { mutableStateOf("") }
     var tag by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("all") }
-    val okCount = remember(all) { all.count { it.status == "ok" } }
-    val badCount = remember(all) { all.count { it.status == "server_error" || it.status == "other" } }
+    var showFilter by remember { mutableStateOf(false) }
     var showLib by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
 
@@ -173,7 +180,7 @@ fun NavScreen() {
         cnt.entries.sortedByDescending { it.value }.filter { it.value >= 20 }.map { it.key }.take(10)
     }
 
-    val shown = remember(q, all, cat, tag, filter) {
+    val shown = remember(q, all, cat, tag) {
         var r = all
         if (cat != "全部") r = r.filter { it.cat == cat }
         if (q.isNotBlank()) {
@@ -183,8 +190,6 @@ fun NavScreen() {
             }
         }
         if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
-        if (filter == "ok") r = r.filter { it.status == "ok" }
-        if (filter == "bad") r = r.filter { it.status == "server_error" || it.status == "other" }
         r.sortedBy { if (isDown(it.status)) 1 else 0 }
     }
 
@@ -197,89 +202,116 @@ fun NavScreen() {
         return
     }
 
-    Scaffold { inner ->
-        Column(Modifier.fillMaxSize().padding(inner)) {
-            OutlinedTextField(
-                value = q,
-                onValueChange = { q = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                singleLine = true,
-                placeholder = { Text("搜站点、分类或简介") },
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AssistChip(onClick = { showLib = true }, label = { Text("书库") })
-                AssistChip(onClick = { showGuide = true }, label = { Text("指南") })
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                for (c in cats) {
-                    FilterChip(
-                        selected = cat == c,
-                        onClick = { cat = c },
-                        label = { Text(c, maxLines = 1) }
-                    )
+    if (showFilter) {
+        ModalBottomSheet(onDismissRequest = { showFilter = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("筛选", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { cat = "全部"; tag = "" }) { Text("重置") }
+                    TextButton(onClick = { showFilter = false }) { Text("完成") }
                 }
-            }
 
-            if (tagList.isNotEmpty()) {
+                Text(
+                    "分类",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = tag.isEmpty(),
-                        onClick = { tag = "" },
-                        label = { Text("全部", maxLines = 1) }
-                    )
-                    for (t in tagList) {
+                    for (c in cats) {
                         FilterChip(
-                            selected = tag == t,
-                            onClick = { tag = if (tag == t) "" else t },
-                            label = { Text(t, maxLines = 1) }
+                            selected = cat == c,
+                            onClick = { cat = c },
+                            label = { Text(c, maxLines = 1) }
                         )
                     }
                 }
-            }
 
+                if (tagList.isNotEmpty()) {
+                    Text(
+                        "标签",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = tag.isEmpty(),
+                            onClick = { tag = "" },
+                            label = { Text("全部", maxLines = 1) }
+                        )
+                        for (t in tagList) {
+                            FilterChip(
+                                selected = tag == t,
+                                onClick = { tag = if (tag == t) "" else t },
+                                label = { Text(t, maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    "书库与指南",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
+                    AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
+                }
+            }
+        }
+    }
+
+    Scaffold { inner ->
+        Column(Modifier.fillMaxSize().padding(inner)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = filter == "all",
-                    onClick = { filter = "all" },
-                    label = { Text("全部 ${all.size}", maxLines = 1) }
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("搜站点、分类或简介") },
+                    shape = RoundedCornerShape(12.dp)
                 )
-                FilterChip(
-                    selected = filter == "ok",
-                    onClick = { filter = if (filter == "ok") "all" else "ok" },
-                    label = { Text("正常 $okCount", maxLines = 1) }
-                )
-                FilterChip(
-                    selected = filter == "bad",
-                    onClick = { filter = if (filter == "bad") "all" else "bad" },
-                    label = { Text("待核实 $badCount", maxLines = 1) }
-                )
+                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    IconButton(onClick = { showFilter = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.FilterList,
+                            contentDescription = "筛选",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    val active = (if (cat != "全部") 1 else 0) + (if (tag.isNotBlank()) 1 else 0)
+                    if (active > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 2.dp, end = 2.dp)
+                                .size(16.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "$active",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
             }
 
             Text(
@@ -287,16 +319,8 @@ fun NavScreen() {
                 else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
             )
-            if (badCount > 0 && filter != "bad") {
-                Text(
-                    text = "本次巡检有 $badCount 条待核实，点上面第三个筛选直接看",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
-                )
-            }
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {
@@ -373,12 +397,24 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                val lab = statusLabel(item.status)
+                if (lab.isNotBlank()) {
+                    Text(
+                        text = lab,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                }
+            }
             val sub = buildString {
                 if (item.cat.isNotBlank()) append(item.cat)
                 if (item.sub.isNotBlank()) { if (isNotEmpty()) append(" · "); append(item.sub) }
