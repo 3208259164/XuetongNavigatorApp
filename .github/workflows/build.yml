@@ -64,7 +64,7 @@ jobs:
             基于 YunX (云析) 修改，AGPL-3.0。
           files: app/build/outputs/apk/release/app-release.apk
           draft: false
-          prerelease: true
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

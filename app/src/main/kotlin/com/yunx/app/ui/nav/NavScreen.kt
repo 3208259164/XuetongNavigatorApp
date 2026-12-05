@@ -7,6 +7,7 @@
 package com.yunx.app.ui.nav
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,6 +32,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -64,10 +67,34 @@ data class NavItem(
     val sub: String,
     val desc: String,
     val icon: String,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val status: String = ""
 )
 
+/** 巡检基线：id -> 结果（ok / env / blocked / server_error / other / dead） */
+private fun loadHealth(ctx: Context): Map<String, String> = runCatching {
+    val raw = NavStore.assetText(ctx, "health-lite.json")
+    if (raw.isBlank()) return@runCatching emptyMap()
+    val r = JSONObject(raw).optJSONObject("r") ?: return@runCatching emptyMap()
+    val m = HashMap<String, String>()
+    val it = r.keys()
+    while (it.hasNext()) { val k = it.next(); m[k] = r.optString(k) }
+    m
+}.getOrDefault(emptyMap())
+
+/** 未连通/异常：只做标记，不隐藏、不删除。巡检从境外机器跑，未连通不等于国内打不开。 */
+private fun isDown(s: String) = s == "env" || s == "dead" || s == "server_error" || s == "other"
+
+private fun statusLabel(s: String) = when (s) {
+    "env" -> "未连通"
+    "dead" -> "已失效"
+    "server_error" -> "服务器异常"
+    "other" -> "状态不明"
+    else -> ""
+}
+
 private fun loadNavItems(ctx: Context): List<NavItem> {
+    val health = loadHealth(ctx)
     val txt = NavStore.readText(ctx)
     val arr = JSONObject(txt).getJSONArray("links")
     val out = ArrayList<NavItem>(arr.length())
@@ -87,7 +114,8 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 tags = runCatching {
                     val a = o.optJSONArray("tags") ?: org.json.JSONArray()
                     (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
-                }.getOrDefault(emptyList())
+                }.getOrDefault(emptyList()),
+                status = health[o.optString("id")] ?: ""
             )
         )
     }
@@ -114,6 +142,8 @@ fun NavScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     var dataStamp by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<NavItem?>(null) }
+    var tag by remember { mutableStateOf("") }
+    var onlyOk by remember { mutableStateOf(false) }
     var showLib by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
 
@@ -136,7 +166,13 @@ fun NavScreen() {
         list
     }
 
-    val shown = remember(q, all, cat) {
+    val tagList = remember(all) {
+        val cnt = HashMap<String, Int>()
+        for (it in all) for (t in it.tags) cnt[t] = (cnt[t] ?: 0) + 1
+        cnt.entries.sortedByDescending { it.value }.filter { it.value >= 20 }.map { it.key }.take(10)
+    }
+
+    val shown = remember(q, all, cat, tag, onlyOk) {
         var r = all
         if (cat != "全部") r = r.filter { it.cat == cat }
         if (q.isNotBlank()) {
@@ -145,7 +181,9 @@ fun NavScreen() {
                     it.cat.contains(q, true) || it.sub.contains(q, true)
             }
         }
-        r
+        if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
+        if (onlyOk) r = r.filter { !isDown(it.status) }
+        r.sortedBy { if (isDown(it.status)) 1 else 0 }
     }
 
     val cur = sel
@@ -200,6 +238,45 @@ fun NavScreen() {
                 }
             }
 
+            if (tagList.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = tag.isEmpty(),
+                        onClick = { tag = "" },
+                        label = { Text("全部", maxLines = 1) }
+                    )
+                    for (t in tagList) {
+                        FilterChip(
+                            selected = tag == t,
+                            onClick = { tag = if (tag == t) "" else t },
+                            label = { Text(t, maxLines = 1) }
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "只看正常",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Switch(
+                    checked = onlyOk,
+                    onCheckedChange = { onlyOk = it },
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+
             Text(
                 text = if (err != null) "目录加载失败：$err"
                 else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
@@ -225,7 +302,13 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable {
+                if (isDown(item.status)) {
+                    Toast.makeText(ctx, "最近一次巡检未连通，可试备用入口", Toast.LENGTH_SHORT).show()
+                }
+                onClick()
+            }
+            .alpha(if (isDown(item.status)) 0.55f else 1f)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
@@ -279,6 +362,15 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            val lab = statusLabel(item.status)
+            if (lab.isNotBlank()) {
+                Text(
+                    text = lab,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1
                 )
             }
         }
