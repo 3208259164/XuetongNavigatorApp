@@ -24,8 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -114,6 +114,8 @@ fun NavScreen() {
     var err by remember { mutableStateOf<String?>(null) }
     var dataStamp by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<NavItem?>(null) }
+    var showLib by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -151,6 +153,14 @@ fun NavScreen() {
         NavDetail(item = cur, onBack = { sel = null })
         return
     }
+    if (showLib) {
+        NavLibrary { showLib = false }
+        return
+    }
+    if (showGuide) {
+        NavGuides { showGuide = false }
+        return
+    }
 
     Scaffold { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
@@ -162,6 +172,17 @@ fun NavScreen() {
                 placeholder = { Text("搜站点、分类或简介") },
                 shape = RoundedCornerShape(12.dp)
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AssistChip(onClick = { showLib = true }, label = { Text("书库") })
+                AssistChip(onClick = { showGuide = true }, label = { Text("指南") })
+            }
 
             Row(
                 modifier = Modifier
