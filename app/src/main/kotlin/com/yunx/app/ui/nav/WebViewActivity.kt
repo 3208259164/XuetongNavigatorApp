@@ -66,6 +66,9 @@ class WebViewActivity : Activity() {
         val sub = intent?.getStringExtra(EXTRA_SUB) ?: ""
         val desc = intent?.getStringExtra(EXTRA_DESC) ?: ""
         val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
+        val id = intent?.getStringExtra(EXTRA_ID) ?: ""
+        val tagsRaw = intent?.getStringExtra(EXTRA_TAGS) ?: ""
+        val status = intent?.getStringExtra(EXTRA_STATUS) ?: ""
 
         val dm = resources.displayMetrics
         expandPx = (dm.heightPixels * 0.86f).toInt()
@@ -147,7 +150,8 @@ class WebViewActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // ── 底部悬浮盖板 ──
-        val panel = buildSheet(name, url, cat, sub, desc, icon)
+        val tagList = if (tagsRaw.isBlank()) emptyList() else tagsRaw.split("|").filter { it.isNotBlank() }
+        val panel = buildSheet(name, url, cat, sub, desc, icon, id, tagList, status)
         val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, curPx)
         lp.gravity = Gravity.BOTTOM
         root.addView(panel, lp)
@@ -187,15 +191,18 @@ class WebViewActivity : Activity() {
         return toolbar
     }
 
-    private fun buildSheet(name: String, url: String, cat: String, sub: String, desc: String, icon: String): LinearLayout {
+    private fun buildSheet(
+        name: String, url: String, cat: String, sub: String, desc: String, icon: String,
+        id: String, tagList: List<String>, status: String
+    ): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
-            setPadding(dp(18), 0, dp(18), dp(16))
             elevation = dp(14).toFloat()
         }
+        val padH = dp(18)
 
-        // 手势：把手、图标名称区、分类、简介都能拖；按钮保持点击
+        // 手势：把手与头部可拖，内容区交给 ScrollView 自己滚动，按钮保持点击
         val touch = View.OnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downRawY = e.rawY; startPx = curPx; true }
@@ -226,14 +233,12 @@ class WebViewActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(10), 0, dp(8))
         }
-        val handle = View(this).apply {
+        handleArea.addView(View(this).apply {
             background = GradientDrawable().apply {
-                cornerRadius = dp(2).toFloat()
-                setColor(Color.parseColor("#D5D8DE"))
+                cornerRadius = dp(2).toFloat(); setColor(Color.parseColor("#D5D8DE"))
             }
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(4))
-        }
-        handleArea.addView(handle)
+        })
         handleArea.setOnTouchListener(touch)
         handleArea.setOnClickListener {
             setSheetHeight(if (curPx >= (peekPx + expandPx) / 2) peekPx else expandPx)
@@ -241,7 +246,11 @@ class WebViewActivity : Activity() {
         panel.addView(handleArea)
 
         // 图标 + 名称 + 域名
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(padH, 0, padH, dp(10))
+        }
         val icoBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -254,22 +263,30 @@ class WebViewActivity : Activity() {
             text = if (name.isNotEmpty()) name.substring(0, 1) else "?"
             textSize = 18f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
         })
-        if (icon.isNotBlank()) {
-            val ico = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)); scaleType = ImageView.ScaleType.CENTER_CROP }
-            icoBox.addView(ico)
-            Thread {
-                runCatching {
-                    // ★ 必须带 UA：GitHub Pages 的图标在国内网络下裸 java.net 请求会超时
-                    val conn = java.net.URL(ICON_BASE + icon).openConnection() as java.net.HttpURLConnection
-                    conn.connectTimeout = 8000
-                    conn.readTimeout = 8000
-                    conn.setRequestProperty("User-Agent", NAV_UA)
-                    conn.setRequestProperty("Referer", ICON_BASE)
-                    val bmp = conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
-                    runOnUiThread { if (bmp != null) ico.setImageBitmap(bmp) }
-                }
-            }.start()
+        val icoImg = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            scaleType = ImageView.ScaleType.CENTER_CROP
         }
+        icoBox.addView(icoImg)
+        // 图标：包内文件优先，断网也能显示；包内没有再从网络取
+        Thread {
+            val bmp = runCatching {
+                val local = if (id.isNotBlank()) {
+                    assets.open("icons/" + id + ".webp").use { android.graphics.BitmapFactory.decodeStream(it) }
+                } else null
+                if (local != null) local else {
+                    if (icon.isBlank()) null else {
+                        val conn = java.net.URL(ICON_BASE + icon).openConnection() as java.net.HttpURLConnection
+                        conn.connectTimeout = 8000
+                        conn.readTimeout = 8000
+                        conn.setRequestProperty("User-Agent", NAV_UA)
+                        conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                    }
+                }
+            }.getOrNull()
+            if (bmp != null) runOnUiThread { icoImg.setImageBitmap(bmp) }
+        }.start()
+
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(TextView(this).apply {
             text = name; textSize = 17f; setTextColor(Color.parseColor("#111111")); typeface = Typeface.DEFAULT_BOLD
@@ -278,49 +295,262 @@ class WebViewActivity : Activity() {
         titles.addView(TextView(this).apply {
             text = hostOf(url); textSize = 12f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, dp(3), 0, 0)
         })
-        head.addView(icoBox); head.addView(titles)
+        head.addView(icoBox)
+        head.addView(titles, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.setOnTouchListener(touch)
         panel.addView(head)
 
-        // ★ 整块盖板都能拖：有 # 点击 的子视图（按钮）会先消费事件，
-        //   剩余的文字区 / 分类 / 简介 / 空白 padding 全部落到面板自身这里。
-        panel.setOnTouchListener(touch)
+        // 内容区：可上下滚动
+        val scroller = android.widget.ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            isFillViewport = true
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, 0, padH, dp(22))
+        }
+        scroller.addView(body)
+        panel.addView(scroller)
 
-        // 分类
-        val catText = buildString {
+        val crumb = buildString {
             if (cat.isNotBlank()) append(cat)
             if (sub.isNotBlank()) { if (isNotEmpty()) append(" · "); append(sub) }
         }
-        if (catText.isNotBlank()) {
-            val chip = TextView(this).apply {
-                text = catText; textSize = 12f; setTextColor(Color.parseColor("#2F6BFF"))
-                background = GradientDrawable().apply { cornerRadius = dp(6).toFloat(); setColor(Color.parseColor("#EDF2FF")) }
-                setPadding(dp(9), dp(4), dp(9), dp(4))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { setMargins(0, dp(12), 0, 0) }
+
+        // 分类 + 标签
+        if (crumb.isNotBlank() || tagList.isNotEmpty()) {
+            val hs = android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
             }
-            panel.addView(chip)
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (crumb.isNotBlank()) row.addView(chipView(crumb, "#2F6BFF", "#EDF2FF"))
+            for (t in tagList) row.addView(chipView(t, "#4B5563", "#F3F4F6"))
+            hs.addView(row)
+            body.addView(hs)
         }
 
-        // 简介
+        // 一句简介
         if (desc.isNotBlank()) {
-            panel.addView(TextView(this).apply {
+            body.addView(TextView(this).apply {
                 text = desc; textSize = 14f; setTextColor(Color.parseColor("#333333"))
-                setLineSpacing(dp(4).toFloat(), 1f); setPadding(0, dp(12), 0, 0)
-                maxLines = 6; ellipsize = TextUtils.TruncateAt.END
+                setLineSpacing(dp(4).toFloat(), 1f); setPadding(0, dp(10), 0, 0)
             })
         }
 
+        // 补充介绍（后台读取后填充）
+        val longBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, dp(4), 0, 0)
+        }
+        body.addView(longBox)
+
+        // 信息表
+        val infoBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, dp(14), 0, 0)
+        }
+        infoBox.addView(infoRow("域名", hostOf(url)))
+        if (crumb.isNotBlank()) infoBox.addView(infoRow("分类", crumb))
+        infoBox.addView(infoRow("标签", if (tagList.isEmpty()) "未标注" else tagList.joinToString("、")))
+        val st = statusText(status)
+        if (st.isNotBlank()) infoBox.addView(infoRow("巡检", st))
+        body.addView(infoBox)
+
         // 操作
-        val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(16), 0, 0) }
-        ops.addView(button("在浏览器中打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+        val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(14), 0, 0) }
+        ops.addView(button("在浏览器打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+        ops.addView(button("复制链接") { copyText(url) })
         ops.addView(button("分享") {
             val s = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, url) }
             runCatching { startActivity(Intent.createChooser(s, "分享链接")) }
         })
-        panel.addView(ops)
+        body.addView(ops)
+
+        // 反馈
+        body.addView(TextView(this).apply {
+            text = "反馈"
+            textSize = 13f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, dp(20), 0, dp(8))
+        })
+        val fb = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fb.addView(button("复制反馈模板") {
+            copyText("资源：" + name + "\n地址：" + url + "\n问题描述：")
+        })
+        fb.addView(button("加 QQ 群") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(QQ_GROUP_URL))) }
+                .onFailure { copyText("1131617385") }
+        })
+        fb.addView(button("发邮件") {
+            val subj = Uri.encode("资源反馈：" + name)
+            val bodyTxt = Uri.encode("资源：" + name + "\n地址：" + url + "\n问题描述：")
+            runCatching { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + FEEDBACK_MAIL + "?subject=" + subj + "&body=" + bodyTxt))) }
+                .onFailure { copyText(FEEDBACK_MAIL) }
+        })
+        body.addView(fb)
+
+        // 同类站点（后台读取后填充）
+        val relBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, dp(18), 0, 0)
+        }
+        body.addView(relBox)
+
+        body.addView(TextView(this).apply {
+            text = "仅收录名称、简介与链接，不存储、不代理任何内容。"
+            textSize = 11f; setTextColor(Color.parseColor("#A0A5AE")); setPadding(0, dp(20), 0, 0)
+        })
+
+        panel.setOnTouchListener(touch)
+
+        if (id.isNotBlank()) {
+            Thread {
+                val long = readLongDesc(id)
+                val rel = readRelatives(cat, id, 4)
+                runOnUiThread {
+                    for (p in long) longBox.addView(TextView(this).apply {
+                        text = p; textSize = 14f; setTextColor(Color.parseColor("#333333"))
+                        setLineSpacing(dp(5).toFloat(), 1f); setPadding(0, dp(6), 0, 0)
+                    })
+                    if (rel.isNotEmpty()) {
+                        relBox.addView(TextView(this).apply {
+                            text = "同类站点"
+                            textSize = 13f; setTextColor(Color.parseColor("#8A8F99")); setPadding(0, 0, 0, dp(8))
+                        })
+                        for (r in rel) relBox.addView(relRow(r))
+                    }
+                }
+            }.start()
+        }
 
         return panel
+    }
+
+    private data class Rel(
+        val id: String, val name: String, val url: String, val cat: String,
+        val sub: String, val desc: String, val icon: String, val tags: String, val status: String
+    )
+
+    /** 补充介绍：包内 longdesc.json 里按 id 取段落 */
+    private fun readLongDesc(id: String): List<String> = runCatching {
+        val raw = NavStore.assetText(this, "longdesc.json")
+        if (raw.isBlank()) return@runCatching emptyList<String>()
+        val arr = org.json.JSONObject(raw).optJSONArray(id) ?: return@runCatching emptyList<String>()
+        (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList())
+
+    /** 同类站点：同分类里权重最高的几条 */
+    private fun readRelatives(cat: String, selfId: String, n: Int): List<Rel> = runCatching {
+        if (cat.isBlank()) return@runCatching emptyList<Rel>()
+        val root = org.json.JSONObject(NavStore.readText(this))
+        val arr = root.optJSONArray("links") ?: return@runCatching emptyList<Rel>()
+        val pool = ArrayList<Pair<Int, Rel>>()
+        for (i in 0 until arr.length()) {
+            val x = arr.optJSONObject(i) ?: continue
+            if (x.optString("id") == selfId) continue
+            if (x.optString("cat") != cat) continue
+            val tagsArr = x.optJSONArray("tags")
+            val tags = buildString {
+                if (tagsArr != null) for (j in 0 until tagsArr.length()) {
+                    if (isNotEmpty()) append("|")
+                    append(tagsArr.optString(j))
+                }
+            }
+            pool.add(x.optInt("weight", 0) to Rel(
+                x.optString("id"), x.optString("name"), x.optString("url"), x.optString("cat"),
+                x.optString("sub"), x.optString("desc"), x.optString("icon"), tags, x.optString("status")
+            ))
+        }
+        pool.sortedByDescending { it.first }.take(n).map { it.second }
+    }.getOrDefault(emptyList())
+
+    private fun relRow(r: Rel): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(9), 0, dp(9))
+        }
+        row.addView(TextView(this).apply {
+            text = if (r.name.isNotEmpty()) r.name.substring(0, 1) else "?"
+            textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat(); setColor(Color.parseColor("#2F6BFF"))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply { setMargins(0, 0, dp(10), 0) }
+        })
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(TextView(this).apply {
+            text = r.name; textSize = 14f; setTextColor(Color.parseColor("#222222"))
+            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+        })
+        col.addView(TextView(this).apply {
+            text = hostOf(r.url); textSize = 11f; setTextColor(Color.parseColor("#9AA0A6"))
+        })
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.setOnClickListener { openAnother(r) }
+        return row
+    }
+
+    /** 打开同类的另一个站点：换本 Activity 的页面，返回键回到列表 */
+    private fun openAnother(r: Rel) {
+        val tagList = if (r.tags.isBlank()) arrayListOf() else ArrayList(r.tags.split("|"))
+        val i = Intent(this, WebViewActivity::class.java).apply {
+            putExtra(EXTRA_URL, r.url)
+            putExtra(EXTRA_NAME, r.name)
+            putExtra(EXTRA_CAT, r.cat)
+            putExtra(EXTRA_SUB, r.sub)
+            putExtra(EXTRA_DESC, r.desc)
+            putExtra(EXTRA_ICON, r.icon)
+            putExtra(EXTRA_ID, r.id)
+            putExtra(EXTRA_TAGS, tagList.joinToString("|"))
+            putExtra(EXTRA_STATUS, r.status)
+        }
+        startActivity(i)
+        finish()
+    }
+
+    private fun chipView(text: String, fg: String, bg: String): TextView =
+        TextView(this).apply {
+            this.text = text; textSize = 12f; setTextColor(Color.parseColor(fg))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(6).toFloat(); setColor(Color.parseColor(bg))
+            }
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, dp(6), dp(8), 0) }
+        }
+
+    private fun infoRow(k: String, v: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        row.addView(TextView(this).apply {
+            text = k; textSize = 13f; setTextColor(Color.parseColor("#9AA0A6"))
+            layoutParams = LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT)
+        })
+        row.addView(TextView(this).apply {
+            text = v; textSize = 13f; setTextColor(Color.parseColor("#333333"))
+        })
+        return row
+    }
+
+    private fun copyText(t: String) {
+        runCatching {
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("xuetong", t))
+            Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun statusText(s: String): String = when (s) {
+        "ok" -> "最近一次巡检正常"
+        "blocked" -> "最近一次巡检被目标站拦截"
+        "env" -> "最近一次巡检环境不通"
+        "server_error" -> "最近一次巡检服务器报错，可试备用入口"
+        "other" -> "最近一次巡检状态不明，可试备用入口"
+        "dead" -> "最近一次巡检未连通，可试备用入口"
+        else -> ""
     }
 
     private fun setSheetHeight(h: Int) {
@@ -468,6 +698,11 @@ class WebViewActivity : Activity() {
         const val EXTRA_SUB = "nav_sub"
         const val EXTRA_DESC = "nav_desc"
         const val EXTRA_ICON = "nav_icon"
+        const val EXTRA_ID = "nav_id"
+        const val EXTRA_TAGS = "nav_tags"
+        const val EXTRA_STATUS = "nav_status"
+        private const val QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiIxMTMxNjE3Mzg1In0=&svctype=4"
+        private const val FEEDBACK_MAIL = "fictional-doodle.percolate882@passinbox.com"
         private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"
         private const val NAV_UA =
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +

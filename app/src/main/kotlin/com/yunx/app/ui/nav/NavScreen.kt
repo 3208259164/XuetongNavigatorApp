@@ -141,7 +141,6 @@ fun NavScreen() {
     var all by remember { mutableStateOf<List<NavItem>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var dataStamp by remember { mutableStateOf("") }
-    var sel by remember { mutableStateOf<NavItem?>(null) }
     var tag by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
     val okCount = remember(all) { all.count { it.status == "ok" } }
@@ -189,11 +188,6 @@ fun NavScreen() {
         r.sortedBy { if (isDown(it.status)) 1 else 0 }
     }
 
-    val cur = sel
-    if (cur != null) {
-        NavDetail(item = cur, onBack = { sel = null })
-        return
-    }
     if (showLib) {
         NavLibrary { showLib = false }
         return
@@ -295,16 +289,40 @@ fun NavScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
+            if (badCount > 0 && filter != "bad") {
+                Text(
+                    text = "本次巡检有 $badCount 条待核实，点上面第三个筛选直接看",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                )
+            }
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {
                 items(shown, key = { it.id }) { item ->
-                    NavRow(item) { sel = item }
+                    NavRow(item) { openSite(ctx, item) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 }
             }
         }
     }
+}
+
+/** 点条目直接进浏览页：网页铺满 + 底部盖板放站点信息，与 X 的外链形态一致 */
+private fun openSite(ctx: android.content.Context, item: NavItem) {
+    val i = android.content.Intent(ctx, WebViewActivity::class.java).apply {
+        putExtra(WebViewActivity.EXTRA_URL, item.url)
+        putExtra(WebViewActivity.EXTRA_NAME, item.name)
+        putExtra(WebViewActivity.EXTRA_CAT, item.cat)
+        putExtra(WebViewActivity.EXTRA_SUB, item.sub)
+        putExtra(WebViewActivity.EXTRA_DESC, item.desc)
+        putExtra(WebViewActivity.EXTRA_ICON, item.icon)
+        putExtra(WebViewActivity.EXTRA_ID, item.id)
+        putExtra(WebViewActivity.EXTRA_TAGS, item.tags.joinToString("|"))
+        putExtra(WebViewActivity.EXTRA_STATUS, item.status)
+    }
+    runCatching { ctx.startActivity(i) }
 }
 
 @Composable
