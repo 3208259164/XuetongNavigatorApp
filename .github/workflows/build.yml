@@ -44,7 +44,7 @@ jobs:
           YUNX_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           YUNX_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           YUNX_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace -PappVersionCode=${{ github.run_number }} -PappVersionName=0.1.${{ github.run_number }}
 
       - name: Verify APK
         run: |

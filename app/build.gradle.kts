@@ -53,8 +53,9 @@ android {
         // 原因与实测证据见 Agent.md §3.11，勿降回 23。
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // 版本号由 CI 注入（-PappVersionCode / -PappVersionName），本地缺省回落到初值。
+        versionCode = project.findProperty("appVersionCode")?.toString()?.toIntOrNull() ?: 1
+        versionName = project.findProperty("appVersionName")?.toString() ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

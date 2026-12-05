@@ -23,4 +23,4 @@
 -->
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:gravity="fill"
-    android:src="@drawable/icon2" />
+    android:src="@drawable/icon" />

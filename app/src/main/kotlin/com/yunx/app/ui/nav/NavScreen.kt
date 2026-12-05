@@ -143,7 +143,9 @@ fun NavScreen() {
     var dataStamp by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<NavItem?>(null) }
     var tag by remember { mutableStateOf("") }
-    var onlyOk by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("all") }
+    val okCount = remember(all) { all.count { it.status == "ok" } }
+    val badCount = remember(all) { all.count { it.status == "server_error" || it.status == "other" } }
     var showLib by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
 
@@ -172,7 +174,7 @@ fun NavScreen() {
         cnt.entries.sortedByDescending { it.value }.filter { it.value >= 20 }.map { it.key }.take(10)
     }
 
-    val shown = remember(q, all, cat, tag, onlyOk) {
+    val shown = remember(q, all, cat, tag, filter) {
         var r = all
         if (cat != "全部") r = r.filter { it.cat == cat }
         if (q.isNotBlank()) {
@@ -182,7 +184,8 @@ fun NavScreen() {
             }
         }
         if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
-        if (onlyOk) r = r.filter { !isDown(it.status) }
+        if (filter == "ok") r = r.filter { it.status == "ok" }
+        if (filter == "bad") r = r.filter { it.status == "server_error" || it.status == "other" }
         r.sortedBy { if (isDown(it.status)) 1 else 0 }
     }
 
@@ -262,18 +265,26 @@ fun NavScreen() {
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "只看正常",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                FilterChip(
+                    selected = filter == "all",
+                    onClick = { filter = "all" },
+                    label = { Text("全部 ${all.size}", maxLines = 1) }
                 )
-                Switch(
-                    checked = onlyOk,
-                    onCheckedChange = { onlyOk = it },
-                    modifier = Modifier.padding(start = 6.dp)
+                FilterChip(
+                    selected = filter == "ok",
+                    onClick = { filter = if (filter == "ok") "all" else "ok" },
+                    label = { Text("正常 $okCount", maxLines = 1) }
+                )
+                FilterChip(
+                    selected = filter == "bad",
+                    onClick = { filter = if (filter == "bad") "all" else "bad" },
+                    label = { Text("待核实 $badCount", maxLines = 1) }
                 )
             }
 
