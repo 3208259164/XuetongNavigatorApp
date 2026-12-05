@@ -49,14 +49,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.network.httpHeaders
 import coil3.request.ImageRequest
-import com.yunx.app.ui.preview.previewNetworkHeaders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"
 
 /** 导航条目 */
 data class NavItem(
@@ -66,7 +63,8 @@ data class NavItem(
     val cat: String,
     val sub: String,
     val desc: String,
-    val icon: String
+    val icon: String,
+    val tags: List<String> = emptyList()
 )
 
 private fun loadNavItems(ctx: Context): List<NavItem> {
@@ -84,8 +82,12 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 sub = o.optString("sub"),
                 desc = o.optString("desc"),
                 // links.json 里没有 icon 字段，站点图标的规则是 ids 目录下的 <id>.png。
-                // 这里统一补成 "icons/<id>.png"，下游 ICON_BASE + icon 就能拼出正确地址。
-                icon = o.optString("icon").ifBlank { "icons/" + o.optString("id") + ".png" }
+                // 这里统一补成 "icons/<id>.png"，与站点侧图标路径同源；App 内实际读 assets/icons/<id>.webp。
+                icon = o.optString("icon").ifBlank { "icons/" + o.optString("id") + ".png" },
+                tags = runCatching {
+                    val a = o.optJSONArray("tags") ?: org.json.JSONArray()
+                    (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+                }.getOrDefault(emptyList())
             )
         )
     }
@@ -228,10 +230,11 @@ private fun NavRow(item: NavItem) {
                 fontWeight = FontWeight.Bold
             )
             if (item.icon.isNotBlank()) {
-                val req = remember(item.icon) {
+                // 图标随包内置（assets/icons/<id>.webp），不依赖网络；
+                // 少数缺失的条目保持首字母色块，这是设计内的降级。
+                val req = remember(item.id) {
                     ImageRequest.Builder(ctx)
-                        .data(ICON_BASE + item.icon)
-                        .httpHeaders(previewNetworkHeaders(emptyMap()))
+                        .data("file:///android_asset/icons/" + item.id + ".webp")
                         .build()
                 }
                 AsyncImage(

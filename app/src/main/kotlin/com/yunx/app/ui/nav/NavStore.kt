@@ -28,13 +28,29 @@ object NavStore {
 
     private fun cacheFile(ctx: Context) = File(ctx.filesDir, CACHE_NAME)
 
+    /** 包内站点数据（完整快照，离线可用） */
+    private fun bundledText(ctx: Context): String {
+        val paths = listOf("data/links.json", "nav/links.json")
+        for (p in paths) {
+            runCatching {
+                return ctx.assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }
+        }
+        return "{\"count\":0,\"links\":[]}"
+    }
+
+    /** 读取包内任意数据文件（书库、指南、隐私专题、巡检基线） */
+    fun assetText(ctx: Context, name: String): String = runCatching {
+        ctx.assets.open("data/" + name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }.getOrDefault("")
+
     /** 当前生效的数据文本 */
     fun readText(ctx: Context): String {
         val f = cacheFile(ctx)
         if (f.exists() && f.length() > 1024L) {
             runCatching { return f.readText() }
         }
-        return ctx.assets.open("nav/links.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        return bundledText(ctx)
     }
 
     /** 当前数据的时间标记 */
