@@ -47,18 +47,6 @@ import java.net.URLEncoder
  */
 object AnnouncementApi {
 
-    /**
-     * 公告服务地址（PHP + SQLite 虚拟主机版；接口契约与原 Cloudflare Workers 版完全一致，只有域名与协议变了）。
-     *
-     * ★ 当前部署是 **HTTP 明文**，而本项目的 `network_security_config.xml` 全局禁止明文 ⇒
-     *   那里为这个域名单独开了一条 cleartext 例外，**两处必须一起改**：
-     *   后端上 HTTPS 时把这里改回 `https://…` 并删掉那条 `<domain-config>`，
-     *   否则要么请求被系统直接拦掉（`CLEARTEXT communication to … not permitted`），要么白白留个明文口子。
-     *
-     * 图床域名与 API 域名无关：图片直链由服务端给出、客户端直接加载，http 图床同样要在
-     * network_security_config 里放行（见那里的注释），https 图床不受影响。
-     */
-    const val BASE_URL = "http://yunx.cyqawa.os.kg"
 
     /**
      * 列表分页大小 = 接口上限 100。
@@ -143,6 +131,43 @@ object AnnouncementApi {
      */
     private const val LOCAL_AUTHOR = "学通"
 
+    /** 站点每天巡检后自动生成的公告（信封格式与本地兜底一致，含正文） */
+    private const val REMOTE_URL = "https://3208259164.github.io/XuetongNavigator/data/announcements.json"
+
+    @Volatile private var remoteAt = 0L
+    @Volatile private var remoteRoot: JSONObject? = null
+    private const val REMOTE_TTL_MS = 5 * 60 * 1000L
+
+    /** 拉站点公告并缓存 5 分钟；网络不通 / 格式不对一律返回 null，由包内公告兜底 */
+    private fun loadRemoteData(): JSONObject? {
+        val now = System.currentTimeMillis()
+        if (remoteAt != 0L && now - remoteAt < REMOTE_TTL_MS) return remoteRoot
+        synchronized(this) {
+            if (remoteAt != 0L && System.currentTimeMillis() - remoteAt < REMOTE_TTL_MS) return remoteRoot
+            remoteRoot = runCatching {
+                val conn = (java.net.URL(REMOTE_URL).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "XuetongNavigator")
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val text = try {
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } finally {
+                    conn.disconnect()
+                }
+                if (text.length < 40) return@runCatching null
+                val root = JSONObject(text)
+                if (!root.optBoolean("success")) null else root.optJSONObject("data")
+            }.onFailure {
+                Log.w(TAG, "站点公告拉取失败，改用包内公告：${it.javaClass.simpleName}: ${it.message}")
+            }.getOrNull()
+            remoteAt = System.currentTimeMillis()
+            return remoteRoot
+        }
+    }
+
     private fun localEnvelope(path: String): String? {
         val isDetail = path.contains("/announcements/") && !path.endsWith("/announcements")
         return if (isDetail) {
@@ -154,32 +179,39 @@ object AnnouncementApi {
 
     private suspend fun <T> request(path: String, fromData: (JSONObject) -> T): Result<T> =
         withContext(Dispatchers.IO) {
+            // 1) 站点公告（每天巡检后自动更新，保留最近 30 天）
+            val remote = loadRemoteData()
+            if (remote != null) {
+                val isDetail = path.contains("/announcements/") && !path.endsWith("/announcements")
+                if (isDetail) {
+                    val rawId = path.substringAfterLast('/')
+                    val id = runCatching { java.net.URLDecoder.decode(rawId, "UTF-8") }.getOrDefault(rawId)
+                    val list = remote.optJSONArray("list")
+                    for (i in 0 until (list?.length() ?: 0)) {
+                        val one = list?.optJSONObject(i) ?: continue
+                        if (one.optString("id") == id) {
+                            return@withContext try {
+                                Result.Success(fromData(one))
+                            } catch (e: Exception) {
+                                Log.e(TAG, "站点公告详情解析失败（id=$id）：${e.message}", e)
+                                Result.Failure(AppStrings.get(R.string.er_announcement_parse_failed))
+                            }
+                        }
+                    }
+                } else {
+                    return@withContext try {
+                        Result.Success(fromData(remote))
+                    } catch (e: Exception) {
+                        Log.e(TAG, "站点公告列表解析失败：${e.message}", e)
+                        Result.Failure(AppStrings.get(R.string.er_announcement_parse_failed))
+                    }
+                }
+            }
+            // 2) 包内兜底：断网、站点不可达、或这条公告已被站点清掉时用
             runCatching { localEnvelope(path) }.getOrNull()?.let { local ->
                 return@withContext parseEnvelope(local, "local", fromData)
             }
-            val url = BASE_URL + path
-            val body = try {
-                val call = Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/json")
-                    .header("User-Agent", "YunX")
-                    .get()
-                    .build()
-                HttpClients.apiClient().newCall(call).execute().use { resp ->
-                    val text = resp.body?.string().orEmpty()
-                    if (text.isBlank()) {
-                        // 服务端异常时可能连 JSON 都没有：这里只留 HTTP 码，够定位
-                        Log.e(TAG, "公告响应为空（HTTP ${resp.code}，$url）")
-                        return@withContext Result.Failure(AppStrings.get(R.string.er_announcement_empty_response, resp.code))
-                    }
-                    // ★ 非 2xx 也可能带合法 JSON（业务失败），所以先取 body 再交给 parseEnvelope 判 success
-                    text
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "公告请求异常（$url）：${e.javaClass.simpleName}: ${e.message}", e)
-                return@withContext Result.Failure("${e.javaClass.simpleName}: ${e.message ?: AppStrings.get(R.string.er_announcement_network_error)}")
-            }
-            parseEnvelope(body, url, fromData)
+            Result.Failure(AppStrings.get(R.string.er_announcement_network_error))
         }
 
     /** 解析统一响应结构：`success` 为 false 时把服务端 message 原样带回（接口文档 §1.2） */
