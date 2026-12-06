@@ -76,7 +76,9 @@ data class NavItem(
     val desc: String,
     val icon: String,
     val tags: List<String> = emptyList(),
-    val status: String = ""
+    val status: String = "",
+    /** 图标是否已内置在包里；false 时从站点按需拉取（Coil 会磁盘缓存） */
+    val iconLocal: Boolean = false
 )
 
 /** 巡检基线：id -> 结果（ok / env / blocked / server_error / other / dead） */
@@ -104,6 +106,8 @@ private fun statusLabel(s: String) = when (s) {
 
 private fun loadNavItems(ctx: Context): List<NavItem> {
     val health = loadHealth(ctx)
+    val localIcons = runCatching { ctx.assets.list("icons")?.toHashSet() ?: HashSet<String>() }
+        .getOrDefault(HashSet())
     val txt = NavStore.readText(ctx)
     val arr = JSONObject(txt).getJSONArray("links")
     val out = ArrayList<NavItem>(arr.length())
@@ -124,7 +128,8 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                     val a = o.optJSONArray("tags") ?: org.json.JSONArray()
                     (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
                 }.getOrDefault(emptyList()),
-                status = health[o.optString("id")] ?: ""
+                status = health[o.optString("id")] ?: "",
+                iconLocal = localIcons.contains(o.optString("id") + ".webp")
             )
         )
     }
@@ -389,9 +394,12 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
             if (item.icon.isNotBlank()) {
                 // 图标随包内置（assets/icons/<id>.webp），不依赖网络；
                 // 少数缺失的条目保持首字母色块，这是设计内的降级。
-                val req = remember(item.id) {
+                val req = remember(item.id, item.iconLocal) {
                     ImageRequest.Builder(ctx)
-                        .data("file:///android_asset/icons/" + item.id + ".webp")
+                        .data(
+                            if (item.iconLocal) "file:///android_asset/icons/" + item.id + ".webp"
+                            else "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/" + item.id + ".png"
+                        )
                         .build()
                 }
                 AsyncImage(

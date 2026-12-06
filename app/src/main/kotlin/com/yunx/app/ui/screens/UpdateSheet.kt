@@ -65,7 +65,7 @@ import com.yunx.app.R
 import com.yunx.app.data.update.UpdateChecker
 
 /** Release 说明里没给 html_url 时的兜底跳转地址 */
-private const val RELEASES_PAGE_FALLBACK = "https://github.com/CYQawa/YunX/releases/latest"
+private const val RELEASES_PAGE_FALLBACK = "https://github.com/3208259164/XuetongNavigatorApp/releases"
 
 /**
  * 发现新版本的**底部弹窗**。

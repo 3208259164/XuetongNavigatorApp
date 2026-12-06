@@ -194,7 +194,7 @@
     <!-- 引导页 -->
     <string name="rs_app_name">学通导航</string>
     <string name="rs_app_icon_desc">学通导航图标</string>
-    <string name="rs_onboarding_tagline">1641 个站点导航 · 10 大网盘与 7 大视频平台解析 · 高速分片下载</string>
+    <string name="rs_onboarding_tagline">1643 个站点 · 545 款隐私安全工具 · 网盘链接直接解析下载</string>
     <string name="rs_fact_sites">1641 个站点</string>
     <string name="rs_fact_drives">10 大网盘</string>
     <string name="rs_fact_video_platforms">7 大视频平台</string>

@@ -275,13 +275,21 @@ class WebViewActivity : Activity() {
                     assets.open("icons/" + id + ".webp").use { android.graphics.BitmapFactory.decodeStream(it) }
                 } else null
                 if (local != null) local else {
-                    if (icon.isBlank()) null else {
-                        val conn = java.net.URL(ICON_BASE + icon).openConnection() as java.net.HttpURLConnection
-                        conn.connectTimeout = 8000
-                        conn.readTimeout = 8000
-                        conn.setRequestProperty("User-Agent", NAV_UA)
-                        conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                    // 包内没有时才走网络：先 jsDelivr 镜像，失败再回退 GitHub Pages
+                    val cdn = if (id.isNotBlank()) ICON_CDN + id + ".png" else null
+                    val pages = if (icon.isNotBlank()) ICON_BASE + icon else null
+                    var bmp: android.graphics.Bitmap? = null
+                    for (u in listOfNotNull(cdn, pages)) {
+                        bmp = runCatching {
+                            val conn = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                            conn.connectTimeout = 8000
+                            conn.readTimeout = 8000
+                            conn.setRequestProperty("User-Agent", NAV_UA)
+                            conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+                        }.getOrNull()
+                        if (bmp != null) break
                     }
+                    bmp
                 }
             }.getOrNull()
             if (bmp != null) runOnUiThread { icoImg.setImageBitmap(bmp) }
@@ -742,6 +750,7 @@ class WebViewActivity : Activity() {
         private const val QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiIxMTMxNjE3Mzg1In0=&svctype=4"
         private const val FEEDBACK_MAIL = "fictional-doodle.percolate882@passinbox.com"
         private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"
+        private const val ICON_CDN = "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/"
         private const val NAV_UA =
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/120.0.0.0 Mobile Safari/537.36"
