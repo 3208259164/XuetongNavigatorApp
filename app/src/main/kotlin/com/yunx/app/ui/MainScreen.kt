@@ -1170,47 +1170,6 @@ fun MainScreen(
                     //   展开时取 headlineMedium、收起时取 titleLarge，并在这两档之间做字号形变；
                     //   这两个 token 都解析到 MaterialTheme.typography（即本项目 Type.kt 的 22sp / 18sp SemiBold），
                     //   自己再传 style 会覆盖注入值，柔性形变直接失效。
-                    if (currentTab == MainTab.Nav) {
-                        // 导航页不需要大标题（与底部标签重复，占掉半屏），用标准高度顶栏，只留公告入口
-                        TopAppBar(
-                            title = { },
-                            actions = {
-                                Box(
-                                    modifier = Modifier.size(48.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    IconButton(
-                                        onClick = {
-                                            announcementDetailId = null
-                                            showAnnouncements = true
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Campaign,
-                                            contentDescription = if (unreadAnnouncementCount > 0) {
-                                                stringResource(R.string.vm_main_announcements_unread, unreadAnnouncementCount)
-                                            } else {
-                                                stringResource(R.string.vm_main_announcements)
-                                            }
-                                        )
-                                    }
-                                    if (unreadAnnouncementCount > 0 && overlayRoute == null) {
-                                        AnnouncementUnreadBadge(
-                                            count = unreadAnnouncementCount,
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .offset(x = (-6).dp, y = 2.dp)
-                                        )
-                                    }
-                                }
-                            },
-                            scrollBehavior = scrollBehavior,
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surface
-                            )
-                        )
-                    } else {
                     MediumFlexibleTopAppBar(
                         title = {
                             Text(text = stringResource(currentTab.titleRes))
@@ -1292,7 +1251,6 @@ fun MainScreen(
                             scrolledContainerColor = MaterialTheme.colorScheme.surface
                         )
                     )
-                    }
                 }
                 // ★ Material 3 Expressive 动效规格：MaterialTheme.motionScheme 是 @Composable 属性，只能在 composable 作用域读取；
                 //   而 AnimatedContent 的 transitionSpec 是普通 lambda（非 @Composable），所以必须在这里先取好、再捕获进 lambda。

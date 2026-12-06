@@ -277,6 +277,7 @@ fun NavScreen() {
                     AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
                     AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
                     AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
+                    AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
                 }
             }
         }
@@ -343,6 +344,19 @@ fun NavScreen() {
             }
         }
     }
+}
+
+/** 网络环境自检：站点上的 check.html，检测必须联网，直接在浏览页里跑 */
+private fun openSelfCheck(ctx: android.content.Context) {
+    val i = android.content.Intent(ctx, WebViewActivity::class.java).apply {
+        putExtra(WebViewActivity.EXTRA_URL, "https://3208259164.github.io/XuetongNavigator/check.html")
+        putExtra(WebViewActivity.EXTRA_NAME, "网络自检")
+        putExtra(WebViewActivity.EXTRA_CAT, "工具")
+        putExtra(WebViewActivity.EXTRA_SUB, "网络环境")
+        putExtra(WebViewActivity.EXTRA_DESC, "检测出口 IP、代理特征、多域名出口、连通性、WebRTC 泄露与浏览器特征")
+        putExtra(WebViewActivity.EXTRA_STATUS, "ok")
+    }
+    runCatching { ctx.startActivity(i) }
 }
 
 /** 点条目直接进浏览页：网页铺满 + 底部盖板放站点信息，与 X 的外链形态一致 */
@@ -444,15 +458,7 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            val lab = statusLabel(item.status)
-            if (lab.isNotBlank()) {
-                Text(
-                    text = lab,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 1
-                )
-            }
+
         }
     }
 }
