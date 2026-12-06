@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -148,7 +149,7 @@ private fun colorOf(name: String): Color {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NavScreen() {
+fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior) {
     val ctx = LocalContext.current
     var q by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf("全部") }
@@ -226,7 +227,7 @@ fun NavScreen() {
                     "分类",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -283,12 +284,19 @@ fun NavScreen() {
         }
     }
 
-    Scaffold { inner ->
-        Column(Modifier.fillMaxSize().padding(inner)) {
+    // contentWindowInsets = 0：外层 MainScreen 已经处理过状态栏与底部栏，
+    // 内层再算一次会多出一段空白（搜索框上方那段间距就是这么来的）。
+    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
@@ -332,7 +340,7 @@ fun NavScreen() {
                 else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
             )
             HorizontalDivider()
 

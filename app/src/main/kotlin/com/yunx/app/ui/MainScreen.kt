@@ -1278,7 +1278,7 @@ fun MainScreen(
                     ) { tab ->
                         saveableStateHolder.SaveableStateProvider(tab) {
                             when (tab) {
-                                MainTab.Nav -> com.yunx.app.ui.nav.NavScreen()
+                                MainTab.Nav -> com.yunx.app.ui.nav.NavScreen(scrollBehavior)
                                 MainTab.Resolve -> ResolveScreen(
                                     scrollBehavior,
                                     resolveViewModel,
