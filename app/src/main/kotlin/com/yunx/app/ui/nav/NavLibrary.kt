@@ -1,6 +1,7 @@
 /*
  * 学通导航 - 书库页
- * 数据来自包内 assets/data/books.json（经典原著 98 部 + 网盘文库 73 个资料夹）。
+ * 数据来自包内 assets/data/books.json（270 条：马克思恩格斯 33、列宁 20、毛泽东 54、
+ * 理论文库 58、网盘文库 73 个资料夹、电影 32 部）。
  */
 
 package com.yunx.app.ui.nav
@@ -91,7 +92,8 @@ fun NavLibrary(onBack: () -> Unit) {
     val ctx = LocalContext.current
     BackHandler(enabled = true) { onBack() }
     val (groups, books) = remember { loadBooks(ctx) }
-    var group by remember { mutableStateOf(groups.firstOrNull() ?: "") }
+    // 默认停在「全部」：理论文库与电影只在全部里出现，分组标签不带它们
+    var group by remember { mutableStateOf("全部") }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
@@ -109,7 +111,7 @@ fun NavLibrary(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "共 ${books.size} 组",
+                    "共 ${books.size} 部",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -122,7 +124,7 @@ fun NavLibrary(onBack: () -> Unit) {
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                for (g in groups) {
+                for (g in listOf("全部") + groups) {
                     FilterChip(
                         selected = group == g,
                         onClick = { group = g },
@@ -134,7 +136,7 @@ fun NavLibrary(onBack: () -> Unit) {
             HorizontalDivider(Modifier.padding(top = 6.dp))
 
             val shown = remember(group, books) {
-                if (group.isBlank()) books else books.filter { it.group == group }
+                if (group == "全部" || group.isBlank()) books else books.filter { it.group == group }
             }
 
             LazyColumn(
@@ -143,14 +145,28 @@ fun NavLibrary(onBack: () -> Unit) {
             ) {
                 items(shown, key = { it.id }) { b ->
                     BookRow(b) { url ->
-                        runCatching {
-                            ctx.startActivity(
-                                Intent(ctx, WebViewActivity::class.java)
-                                    .putExtra(WebViewActivity.EXTRA_URL, url)
-                                    .putExtra(WebViewActivity.EXTRA_NAME, b.title)
-                                    .putExtra(WebViewActivity.EXTRA_CAT, b.group)
-                                    .putExtra(WebViewActivity.EXTRA_SUB, b.tag)
-                            )
+                        if (b.fmt == "视频") {
+                            // 视频交系统：装了哔哩哔哩直接进 App 播放，没装走浏览器
+                            val ok = runCatching {
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                            }.isSuccess
+                            if (!ok) runCatching {
+                                ctx.startActivity(
+                                    Intent(ctx, WebViewActivity::class.java)
+                                        .putExtra(WebViewActivity.EXTRA_URL, url)
+                                        .putExtra(WebViewActivity.EXTRA_NAME, b.title)
+                                )
+                            }
+                        } else {
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(ctx, WebViewActivity::class.java)
+                                        .putExtra(WebViewActivity.EXTRA_URL, url)
+                                        .putExtra(WebViewActivity.EXTRA_NAME, b.title)
+                                        .putExtra(WebViewActivity.EXTRA_CAT, b.group)
+                                        .putExtra(WebViewActivity.EXTRA_SUB, b.tag)
+                                )
+                            }
                         }
                     }
                     HorizontalDivider(
@@ -160,7 +176,7 @@ fun NavLibrary(onBack: () -> Unit) {
                 }
                 item {
                     Text(
-                        text = "经典原著来自 marxism.forum；网盘文库分 73 个资料夹，含约 340 本书目，点开后在浏览器里按目录选择。",
+                        text = "经典原著来自 marxism.forum；网盘文库 73 个资料夹约 340 本书目；电影 32 部为哔哩哔哩直链，点开即看。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
@@ -209,6 +225,7 @@ private fun BookRow(b: BookItem, onOpen: (String) -> Unit) {
             text = when (b.fmt) {
                 "pdf" -> "PDF"
                 "folder" -> "网盘"
+                "视频" -> "视频"
                 else -> "网页"
             },
             style = MaterialTheme.typography.labelSmall,

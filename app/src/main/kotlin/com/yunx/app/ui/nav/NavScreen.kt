@@ -147,7 +147,7 @@ private fun colorOf(name: String): Color {
     return Color(palette[h % palette.size])
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior) {
     val ctx = LocalContext.current
@@ -161,6 +161,8 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showLib by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
     var showSec by remember { mutableStateOf(false) }
+    var showBeg by remember { mutableStateOf(false) }
+    var showQq by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -211,6 +213,16 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
 
     if (showSec) {
         NavSecurity { showSec = false }
+        return
+    }
+
+    if (showBeg) {
+        NavBeginner { showBeg = false }
+        return
+    }
+
+    if (showQq) {
+        NavQq { showQq = false }
         return
     }
 
@@ -269,16 +281,22 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 }
 
                 Text(
-                    "书库、指南与专题",
+                    "其他入口",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
                     AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
                     AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
                     AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
                     AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
+                    AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("上网入门") })
+                    AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("QQ 群与号") })
                 }
             }
         }
