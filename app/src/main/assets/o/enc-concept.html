@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>加密的核心概念 | 学通资源导航</title>
+<meta name="description" content="最后更新: January 01, 2025在某些情况下，加密可以自动完成且操作简单。但加密技术也可能存在漏洞。理解越深入，就越能…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="加密的核心概念 | 学通资源导航">
+<meta property="og:description" content="最后更新: January 01, 2025在某些情况下，加密可以自动完成且操作简单。但加密技术也可能存在漏洞。理解越深入，就越能…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/enc-concept.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/enc-concept.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h1,.art h2{font-size:18px;font-weight:700;margin:32px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.art h1:first-child{display:none}
+.art h3{font-size:16px;font-weight:650;margin:24px 0 10px}
+.art h4{font-size:15px;font-weight:650;margin:20px 0 8px}
+.art p{margin:0 0 16px}
+.art ul,.art ol{margin:0 0 16px;padding-left:22px}
+.art li{margin:0 0 8px}
+.art img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:6px 0 16px}
+.art a{color:var(--brand);text-decoration:none;word-break:break-word}
+.art blockquote{margin:0 0 16px;padding:10px 14px;background:var(--panel);border-left:3px solid var(--brand);border-radius:0 10px 10px 0;color:var(--sub)}
+.art table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+.art th,.art td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.art th{background:var(--panel)}
+.art code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
+.src{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.src a{color:var(--brand);text-decoration:none}
+.nav{display:flex;gap:10px;margin-top:22px;font-size:13.5px}
+.nav a{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--sub);background:var(--panel)}
+.nav a b{display:block;color:var(--text);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">来自 EFF</span>
+</header>
+<div class="wrap">
+  <h1 class="t">加密的核心概念</h1>
+  <div class="meta">电子前哨基金会《监视自我防卫》中文版 · 约 4219 字</div>
+  <div class="art"><div class="content">
+
+
+<p><strong>最后更新</strong>: January 01, 2025</p>
+
+<p>在某些情况下，加密可以自动完成且操作简单。但加密技术也可能存在漏洞。理解越深入，就越能规避此类风险。在开始前，建议先阅读<a href="https://ssd.eff.org/module/what-should-i-know-about-encryption">《关于加密，我应该了解什么？》</a>指南（如果您尚未阅读的话）。</p>
+<p>本指南将探讨“传输中加密”的五大核心概念：</p>
+<ul>
+<li>密码与密钥</li>
+<li>对称与非对称加密</li>
+<li>私钥与公钥</li>
+<li>人员身份验证（公钥指纹）</li>
+<li>网站身份验证（安全证书）</li>
+</ul>
+<a> </a><h2>
+<b>密码与密钥</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p>首先，我们来了解一下基本术语：</p>
+<p><b>加密</b>是通过数学运算将信息转化成乱码的过程，使其仅能通过特定知识（即“解密”）进行还原。该过程涉及密码和密钥。</p>
+<p><b>密码</b>是计算机在加密和解密时遵循的规则集合（算法）。加密和解密必须严格遵循相同的步骤和规则。</p>
+<p><b>密钥</b>是指导密码如何加密和解密的信息单元，也是理解加密技术的核心概念之一。</p>
+<a> </a><h2>
+<b>单密钥还是多密钥？</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p><b>对称加密</b>使用单密钥来完成加密和解密。</p>
+<table>
+<tbody>
+<tr>
+<td>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2216/image-20250327173542-1.png"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p><i>早期加密形式多采用对称机制。例如凯撒大帝所使用的“凯撒密码”使用“位移三位”作为加密和解密密钥，即字母“A”变为“D”。以位移三位来加密“<a href="https://ssd.eff.org/zh-hans/glossary/encryption">ENCRYPTION <img alt="" src="https://ssd.eff.org/assets/efforg/info-7ae1fb29e1e734b20023f3e3470316c82b84a7e4b9f1d1e2f49e399f1f8de2d3.png"/></a> IS COOL”得到的是“HQFUBSWLRQ LV FRRO”，随后使用相同密钥即可还原原文。</i></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>如今，对称加密法依然使用广泛，常见形式包括依赖复杂数学运算来增加加密强度的“流密码”和“分组密码”。现代加密技术采样多重混淆步骤，确保在没有有效密钥的情况下难以还原原始内容。高级加密标准 (AES) 等现代对称加密算法兼具高强度与高效率。</p>
+<p>对称加密广泛用于文件加密、磁盘分区加密、<a href="https://ssd.eff.org/module/how-encrypt-your-windows-device">全盘加密</a>等计算机加密，以及<a href="https://ssd.eff.org/module/choosing-the-password-manager-that-s-right-for-you">密码管理器</a>等数据库加密领域。解密这些对称加密的信息时通常需要输入密码，因此我们建议<a href="https://ssd.eff.org/module/creating-strong-passwords">使用高强度密码</a>。</p>
+<p>如果信息仅供一个人访问，则单密钥模式非常适合。但其局限性在于：如需和远程联系人分享加密信息，该怎么办？如果无法与联系人当面共享密钥，该怎么办？如何通过开放网络向此人安全传递密钥？</p>
+<p><b>非对称加密</b>（也称<b>公钥加密</b>）解决了这一困境。该技术采用双密钥机制：私钥（用于解密）<i>和</i>公钥（用于加密）。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2217/image-20250327173542-2.png"/></p>
+<table>
+<tbody>
+<tr>
+<td>
+<p><b>                                    </b></p>
+<p><b>对称加密</b></p>
+<p><b>                                    </b></p>
+</td>
+<td>
+<p><b>                                    </b></p>
+<p><b>非对称加密</b></p>
+<p><b>                                    </b></p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>快速</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>缓慢</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>低算力需求</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>高算力需求</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>适合任意长度的消息</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>适合短消息</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>需共享密钥进行加密和解密</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>无需共享解密密钥，仅需共享用于加密的“公钥”</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>无法用于身份验证</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>可用于身份验证</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://ssd.eff.org/module/what-should-i-know-about-encryption#encrypting-data-in-transit">传输中数据</a>加密常结合使用这两种机制。</p>
+<a> </a><h2>
+<b>非对称加密私钥与公钥</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p>私钥和公钥是通过数学算法相关联的配对密钥组。就好比，一块石头破成两半，只有它们才能严丝合缝地拼在一起。没有其他石头可以做到。公钥和私钥文件大致相同，本质上是由<i>超</i>大数字组成的计算机编码。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2224/image-20250327173542-3.png"/></p>
+<p>尽管称为“公钥”，它实际上并不具备用来打开任何东西的功能，而是更类似于“数据锁”。如需深入了解有关公钥和私钥的信息，请参阅我们的<a href="https://ssd.eff.org/module/deep-dive-end-end-encryption-how-do-public-key-encryption-systems-work">《公钥密码学深度解析》</a>。</p>
+<table>
+<tbody>
+<tr>
+<td>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2226/image-20250327173542-4.png"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<p>公钥是可以自由分发或公开发表的文件。如果某人需要发送端到端加密通信，将需要接收方的公钥。如今，支持端到端加密的现代通讯软件通常会自动完成此过程。</p>
+<p>                                    </p>
+</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<table>
+<tbody>
+<tr>
+<td>
+<p>                                    </p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2223/image-20250327173542-5.png"/></p>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<p>私钥则用于解密信息。因为有了私钥就能读取加密信息，因此必须严格加以保护。此外，私钥还可用于数字签名，以认证文件来源。</p>
+<p>                                    </p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>由于私钥是需重点保护的设备文件，建议对存储私钥的设备进行密码保护和加密。有关具体操作，请参见我们的<a href="https://ssd.eff.org/en/module/creating-strong-passwords">高强度密码</a>和<a href="https://ssd.eff.org/en/module/how-encrypt-your-iphone">设备加密</a>指南。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2225/image-20250327173542-6.png"/></p>
+<table>
+<tbody>
+<tr>
+<td>
+<p><b>                                    </b></p>
+<p><b>公钥</b></p>
+<p><b>                                    </b></p>
+</td>
+<td>
+<p><b>                                    </b></p>
+<p><b>私钥</b></p>
+<p><b>                                    </b></p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>可广泛传播（易于通过互联网分享）</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>需严密保护</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>发送方需要公钥来加密信息</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>用于解密使以对应公钥加密的信息</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+<tr>
+<td>
+<p>                                    </p>
+<ul>
+<li>以“公钥指纹”形式用于身份验证</li>
+</ul>
+<p>                                    </p>
+</td>
+<td>
+<p>                                    </p>
+<ul>
+<li>用于数字签名，藉此对发送方进行身份验证</li>
+</ul>
+<p>                                    </p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>某种程度上，信息传输如同寄送明信片。下图左侧示例中，发送者书写“你好！:-)”的明文信息，然后发送给接收者。该信息并未加密，途中的任一传递者均可阅读。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2220/image-20250327173542-7.png"/></p>
+<p>而右侧展示的明信片中，发送者与接收者之间传递的信息已加密。虽然传递的内容仍是“你好！:-)”，但对外界而言只是一串混乱的密文。</p>
+<p>这一过程是如何实现的？发送者获取了接收者的公钥，将信息加密后定向至该公钥，并附上数字签名以证明信息的来源。</p>
+<p>需注意：<a href="https://ssd.eff.org/en/module/why-metadata-matters">元数据</a>（收发双方的身份、发送接收时间、传输路径等）仍然可见。外界可知收发双方使用加密进行通信，但无法解读具体内容。</p>
+<a> </a><h2>
+<b>您的加密通信对象是谁？他们宣称的身份是真实的吗？</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p>您可能会产生疑问：“我明白，<b>公钥</b>能让他人向我<i>发送</i>加密信息，而<b>私钥</b>可以让我能<i>读取</i>这些信息。但若有人假冒我的身份呢？如果有人生成新的公钥和私钥并冒充我，怎么办？”</p>
+<p>这正是公钥密码学的核心价值：提供通信双方的身份验证机制。我们来更深入地解析一下私钥的功能。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2222/image-20250327173542-8.png"/></p>
+<p>私钥不仅能让您读取他人发送至公钥的加密信息，还能为您向他人发送的信息生成不可伪造的数字签名，这相当于声明“此信息确由本人发出”。</p>
+<p>接收者将看到信息附带的数字签名，并将其与您的公钥信息进行对比。</p>
+<p>下面我们来看看实际的运用情况。</p>
+<a> </a><h2>
+<b>人员身份验证：公钥指纹</b><a href="https://ssd.eff.org/module/key-concepts-encryption#identity-verification-for-people-public-key-fingerprints"><b> </b></a> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p>任何信息的传递都依赖参与者的诚信。例如，我们默认邮递员不会篡改邮件内容，也相信不会有他人拦截信件，打开并修改，然后再伪装成原样送达。但此类风险是客观存在的。</p>
+<p>加密信息同样面临被篡改的风险。公钥密码学通过核对数字身份与现实身份，提供了防篡改验证手段。</p>
+<p>公钥文件本身是大段文本，其人类可读的简化形式称为密钥指纹。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2219/image-20250327173542-9.png"/></p>
+<p>在计算机安全领域，“指纹”一词有多重含义。</p>
+<p>此处特指“密钥指纹”，是一串诸如“65834 02604 86283 29728 37069 98932 73120 14774 81777 73663 16574 23234”的字符序列，可用于唯一且安全地验证网络通信方的私钥真实性。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2221/image-20250327173542-10.png"/></p>
+<p>部分应用将此信息转换为二维码，便于设备间互扫验证。</p>
+<p>通过“指纹验证”可确认数字身份与现实身份的一致性。如需了解该技术的实际操作，可尝试 <a href="https://ssd.eff.org/module/how-to-use-signal#verify-safety-numbers">Signal</a> 或 <a href="https://ssd.eff.org/module/how-to-use-whatsapp#using-whatsapp">WhatsApp</a> 的验证功能。</p>
+<p>指纹验证的最佳方式是线下当面验证。如果您能够与好友亲自会面，可以将您的公钥指纹与其设备存储的信息进行逐字比对。尽管冗长的字符串（如“342e 2309 bd20 0912 ff10 6c63 2192 1928”）的核对过程非常繁琐，却是确保通信安全的关键环节。若无法当面验证，可通过其他安全渠道（如另一款端到端加密通讯工具）交换指纹。</p>
+<p>公钥指纹验证虽能大幅提升身份可信度，但并非万无一失。若私钥遭复制或被盗（如设备感染恶意软件或遭物理窃取），攻击者可利用相同指纹伪装身份。因此，私钥“失窃”后需生成新的公钥和私钥对，并将新的公钥指纹告知联系人。</p>
+<a> </a><h2>
+<b>总结：公钥加密能力</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h2>
+<p>总体而言，公钥加密的三大核心能力为：</p>
+<p><b>机密性：</b>使用公钥密码学加密的信息可确保信息仅目标接收者可解读。</p>
+<p><b>真实性：</b>使用公钥密码学加密的消息的接收方可通过发送者的公钥来验证信息的真实来源。</p>
+<p><b>完整性：</b>一般来说，使用公钥密码学签名或加密的信息无法被篡改。这意味着，任何修改（包括网络故障导致的意外中断）都将导致解密或验证失败。</p>
+<a> </a><h3>
+<b>网站与服务身份验证：安全证书</b> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h3>
+<p>您可能会产生疑问：“我可以验证公钥指纹，但如何验证网站真实性？如何确认访问的是真实网站而非钓鱼网站？如何确保我与某项服务的连接未遭劫持？”</p>
+<p>使用传输层加密时，计算机会自动验证服务的公钥真实性及加密目标正确性，此过程依赖“安全证书”。</p>
+<p>下图为某通用浏览器显示的 SSD 安全证书示例。点击浏览器地址栏的 <a href="https://ssd.eff.org/zh-hans/glossary/https">HTTPS <img alt="" src="https://ssd.eff.org/assets/efforg/info-7ae1fb29e1e734b20023f3e3470316c82b84a7e4b9f1d1e2f49e399f1f8de2d3.png"/></a> 锁形图标或选项面板，可查看证书详情。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2218/image-20250327173542-11.png"/></p>
+<p>电脑上的浏览器通过 HTTPS 与网站建立加密连接时，网站通常使用安全证书向浏览器证明其为真实站点，且连接安全，未遭篡改。浏览器会检查域名（如 <a href="http://www.duckduckgo.com%E3%80%81www.wikipedia.org">www.duckduckgo.com、www.wikipedia.org</a> 或<a href="http://ssd.eff.org/"> </a><a href="http://ssd.eff.org/">ssd.eff.org</a>）的公钥证书。证书旨在确认个人或网站公钥的真实性，从而确保安全通信。</p>
+<p>但您的电脑如何知晓所访问网站的真实公钥呢？</p>
+<p>现代浏览器和操作系统内置受信证书颁发机构 (CA) 列表。这些 CA 的公钥在您下载浏览器或购买电脑时已预先捆绑。CA 在验证域名（例如<a href="http://www.example.com"> </a><a href="http://www.example.com">www.example.com</a>）所有权后签发网站公钥证书。浏览器访问 HTTPS 网站时，会检查证书是否由受信 CA 签发，相当于第三方认证网站身份。</p>
+<p>但此验证仅证明网站安全证书由 CA 签发，并不保证网站内容安全。CA 验证仍存在局限性——CA 无法验证网站的诚信度。例如，使用 HTTPS 的“安全”网站也可能托管欺诈内容或恶意软件。请阅读<a href="https://ssd.eff.org/en/module/how-avoid-phishing-attacks">我们关于恶意软件和钓鱼攻击的指南</a>以增强防范意识。</p>
+<p>有时，您可能会遇到证书相关的错误信息，这常见于酒店或咖啡馆网络强制跳转登录页，或证书系统管理失误。但也有少数情况是由于黑客、窃贼、警察或间谍机构入侵了加密连接。遗憾的是，区分此类具体原因极为困难。</p>
+<p>建议在涉及账户或敏感信息的网站出现证书警告时立即终止访问。</p>
+<a> </a><h3>
+<b>综合运用：对称密钥、非对称密钥与公钥指纹</b><a href="https://ssd.eff.org/module/key-concepts-encryption#putting-it-all-together-symmetric-keys-asymmetric-keys-public-key-fingerprints"><b> </b></a> <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b">#</a>
+</h3>
+<p><b>以传输层安全握手为例</b></p>
+<p>使用<a href="https://ssd.eff.org/module/what-should-i-know-about-encryption#transport-layer-encryption-or-end-to-end-encryption">传输层加密</a>时，电脑浏览器与正在访问的网站服务器协同使用对称与非对称算法。</p>
+<p>下面我们用实例说明这些原理如何协同工作：在您访问 HTTPS 网站 <a href="https://ssd.eff.org/">https://ssd.eff.org/</a> 时，会发生什么？</p>
+<p>在访问使用 HTTPS 的网站时，浏览器与网站服务器会进行一系列非常快速的交互，称为“握手”。即，您的浏览器（如 Google Chrome、Mozilla Firefox、Tor Browser 等）与网站 (<a href="https://ssd.eff.org">https://ssd.eff.org</a>) 的托管服务器进行通信。</p>
+<p>在握手过程中，浏览器与服务器先向对方发送信息，以确认双方是否共享加密算法偏好（即“密码套件”）。您可将其想象成浏览器与 ssd.eff.org 服务器之间的快速对话：双方询问彼此已知且应采用的加密方法，并协商首选加密方案。</p>
+<p>对话示例如下：“我们双方是否都支持 RSA（非对称算法）与 AES（对称算法）组合？是，采用此组合。若此加密算法组合不适用，我们还有哪些备选加密算法？”</p>
+<p> </p>
+<p>接下来，您的浏览器将使用非对称加密：发送公钥证书至 ssd.eff.org 服务器，以验证您的身份真实性。网站服务器核验此公钥证书与您的公钥匹配，以防您的连接遭到恶意拦截。</p>
+<p>身份确认后，网站服务器将使用对称加密：生成新的对称密钥文件，然后对您的浏览器公钥进行非对称加密，并回传至您的浏览器。您的浏览器以私钥解密该文件。</p>
+<p>对称密钥验证成功后，您的浏览器和网站服务器以此加密后续通信。这一系列交互过程称为传输层安全 (TLS) 握手。握手<a href="https://www.moserware.com/2009/06/first-few-milliseconds-of-https.html">成功</a>后，您与ssd.eff.org 建立安全连接，浏览器地址栏显示“<a href="https://ssd.eff.org%E2%80%9D">https://ssd.eff.org”</a>。</p>
+<p>如需深入探索密钥验证机制，请参阅<a href="https://ssd.eff.org/module/key-verification">此指南</a>。</p>
+
+</div></div>
+  <div class="src">本篇翻译自电子前哨基金会 Surveillance Self-Defense，原文地址 <a href="https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b" target="_blank" rel="noopener">https://ssd.eff.org/zh-hans/module/daa4aad3-1638-4522-ac07-fc3af39c1a4b</a>，以知识共享署名许可发布，本站仅做排版适配。</div>
+  <div class="nav"><a href="index.html">返回<b>网络安全专题</b></a></div>
+</div>
+</body>
+</html>

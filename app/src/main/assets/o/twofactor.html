@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>如何启用双因素认证 | 学通资源导航</title>
+<meta name="description" content="最后更新: March 11, 2024双因素认证（简称“2FA”）是提高线上账户安全性的一种方式，它要求在您登录时除了密码之外再…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="如何启用双因素认证 | 学通资源导航">
+<meta property="og:description" content="最后更新: March 11, 2024双因素认证（简称“2FA”）是提高线上账户安全性的一种方式，它要求在您登录时除了密码之外再…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/twofactor.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/twofactor.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h1,.art h2{font-size:18px;font-weight:700;margin:32px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.art h1:first-child{display:none}
+.art h3{font-size:16px;font-weight:650;margin:24px 0 10px}
+.art h4{font-size:15px;font-weight:650;margin:20px 0 8px}
+.art p{margin:0 0 16px}
+.art ul,.art ol{margin:0 0 16px;padding-left:22px}
+.art li{margin:0 0 8px}
+.art img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:6px 0 16px}
+.art a{color:var(--brand);text-decoration:none;word-break:break-word}
+.art blockquote{margin:0 0 16px;padding:10px 14px;background:var(--panel);border-left:3px solid var(--brand);border-radius:0 10px 10px 0;color:var(--sub)}
+.art table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+.art th,.art td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.art th{background:var(--panel)}
+.art code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
+.src{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.src a{color:var(--brand);text-decoration:none}
+.nav{display:flex;gap:10px;margin-top:22px;font-size:13.5px}
+.nav a{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--sub);background:var(--panel)}
+.nav a b{display:block;color:var(--text);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">来自 EFF</span>
+</header>
+<div class="wrap">
+  <h1 class="t">如何启用双因素认证</h1>
+  <div class="meta">电子前哨基金会《监视自我防卫》中文版 · 约 4333 字</div>
+  <div class="art"><div class="content">
+
+
+<p><strong>最后更新</strong>: March 11, 2024</p>
+
+<p><a href="https://www.eff.org/deeplinks/2016/12/12-days-2fa-how-enable-two-factor-authentication-your-online-accounts">双因素认证</a>（简称“2FA”）是提高线上账户安全性的一种方式，它要求在您登录时除了密码之外再提供一个证明（“因素”）。这个证明可以是您知道的某样东西（例如密码或 PIN 码）、您拥有的某样东西（例如<a href="https://securityplanner.consumerreports.org/tool/use-a-security-key-for-strongest-mfa">安全密钥</a>或手机）或者附着在您身上或与您密不可分的某样东西（例如指纹或面容）。</p>
+<p>您生活中的某些地方可能已经在使用 2FA 了。当您使用 ATM 机取现金时，您必须同时持有实体银行卡（您拥有的某样东西）和 PIN 码（您知道的某样东西）。线上服务的 2FA 使用同样的基本逻辑。</p>
+<a> </a><h2>2FA 在线上的工作原理是什么？ <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2#2fa">#</a>
+</h2>
+<p>包括 Facebook（还有 Instagram 和 WhatsApp）、Apple、Google、X、Reddit、微信、Telegram、TikTok 在内的很多线上服务都提供 2FA 作为仅凭密码的身份验证的替代方案。启用该功能之后，您需要同时提供密码和第二种身份验证方式。</p>
+<p>第二种方式可以是以下几样事物之一：短信、验证器应用程序生成的旋转验证码、推送通知或者 USB 设备（即安全密钥）。</p>
+<p>验证器应用程序生成旋转的六位数验证码，只能用于您已经登记过的网站。很多企业提供免费的手机验证器应用程序，例如 Google Authenticator 和 Authy。有些密码管理器也能作为验证器应用程序，因此完全不需要为此付费。2FA 应用程序通常使用<a href="https://en.wikipedia.org/wiki/Time-based_one-time_password">基于时间的一次性密码</a> (TOTP)，即由算法生成的唯一数字密码。这意味着它们只能用一次，而且只在短时间内有效。实际上，大部分 2FA 应用程序会显示倒计时（通常是 30 秒），指明何时验证码会改变。在这些情况下，第二因素是指您的手机，即您（通常）持有的某样东西。</p>
+<p>您可能还会遇到“基于推送通知的 2FA”，这在雇主和 Duo 或 Okta 等服务中很常见，但您还可能已经通过 Google、Apple 或 Microsoft 账户使用过它了。游戏服务也常用这种方式，例如 Steam 和 Blizzard。使用基于推送的 2FA 时，服务会在登录时向您的其中一台设备发送一条提示。这条提示会指出有人（可能是您自己）正尝试登录，并说明做出登录尝试的估计位置。您可以批准或拒绝这次登录。</p>
+<p>第二因素也可以是您另外购买的物理设备，即安全密钥。安全密钥通过 USB 接口插入计算机或手机，或者通过 NFC 无线连接到手机上。和上文提到的应用程序一样，您在某个网站上登记安全密钥，不提供该密钥就无法登录该网站。安全密钥是最强大的 2FA 形式，但它不如其他方案一样得到各个网站的广泛支持。</p>
+<p>一旦选择使用 2FA，您需要先输入密码，再输入第二因素——短信发送的或 2FA 应用程序生成的验证码或者安全密钥，才能登录账户。</p>
+<a> </a><h2>为什么要启用 2FA？ <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2#2fa">#</a>
+</h2>
+<p>2FA 能让您的账户更安全。即使有人得到了您的密码，他们还是无法访问您的账户，除非他们同时拥有您的手机或第二种身份验证方式。这一点尤其重要，因为包括用户密码在内的数据泄露很常见。总是有网站被攻破，将人们的密码和用户名泄露出去。2FA 不是取代安全性强的唯一密码，而是提供多一层保护，以防有人意外地将您的用户名和密码用于其他站点。</p>
+<p>此外，安全密钥 2FA 和通行密钥验证能<a href="https://security.googleblog.com/2019/05/new-research-how-effective-is-basic.html">有效防止网络钓鱼</a>，因为密钥不能在没有登记过的网站使用，但其他形式的 2FA 做不到这一点，例如应用程序生成的或者短信发送的验证码。近年来，<a href="https://arstechnica.com/information-technology/2022/07/microsoft-details-phishing-campaign-that-can-hijack-mfa-protected-accounts/">网络钓鱼攻击发展得越来越巧妙</a>，会索要 2FA 验证码，而短信和验证器应用程序无法对此提供保护。</p>
+<a> </a><h2>使用 2FA 有什么弊端吗？ <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2#2fa">#</a>
+</h2>
+<p>虽然 2FA 提供了更安全的身份验证方法，但可能会提高您无法登录账户的风险。例如，如果您手机丢了、手机号码换了或者出国旅游没开漫游，您可能就无法登录您的账户了。安全密钥也是如此，而且比手机更容易丢失。</p>
+<p>很多 2FA 服务会提供几个一次性的“备份”或“恢复”验证码。每个验证码只能用于登录账户一次，之后就无法使用了。如果您担心失去手机或其他身份验证设备的访问权限，请将这些验证码打印出来随身携带。它们还是“您拥有的某样东西”，前提是您只有这一份并且将它看管好。这些验证码一定要保密，确保永远没有人能看到或拿到。如果您使用或丢失了备份验证码，可以在下次能登录账户时重新生成一份。</p>
+<p>有些 2FA 手机应用程序对这个问题的解决方案是提供选项，让您可以备份生成一次性验证码的信息。这样，如果您手机丢了，就可以将备份拿出来用。对大多数人而言，备份验证器验证码是个好主意。但如果您担心备份服务的安全性，并且坚信自己不会弄丢或弄坏手机，也可以选择不备份验证器验证码。如果启用的话，请查看应用程序的文件，确保这些备份受到端到端加密保护。</p>
+<p>短信 2FA 聊胜于无，但确实存在潜在问题，因为短信消息不太安全。手段高明的攻击者（例如情报机构或有组织的犯罪行动）如果能访问手机网络，就有可能拦截和使用短信发送的验证码。还有一些情况是：水平一般的攻击者（例如个人）设法将打给或发给某个号码的电话或短信转接到他/她自己的号码，或者访问电话公司的服务，不需要拥有手机就能看到发送到某个电话号码的短信。还有一个潜在问题是<a href="https://www.fcc.gov/consumers/guides/cell-phone-fraud">SIM 卡调换</a>，即有人骗过手机运营商（或者由内部人员操作），将您的电话号码转移到他们掌控的设备上。成功之后，他们就能得到所有短信 2FA 验证码，甚至通过短信重置密码。<a href="https://www.ftc.gov/system/files/ftc_gov/pdf/2023062TwitterChairStatement_0.pdf">美国联邦贸易委员会 (Federal Trade Commission)</a><a href="https://www.ftc.gov/system/files/ftc_gov/pdf/2023062TwitterChairStatement_0.pdf"> </a>劝诫企业不要使用基于短信的 2FA。</p>
+<p>尽量选择使用验证器应用程序、通行密钥或者安全密钥，不要使用短信。 您还应该向手机运营商确认他们是否提供防止 SIM 卡调换的工具。比如您致电客服要求更改一些东西时必须提供 PIN 码或口头密码。</p>
+<p>此外，使用基于短信的 2FA 意味着您可能要将一些超出您意愿的信息托付给某个服务。假设您使用 TikTok，用假名注册了一个账号。即使您小心地避免向 TikTok 提供您的身份信息，即使您仅通过 Tor 或 <a href="https://ssd.eff.org/zh-hans/glossary/vpn">VPN <img alt="" src="https://ssd.eff.org/assets/efforg/info-7ae1fb29e1e734b20023f3e3470316c82b84a7e4b9f1d1e2f49e399f1f8de2d3.png"/></a> 访问该服务，但如果您启用短信 2FA，TikTok 还是必然会记录您的手机号码。那么，如果法院强制要求，TikTok 就能通过电话号码将您的账户关联到您。也许这对您不是什么问题，尤其是您已经在某个服务中使用了真名的情况，但如果有必要保持匿名，请慎用短信 2FA。</p>
+<p>就算启用了 2FA，还是有必要使用<a href="https://ssd.eff.org/module/choosing-the-password-manager-that-s-right-for-you">密码管理器</a>来创建安全性强的唯一密码。具体操作请参考我们的<a href="https://ssd.eff.org/en/module/creating-strong-passwords">“创建安全性强的密码”指南</a>。</p>
+<a> </a><h2>通行密钥怎么样？ <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2">#</a>
+</h2>
+<p><a href="https://www.eff.org/deeplinks/2023/10/what-passkey">通行密钥是一种较新的登录选项</a>，它提供 2FA 的所有安全性，而且麻烦要少得多。通行密钥是在您的设备（如手机、笔记本电脑或安全密钥）上生成的大约 100-1400 字节的随机数据，用于登录特定网站。它既不是密码，也不是 2FA，但在功能上可以同时取代这二者。</p>
+<p>通行密钥不要求您输入密码和验证码，而是内置了第二因素。每次使用通行密钥登录时，浏览器或操作系统可能请您重新输入设备的解锁 PIN 码。如果您使用指纹或面容识别解锁设备，浏览器可能要求您重新输入指纹或者展示面容，以确认要求登录的确实是您。这就形成了两个验证因素：存储通行密钥的设备是您拥有的某样东西，伴随着您知道的某样东西（PIN 码）或您身上的某样东西（指纹或面容）。</p>
+<p>如果您目前已经在某个网站上使用 2FA，通行密钥会更方便，可能还更安全。基于短信或验证器应用程序的 2FA 方式容易受到网络钓鱼攻击，因为冒牌网站可以请您提供一次性验证码，然后连同您被骗走的密码一起传给真正的网站。通行密钥比短信或验证器应用程序 2FA 更安全，其原因是前者不易受到网络钓鱼的攻击。您的浏览器确切地知道哪个网站使用哪个通行密钥，并且不会被冒牌网站欺骗。</p>
+<a> </a><h2>如何启用 2FA？ <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2#2fa">#</a>
+</h2>
+<p>注意：如果您尚未<a href="https://ssd.eff.org/module/choosing-the-password-manager-that-s-right-for-you">设置密码管理器以及针对每个网站使用唯一密码</a>，请先做好这些。单单针对每个网站使用唯一密码就能起到很大作用。</p>
+<p>每个平台启用 2FA 的方法不同，它们所用的术语也各不相同。以下网站提供了一份非常完善的支持 2FA 的网站清单：<a href="https://2fa.directory/">https://2fa.directory/</a>。 每个人的安全计划都有不同需求，也不是每个网站都会提供不同形式的 2FA 供您选择，但如果可以选，请按照如下顺序选择：</p>
+<ul>
+<li>通行密钥的安全性强而且易于使用（如果正常工作），但这还是一项不够普及的新技术，而且如果操作失误，可能造成登录流程出问题，解决起来很麻烦。</li>
+<li>安全密钥的安全性非常强，但用起来可能很烦人，因为您要将这个物理密钥一直带在身边。</li>
+<li>基于推送通知的身份验证提供中等安全性且易于使用，但仅适用于少数几个网络服务，并且由于它没有标准化，最后您可能要在手机上安装很多个验证器应用程序。</li>
+<li>验证器应用程序/基于时间的一次性密码验证最近非常流行，它提供中等安全性，但需要在应用程序之间（尤其是在移动设备上）复制/粘贴，比较麻烦。</li>
+<li>短信的安全性最低，有时也不好用（如果您没有手机，就根本用不了），但如果只提供这一种选择，总好过没有。</li>
+</ul>
+<p>在您翻找账户设置并找到启用 2FA 的选项之后，通常还差一步才能完成整个流程。具体的做法取决于您使用的 2FA 类型和网站本身，但大体上是这样：</p>
+<ul>
+<li>如果选择使用通行密钥，网站会创建一个通行密钥并将其储存在您创建密钥的设备上（如手机或笔记本电脑）。您需要有这台设备在手边才能使用该通行密钥登录，不过有些密码管理器会在设备之间同步通行密钥。很多服务也还是会要求您设置用户名和密码，因此眼下您可能仍然要使用另一种形式的 2FA。</li>
+<li>如果选择使用安全密钥，您需要插入密钥，确认要创建一个凭证（具体操作取决于密钥本身，但通常是轻点密钥或者按下密钥上的某个按钮），然后按照指示将其关联到账户。请注意，如果使用安全密钥，有些网站会要求使用第二种 2FA 形式作为备份，因此可能需要先设置这个。</li>
+<li>如果使用手机验证器应用程序，则需要用手机扫描电脑屏幕上的一个二维码。然后手机会开始生成旋转验证码，您要输入其中一个验证码来证明您成功完成了这个流程。</li>
+<li>如果选择短信，您会收到一个验证码，然后输入该验证码，完成启用 2FA 的流程。</li>
+</ul>
+<p>第一次操作时，启用 2FA 的流程有点令人望而生畏，但是将它分解成几个小部分就会简单些。</p>
+<p>首先是电子邮件账号。因为大多数服务允许通过电子邮件重置密码，只要掌控您的邮箱就能进行密码重置，然后向其他服务渗透，所以它是最重要的服务，第一个要确保它的安全。其次，对备份文件的所有服务进行设置，例如 Apple、Google 或 Microsoft 账户。接下来，社交网络和通信应用程序是下一个要保护的。然后，您可以查看 2FA 目录网站上的清单，找到您使用的网站进行设置。</p>
+
+</div></div>
+  <div class="src">本篇翻译自电子前哨基金会 Surveillance Self-Defense，原文地址 <a href="https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2" target="_blank" rel="noopener">https://ssd.eff.org/zh-hans/module/8a46fafc-6362-4ff6-8726-af6c23572ac2</a>，以知识共享署名许可发布，本站仅做排版适配。</div>
+  <div class="nav"><a href="index.html">返回<b>网络安全专题</b></a></div>
+</div>
+</body>
+</html>

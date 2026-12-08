@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>论通信元数据的重要性 | 学通资源导航</title>
+<meta name="description" content="最后更新: July 22, 2024顾名思义，元数据是关于数据的数据。元数据用在多种环境中，通常用于对信息进行编目，例如在视频中…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="论通信元数据的重要性 | 学通资源导航">
+<meta property="og:description" content="最后更新: July 22, 2024顾名思义，元数据是关于数据的数据。元数据用在多种环境中，通常用于对信息进行编目，例如在视频中…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/metadata.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/metadata.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h1,.art h2{font-size:18px;font-weight:700;margin:32px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.art h1:first-child{display:none}
+.art h3{font-size:16px;font-weight:650;margin:24px 0 10px}
+.art h4{font-size:15px;font-weight:650;margin:20px 0 8px}
+.art p{margin:0 0 16px}
+.art ul,.art ol{margin:0 0 16px;padding-left:22px}
+.art li{margin:0 0 8px}
+.art img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:6px 0 16px}
+.art a{color:var(--brand);text-decoration:none;word-break:break-word}
+.art blockquote{margin:0 0 16px;padding:10px 14px;background:var(--panel);border-left:3px solid var(--brand);border-radius:0 10px 10px 0;color:var(--sub)}
+.art table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+.art th,.art td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.art th{background:var(--panel)}
+.art code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
+.src{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.src a{color:var(--brand);text-decoration:none}
+.nav{display:flex;gap:10px;margin-top:22px;font-size:13.5px}
+.nav a{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--sub);background:var(--panel)}
+.nav a b{display:block;color:var(--text);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">来自 EFF</span>
+</header>
+<div class="wrap">
+  <h1 class="t">论通信元数据的重要性</h1>
+  <div class="meta">电子前哨基金会《监视自我防卫》中文版 · 约 1318 字</div>
+  <div class="art"><div class="content">
+
+
+<p><strong>最后更新</strong>: July 22, 2024</p>
+
+<p>顾名思义，元数据是<i>关于</i>数据的数据。元数据用在<a href="https://guides.library.cmu.edu/Metadata">多种环境</a>中，通常用于对信息进行编目，例如在视频中标记关键字，以便以后能轻松找到。提到计算机，人们通常首先想到的是“文件元数据”，它包含关于文件何时创建、由谁创建、文件类型等方面的详细信息。您可能在某些时候遇到过此类元数据，例如在电脑上尝试弄清楚某个文件的创建时间，或者在手机上查看您拍摄的某张照片的信息，包括照片使用的光圈和快门速度等无害信息，或者<a href="https://ssd.eff.org/module/attending-protest#scrub-metadata-on-photos">照片拍摄地点</a>等信息。</p>
+<p>如果您想更具体地了解文件元数据的原理，新闻自由基金会 (Freedom of the Press Foundation) <a href="https://freedom.press/training/everything-you-wanted-know-about-media-metadata-were-afraid-ask/">深入研究了几个具体示例</a>。</p>
+<p>在通信方面，元数据透露的信息尤其多，可能会让第三方（例如执法部门或其他政府实体）即使无法访问该通信也能推断出关于通信内容的详情。本指南讨论的正是这类元数据。</p>
+<p>通信元数据基本上是<i>除了</i>通信内容之外的所有数据。可以将元数据想象成电子版的信封。就像信封包含有关寄信人、收信人、消息目的地的信息一样，元数据也是如此。元数据是关于您发送和接收的数字通信的信息。元数据的例子包括：</p>
+<ul>
+<li>电子邮件的标题行</li>
+<li>对话的长度</li>
+<li>对话发生的时间框架</li>
+<li>通信时您所在的位置（以及和谁通信）</li>
+</ul>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/3129/image-20260206174118-1.png"/></p>
+<p>曾经，一些国家（包括美国）的法律对元数据的隐私保护不及通信内容。在很多国家，也许警方通过监听您的通话线路来了解您实际上说了什么并不容易，但如果是获取您上个月给哪些人打过电话的记录就轻松多了。或者，政府机关不需要清除（读取内容可能需要清除的）各种技术或法律障碍，<a href="https://www.nytimes.com/2024/01/25/us/politics/nsa-internet-privacy-warrant.html">就能购买元数据</a>。</p>
+<p>收集或要求访问元数据的一方（例如政府或电信公司）辩称披露（和收集）元数据无关紧要。很不幸，<a href="http://www.nybooks.com/blogs/nyrblog/2014/may/10/we-kill-people-based-metadata/">这些说法并非事实</a>。就算是<a href="https://cdn.sanity.io/files/3tzzh18d/production/249bacf0c26005325181333271be32e92024e0e5.pdf">很小的</a><a href="https://cdn.sanity.io/files/3tzzh18d/production/249bacf0c26005325181333271be32e92024e0e5.pdf">元数据样本</a>也能窥探到一个人的隐私。我们来看看披露元数据实际上对收集它们的政府和企业意味着什么：</p>
+<ul>
+<li>他们知道您在金门大桥拨打了预防自杀热线。但电话的主题不得而知。</li>
+<li>他们知道您收到了来自 HIV 检测服务的电子邮件，然后您打电话给医生，然后在不到一个小时的时间里您还访问了一个 HIV 互助团体网站。但他们不知道电子邮件的内容，也不知道您在电话里说了什么。</li>
+<li>他们知道您收到了来自一个数字权利行动者组织的电子邮件，主题行写着：“告诉国会：KOSA 审查互联网，却不帮助儿童”，然后您马上打电话给您的民意代表。但是这些通信的内容是政府看不到的。</li>
+<li>他们知道您打电话给妇科医生，聊了半个小时，之后还在当天拨打了当地堕胎诊所的电话。</li>
+</ul>
+<p>我们不可能完全拒绝外部收集元数据，因为第三方通常需要元数据来成功连接您的通信。就像邮递员需要看到信封上的内容，才能给您送信，数字通信通常也要标记上来源和目的地。移动通信公司需要大体知道您的手机所处的位置，才能为您接通电话。有些软件（例如 <a href="https://ssd.eff.org/module/how-use-tor-windows">Tor</a> 和 <a href="https://ssd.eff.org/module/how-to-use-signal">Signal</a>）在尽力减少它们收集的元数据量，但大部分软件并非如此。在网页浏览方面，<a href="https://support.mozilla.org/en-US/kb/understand-encrypted-client-hello">Encrypted Client Hello</a> 等协议可以隐藏您访问的网站，不让 ISP 或其他偷窥者看到，可能对加强隐私有所帮助。</p>
+<p>在法律能对元数据保护以及限制元数据的工具有所作为之前，您能做的就是注意自己通信时<a href="https://www.techpolicy.press/what-is-secure-an-analysis-of-popular-messaging-apps/">传输了哪些元数据</a>、谁可以访问这些信息以及它们可能被用来做什么。</p>
+
+</div></div>
+  <div class="src">本篇翻译自电子前哨基金会 Surveillance Self-Defense，原文地址 <a href="https://ssd.eff.org/zh-hans/module/6b3c8b89-489e-4847-a3a4-308eaf6c3b86" target="_blank" rel="noopener">https://ssd.eff.org/zh-hans/module/6b3c8b89-489e-4847-a3a4-308eaf6c3b86</a>，以知识共享署名许可发布，本站仅做排版适配。</div>
+  <div class="nav"><a href="index.html">返回<b>网络安全专题</b></a></div>
+</div>
+</body>
+</html>

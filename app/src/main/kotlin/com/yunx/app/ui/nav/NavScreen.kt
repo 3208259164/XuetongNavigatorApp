@@ -163,6 +163,8 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showSec by remember { mutableStateOf(false) }
     var showBeg by remember { mutableStateOf(false) }
     var showQq by remember { mutableStateOf(false) }
+    var showSecArt by remember { mutableStateOf(false) }
+    var showJx by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -223,6 +225,16 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
 
     if (showQq) {
         NavQq { showQq = false }
+        return
+    }
+
+    if (showSecArt) {
+        NavArticles(title = "网络安全", assetPath = "o/index.html", trailing = "21 篇") { showSecArt = false }
+        return
+    }
+
+    if (showJx) {
+        NavArticles(title = "在线解析", assetPath = "jx.html", trailing = "8 个") { showJx = false }
         return
     }
 
@@ -297,6 +309,8 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
                     AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("上网入门") })
                     AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("搜索隐藏 Q群/Q号") })
+                    AssistChip(onClick = { showFilter = false; showSecArt = true }, label = { Text("网络安全") })
+                    AssistChip(onClick = { showFilter = false; showJx = true }, label = { Text("在线解析") })
                 }
             }
         }

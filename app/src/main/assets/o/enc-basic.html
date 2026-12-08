@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>关于加密，我应该了解什么 | 学通资源导航</title>
+<meta name="description" content="最后更新: January 01, 2025您可能对“加密”一词有所耳闻，但亦会对该词在不同语境下的使用而感到困惑。您或许曾见它出…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="关于加密，我应该了解什么 | 学通资源导航">
+<meta property="og:description" content="最后更新: January 01, 2025您可能对“加密”一词有所耳闻，但亦会对该词在不同语境下的使用而感到困惑。您或许曾见它出…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/enc-basic.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/enc-basic.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h1,.art h2{font-size:18px;font-weight:700;margin:32px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.art h1:first-child{display:none}
+.art h3{font-size:16px;font-weight:650;margin:24px 0 10px}
+.art h4{font-size:15px;font-weight:650;margin:20px 0 8px}
+.art p{margin:0 0 16px}
+.art ul,.art ol{margin:0 0 16px;padding-left:22px}
+.art li{margin:0 0 8px}
+.art img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:6px 0 16px}
+.art a{color:var(--brand);text-decoration:none;word-break:break-word}
+.art blockquote{margin:0 0 16px;padding:10px 14px;background:var(--panel);border-left:3px solid var(--brand);border-radius:0 10px 10px 0;color:var(--sub)}
+.art table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+.art th,.art td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.art th{background:var(--panel)}
+.art code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
+.src{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.src a{color:var(--brand);text-decoration:none}
+.nav{display:flex;gap:10px;margin-top:22px;font-size:13.5px}
+.nav a{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--sub);background:var(--panel)}
+.nav a b{display:block;color:var(--text);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">来自 EFF</span>
+</header>
+<div class="wrap">
+  <h1 class="t">关于加密，我应该了解什么</h1>
+  <div class="meta">电子前哨基金会《监视自我防卫》中文版 · 约 4062 字</div>
+  <div class="art"><div class="content">
+
+
+<p><strong>最后更新</strong>: January 01, 2025</p>
+
+<p>您可能对“加密”一词有所耳闻，但亦会对该词在不同语境下的使用而感到困惑。您或许曾见它出现在保护笔记本电脑、确保聊天应用安全以及防范在线购物风险等各种场景中。但无论是何场景，在提到加密时，指的都是同一概念：通过数学过程将信息转化为无法阅读的形式，只有拥有“解密密钥”的人方可解读。由此开始，事情会变得更复杂。</p>
+<p>人们使用加密技术来发送（希望）只有预定收件人才能阅读的信息。如今，我们可以利用计算机来执行加密操作。数字加密技术已从简单的秘密信息传递扩展到更复杂的用途——不仅包括隐藏信息内容以防窥探，还包括验证信息作者的身份。</p>
+<p>加密是我们所拥有的最佳信息保护技术，可用于防范恶意行为者、政府和服务提供商。如果运用得当，它几乎无法被破解。</p>
+<p>在本指南中，我们将探讨加密技术的两种主要应用方式：用于处理静态数据和传输中数据。</p>
+<a> </a><h2>
+<b>静态数据加密</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<p><b>“静态数据”</b>是指存储在某处（如移动设备、笔记本电脑、服务器或外接硬盘）的数据。静态数据不会在不同位置之间移动。</p>
+<p>保护静态数据的一种加密形式是“<b>全盘加密</b>”（也称为“设备加密”）。启用全盘加密后，设备上存储的所有信息均被加密，并通过密码短语或其他认证方式进行保护。在移动设备或笔记本电脑上，这通常表现为设备锁屏，需要输入密码、密码短语或指纹才能解锁。但需注意，锁定设备（即需要密码“解锁”）并不一定意味着启用了全盘加密。</p>
+<table>
+<tbody>
+<tr>
+<td>
+<p>            <img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2229/image-20250327174440-1.png"/><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2230/image-20250327174440-2.png"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p><i>智能手机和笔记本电脑都有密码保护的“锁屏”界面。</i></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>请务必确认您的操作系统采用何种方式启用和管理全盘加密。虽然某些操作系统默认启用全盘加密，但有些系统并非如此。这意味着，他人可能会绕过设备锁并直接访问硬盘驱动器以获取设备数据；由于设备本身未加密，他们无需破解加密密钥即可实现此目的。有些系统即使在启用全盘加密时，仍会将未加密的明文存储在<a href="https://en.wikipedia.org/wiki/Random-access_memory">内存 (RAM)</a> 中。内存属于临时存储器，因此设备关机后通常无法读取内存内容，但技术高超的<a href="https://ssd.eff.org/glossary/adversary">攻击者</a>可能会尝试<a href="https://en.wikipedia.org/wiki/Cold_boot_attack">冷启动攻击</a>，理论上可检索内存内容。</p>
+<p>全盘加密可以保护您的设备，防止他人对设备进行物理访问。此功能可以防止您的室友、同事或雇主、学校官员、家人、伴侣、警察或其他执法人员查看您的数据。如果设备被盗或丢失（例如您不小心把笔记本电脑落在公交车上或咖啡厅里），全盘加密也能保护设备上的数据。</p>
+<p>静态数据加密还有其他方式。例如，“文件加密”仅加密计算机或其他存储设备中的单个文件；“驱动器加密”（也称“磁盘加密”）则可加密设备特定存储区域内的所有数据。</p>
+<p>您可结合使用上述不同类型的静态加密方式。例如，若需保护医疗文档中的敏感信息，可先用<b>文件加密</b>单独加密设备上的医疗文件，再用<b>驱动器加密</b>来加密存储这些文件的设备区域，最后启用<b>全盘加密</b>。此时，所有医疗信息以及驱动器上的其他所有文件（甚至是计算机操作系统文件）均已被加密。因此，即使他人知晓计算机登录密码，也需额外获取加密医疗文件的密码才能访问内容。</p>
+<p>请查阅我们关于在<a href="https://ssd.eff.org/module/how-encrypt-your-windows-device">计算机</a>、<a href="https://ssd.eff.org/module/how-encrypt-your-iphone">iPhone</a> 或<a href="https://ssd.eff.org/module/keeping-your-data-safe#encrypt-your-data">安卓设备上启用全盘加密</a>的指南。</p>
+<a> </a><h2>
+<b>传输中数据加密</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<table>
+<tbody>
+<tr>
+<td>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2228/image-20250327174440-3.jpeg"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p><i>示意图展示了传输中的未加密数据。左侧的智能手机向最右侧的智能手机发送了一条绿色的未加密消息“Hello”。传输过程中，信号塔将消息传递至公司服务器，随后转送至另一座信号塔——这些中转节点以及所有传递未加密消息的计算机和网络都能看到未加密的“Hello”消息。最终，接收方手机收到未加密的“Hello”消息。</i></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><b>“传输中数据”</b>是指通过网络在不同位置间传输的信息。例如，当您通过即时通讯应用发送消息时，该消息会从您的设备转移至应用公司的服务器，再送达收件人的设备。网页浏览亦是如此：当您访问网站时，该网页的数据会从网站服务器传输至您的浏览器。</p>
+<p>某些热门应用提供了看似能保护消息的功能（如“阅后即焚”）。但根据<a href="https://ssd.eff.org/module/your-security-plan">您的安全需求</a>，此类功能可能无法提供足够的保护。因为通信（如聊天或消息）<i>看似</i>安全，实则不然。传输消息的计算机可能窥探消息内容。</p>
+<p> </p>
+<p>传输中数据加密有两种方式：<b>传输层加密</b>与<b>端到端加密</b>。服务提供商支持的加密类型是选择合适服务的重要考量因素。需明确对话是采用传输层加密还是端到端加密。</p>
+<a> </a><h2>
+<b>传输层加密</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<table>
+<tbody>
+<tr>
+<td>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2231/image-20250327174440-4.png"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p><i>示意图展示了传输层加密。左侧的智能手机发送了一条绿色、未加密的消息：“Hello”。该消息经加密后传递至信号塔。中间的公司服务器可解密消息并将其重新加密后转至下一信号塔。最后，接收方手机收到加密消息后将其解密为“Hello”。</i></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>传输层加密（最常通过称为“传输层安全协议 (TLS)”的技术实现）在消息从设备传输至应用服务器，再从服务器传输至接收方设备的过程中提供保护。在此过程中，消息服务提供商（或您访问的网站、使用的应用）可查看消息的未加密副本。由于消息可能被公司服务器查看（且通常会被存储），当面临执法部门的数据调取请求或公司服务器遭到入侵时，这些消息存在泄露风险。</p>
+<a> </a><h3>
+<b>传输层加密示例：HTTPS</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f#https">#</a>
+</h3>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2232/image-20250327174440-5.png"/></p>
+<p>在浏览器地址栏中，您可能会看到锁形图标，或者您也可以点击菜单图标展开下拉菜单，并找到带有类似“连接安全”信息的锁形标识。这表示网站使用了 <a href="https://ssd.eff.org/zh-hans/glossary/https">HTTPS <img alt="" src="https://ssd.eff.org/assets/efforg/info-7ae1fb29e1e734b20023f3e3470316c82b84a7e4b9f1d1e2f49e399f1f8de2d3.png"/></a>，这是一种常见的传输层加密技术，比未加密的 HTTP 更安全。</p>
+<p>为什么呢？</p>
+<p>HTTPS 网站的服务器可以查看您在其网站上输入的数据（如消息、搜索内容、信用卡号及登录凭证），但这些信息对网络窃听者不可读。</p>
+<p>当有人监控网络并试图查看用户访问的网站时，HTTP 连接毫无防护。而 HTTPS 连接能隐藏您访问网站的具体页面路径，即“斜杠之后”的所有内容。例如，当您通过 HTTPS 访问 <a href="https://ssd.eff.org/en/module/what-encryption">https://ssd.eff.org/en/module/what-encryption</a> 时，窃听者只能看到 <a href="https://ssd.eff.org">https://ssd.eff.org</a>。</p>
+<p>若浏览器地址栏未显示 HTTPS 或 HTTP，<a href="https://www.eff.org/deeplinks/2021/09/https-actually-everywhere">这是因为 HTTPS 已普及</a>，许多浏览器默认不再显示完整网址。</p>
+<p> </p>
+<p>但需注意，使用 HTTPS 并不意味着服务能够全面保护用户访问网站的隐私。例如，HTTPS 保护的网站仍可能使用跟踪 Cookie 或托管恶意软件。</p>
+<a> </a><h3>
+<b>传输层加密示例：VPN</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f#vpn">#</a>
+</h3>
+<p><a href="https://ssd.eff.org/glossary/vpn">虚拟专用网络</a> (<a href="https://ssd.eff.org/glossary/vpn">VPN</a>) 是传输层加密的另一范例。未使用 <a href="https://ssd.eff.org/zh-hans/glossary/vpn">VPN <img alt="" src="https://ssd.eff.org/assets/efforg/info-7ae1fb29e1e734b20023f3e3470316c82b84a7e4b9f1d1e2f49e399f1f8de2d3.png"/></a> 时，您的流量通过互联网服务提供商 (ISP) 连接进行传输；使用 VPN 后，流量仍经由 ISP 连接，但在您与 VPN 提供商之间实现了加密。若有人在本地网络监控您访问的网站，他们仅能发现您连接了 VPN 及其提供商的身份，但<b>无法</b>获知具体访问的网站。</p>
+<p>尽管 VPN 能向 ISP 隐藏您的流量，但所有流量都会暴露给 VPN 提供商。VPN 提供商将能查看、存储并修改您的流量。使用 VPN 本质上是将信任从 ISP 转移至 VPN，因此必须确保您确信所选的 VPN 提供商能保护数据安全。</p>
+<p>关于选择适合 VPN 的更多建议，请<a href="https://ssd.eff.org/en/module/choosing-vpn-thats-right-you">阅读我们的 VPN 指南</a>。</p>
+<a> </a><h2>
+<b>端到端加密</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<table>
+<tbody>
+<tr>
+<td>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2236/image-20250327174440-6.png"/></p>
+</td>
+</tr>
+<tr>
+<td>
+<p><i>示意图展示了端到端加密流程。左侧的智能手机发送了一条绿色、未加密的消息：“Hello”。该消息经加密后传递至信号塔和公司服务器。最后，接收方手机收到加密消息后将其解密为“Hello”。与传输层加密不同，ISP 服务器无法解密该消息，唯有端点（发送和接收加密消息的原始设备）才能进行解密。</i></p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>端到端加密全程保护传输中的消息，确保信息由原始发送方（第一“端”）转化为密文，并仅由最终接收方（第二“端”）解码。包括应用服务器在内的任何其他人都无法“监听”或窃取您的活动信息。</p>
+<p>在设备的应用内访问端到端加密消息，这意味着该应用公司本身无法读取内容。然而，使用端到端加密的应用开发人员虽无法查看消息<i>内容</i>，<a href="https://ssd.eff.org/module/what-should-i-know-about-encryption#what-encryption-in-transit-does-not-do">仍可能收集某些元数据</a>（如消息发送时间或您的 IP 地址）。</p>
+<p>我们在<a href="https://ssd.eff.org/en/module/communicating-others">《与他人通信指南》</a>中提供了有关端到端加密工具的使用说明，并在<a href="https://ssd.eff.org/module/deep-dive-end-end-encryption-how-do-public-key-encryption-systems-work">《端到端加密深度解析指南》</a>中详述了技术细节。另外还提供了关于 <a href="https://ssd.eff.org/module/how-to-use-signal">Signal</a> 和 <a href="https://ssd.eff.org/module/how-to-use-whatsapp">WhatsApp</a>（两款采用端到端加密的热门聊天应用）的使用指南。</p>
+<a> </a><h2>
+<b>传输层加密还是端到端加密？</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2235/image-20250327174440-7.png"/></p>
+<p><b>在决定选择哪种加密方式时，需回答以下关键问题：</b>您是否信任正在使用的应用或服务？您是否信任其技术基础设施？其应对执法请求的政策是否可靠？</p>
+<p>若任一答案为“否”，则应选择端到端加密。若答案均为“是”，则传输层加密可能已经足够，但仍建议尽可能选择支持端到端加密的服务。</p>
+<a> </a><h2>
+<b>传输中加密的局限性</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<p>加密并非万全之策。即使发送加密消息，接收方仍会将其解密。若通信端点（您使用的设备）被入侵，加密通信可能遭泄露。此外，接收方也可截屏或记录通信日志。</p>
+<p>若自动将加密对话备份至云端，请确保备份也已加密。这能保证通信不仅在传输中加密，静态存储时亦有加密。</p>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2234/image-20250327174440-8.png"/></p>
+<p>传输中加密可保护通信内容，但不会加密元数据。例如，加密可将您与朋友的对话转为乱码，但无法隐藏：</p>
+<ul>
+<li>您与朋友通信的事实。</li>
+<li>您使用加密通信的事实。</li>
+<li>其他通信相关信息（如位置、时间、通信时长）。</li>
+</ul>
+<p>对监控高度敏感者（如担心网络被主动监听）在敏感时段或特定活动中使用加密，这本身就可能会带来风险。为什么呢？若偶尔使用加密，元数据可能与重要日期/时间关联，并暴露您对特定通信的敏感性。因此，建议尽可能频繁使用加密，甚至包括日常活动。</p>
+<p>若您是网络中唯一使用加密的人，此元数据可能被视为可疑数据。因此，许多加密倡导者鼓励所有人都尽可能使用加密工具：让加密工具的使用常态化，从而为真正需要加密的人提供掩护。</p>
+<a> </a><h2>
+<b>综合运用</b> <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f">#</a>
+</h2>
+<p><img alt="" src="https://ssd.eff.org/files/ssd/wysiwyg/pictures/2233/image-20250327174440-9.png"/></p>
+<p>同时加密传输中数据与静态数据能提供比单一加密更全面的安全性。通过多重防御手段，您可实现更深层次的保护——信息安全专家称之为“深度防御”。</p>
+<p>例如：若从加密移动设备（静态加密）发送未加密消息（未加密传输中数据），这些消息仍可能遭政府、服务提供商或技术攻击者的网络窃听和拦截。但移动设备上的消息记录因静态加密，可防范物理接触者访问（在其无密码的情况下）。</p>
+<p>相反，若从未加密设备（未静态加密）发送端到端加密消息（加密传输中数据），这些消息在网络传输中可防窃听，但设备若被物理接触，消息仍可能遭读取。</p>
+<p>综上，同时加密网络传输中数据与设备静态数据是抵御更广泛风险的理想方案。</p>
+<p>如需深入了解加密技术，请继续阅读我们的指南<a href="https://ssd.eff.org/en/module/key-concepts-encryption">《加密的核心概念》</a>。</p>
+
+</div></div>
+  <div class="src">本篇翻译自电子前哨基金会 Surveillance Self-Defense，原文地址 <a href="https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f" target="_blank" rel="noopener">https://ssd.eff.org/zh-hans/module/257b007c-f06b-4262-9a4b-d7f1ea36709f</a>，以知识共享署名许可发布，本站仅做排版适配。</div>
+  <div class="nav"><a href="index.html">返回<b>网络安全专题</b></a></div>
+</div>
+</body>
+</html>

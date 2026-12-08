@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>数字安全的七个注意事项 | 学通资源导航</title>
+<meta name="description" content="最后更新: July 22, 2024对于数字安全而言，思维方式和工具同样重要；无论您是新手还是经验丰富的老手，都需要考虑以下几个…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="数字安全的七个注意事项 | 学通资源导航">
+<meta property="og:description" content="最后更新: July 22, 2024对于数字安全而言，思维方式和工具同样重要；无论您是新手还是经验丰富的老手，都需要考虑以下几个…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/sec-seven.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/sec-seven.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h1,.art h2{font-size:18px;font-weight:700;margin:32px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+.art h1:first-child{display:none}
+.art h3{font-size:16px;font-weight:650;margin:24px 0 10px}
+.art h4{font-size:15px;font-weight:650;margin:20px 0 8px}
+.art p{margin:0 0 16px}
+.art ul,.art ol{margin:0 0 16px;padding-left:22px}
+.art li{margin:0 0 8px}
+.art img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line);margin:6px 0 16px}
+.art a{color:var(--brand);text-decoration:none;word-break:break-word}
+.art blockquote{margin:0 0 16px;padding:10px 14px;background:var(--panel);border-left:3px solid var(--brand);border-radius:0 10px 10px 0;color:var(--sub)}
+.art table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+.art th,.art td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.art th{background:var(--panel)}
+.art code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:13px}
+.src{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.src a{color:var(--brand);text-decoration:none}
+.nav{display:flex;gap:10px;margin-top:22px;font-size:13.5px}
+.nav a{flex:1;padding:11px 13px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--sub);background:var(--panel)}
+.nav a b{display:block;color:var(--text);font-weight:600;margin-top:2px}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">来自 EFF</span>
+</header>
+<div class="wrap">
+  <h1 class="t">数字安全的七个注意事项</h1>
+  <div class="meta">电子前哨基金会《监视自我防卫》中文版 · 约 1267 字</div>
+  <div class="art"><div class="content">
+
+
+<p><strong>最后更新</strong>: July 22, 2024</p>
+
+<p>对于数字安全而言，思维方式和工具同样重要；无论您是新手还是经验丰富的老手，都需要考虑以下几个概念。开始寻找解决方案之前，不妨先停下来，思考一下您想要实现的全面布局。</p>
+<a> </a><h2>1.知识就是力量 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#1">#</a>
+</h2>
+<p>良好的安全决策始于对自身情况的正确了解。首先，问自己以下问题：</p>
+<ul>
+<li>我要保护什么？</li>
+<li>谁会对它们构成威胁？</li>
+<li>它们有多么需要保护？</li>
+<li>如果保护失败，后果有多严重？</li>
+<li>为了避免这些可能的后果，我愿意承受多大的麻烦？</li>
+</ul>
+<p>回答了这些问题，您就能更好地评估自己的数字安全需求并<a href="https://ssd.eff.org/en/module/your-security-plan">创建一个安全计划</a>（也叫<a href="https://ssd.eff.org/glossary/threat-model">威胁模型</a>）。您比自己以为的更强大！</p>
+<a> </a><h2>2.最薄弱的一环 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#2">#</a>
+</h2>
+<p>“一着不慎满盘皆输”这句老话也适用于安全问题。例如，如果窗锁是便宜货，那么门锁再好也没用。同样，也许您会使用<a href="https://ssd.eff.org/module/communicating-others">加密的</a><a href="https://ssd.eff.org/module/communicating-others">聊天应用程序</a>来分享个人照片，但同时您将照片未加密地储存在笔记本电脑上，当笔记本电脑被盗，照片一样会泄露。思考您的信息和电脑使用的每一个细节，尝试找出您的数字安全实践中的薄弱环节。</p>
+<a> </a><h2>3.越简单，就越安全，也越容易 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#3">#</a>
+</h2>
+<p>有些人一听到有新的安全解决方案，就会跃跃欲试。但很快他们发现自己用了那么多工具，尝试了那么多东西，已经无法理出头绪。安全系统过于复杂，会使薄弱环节更难以发现。所以，避繁就简才是对的。有时，最安全的解决方案也许是技术含量最低的那一个。计算机可以很好地处理很多事情，但有时用简单的纸笔来解决安全问题可能更容易理解，因此更容易管理。</p>
+<a> </a><h2>4.越贵不一定越安全 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#4">#</a>
+</h2>
+<p>不要以为最昂贵的安全解决方案是最好的，尤其是当它占用了其他地方所需的资源时。在安全方面采取低成本的措施，例如先把废纸切碎再丢掉，也许可以花小钱办大事。</p>
+<a> </a><h2>5.可以信任他人（但一定要了解这个人） <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#5">#</a>
+</h2>
+<p>计算机安全建议听多了，会觉得除了自己，谁都不能相信。在现实生活中，您肯定会至少将您的某些信息告诉一些您信任的人，例如关系亲密的家人或伴侣以及医生或律师。而在数字世界，棘手之处在于要了解您可以信任谁，以及哪些东西可以放心托付。您可以将密码清单交给您的律师，但您应思考律师有了这些密码能做些什么，或者坏人是不是能轻松得到您的密码。您可能会将文件保存在自己的 Dropbox 或 Google 等云服务中，但这样也让 Dropbox 和 Google 可以访问这些文件。</p>
+<p>不论线上还是线下，越少人知道您的秘密，保密的可能性才越高。</p>
+<a> </a><h2>6.没有完美的安全计划 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#6">#</a>
+</h2>
+<p>您制定的安全计划必须适合您以及您所面临的风险。完美的安全计划如果难以日常实施，那么只是纸上谈兵。</p>
+<a> </a><h2>7.今天安全的，明天不一定还安全 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6#7">#</a>
+</h2>
+<p>一定要不断地重新评估您的安全实践。去年或者上周是安全的，不表示现在还是安全的。尽可能关注重大安全新闻（大多数人不需要过度关注：注意大型科技媒体（如《Wired》或《The Verge》，甚至《纽约时报》或《华盛顿邮报》）报道的相关新闻，像是“重要软件（如密码管理器）发生巨大数据泄露”，而不是“这一特定漏洞针对特定的 CPU”），并查看类似 <a href="https://ssd.eff.org/">SSD</a> 的网站，因为我们会根据我们对数字安全的理解以及实际局势的变化更新我们的建议。记住：有效的数字安全是一个持续的过程。</p>
+
+</div></div>
+  <div class="src">本篇翻译自电子前哨基金会 Surveillance Self-Defense，原文地址 <a href="https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6" target="_blank" rel="noopener">https://ssd.eff.org/zh-hans/module/d73339ef-9fb7-43ef-af79-a05527c00ae6</a>，以知识共享署名许可发布，本站仅做排版适配。</div>
+  <div class="nav"><a href="index.html">返回<b>网络安全专题</b></a></div>
+</div>
+</body>
+</html>

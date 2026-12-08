@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>网络安全专题 | 学通资源导航</title>
+<meta name="description" content="二十一篇译自电子前哨基金会《监视自我防卫》中文版：账号与密码、加密原理、数据与设备、钓鱼与恶意软件、通信元数据，另附二十二篇隐私指南。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="网络安全专题 | 学通资源导航">
+<meta property="og:description" content="二十一篇 EFF 原文，加二十二篇隐私指南。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/o/index.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/o/index.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+.lead{font-size:14.5px;line-height:1.95;color:var(--sub);background:var(--panel);border:1px solid var(--line);
+ border-left:3px solid var(--brand);border-radius:0 12px 12px 0;padding:13px 15px;margin:4px 0 22px}
+h2.g{font-size:15px;font-weight:700;margin:28px 0 10px;display:flex;align-items:center;gap:8px;color:var(--text)}
+h2.g .n{font-size:12px;font-weight:400;color:var(--faint)}
+.pl{display:flex;flex-direction:column;gap:9px}
+.pc{display:flex;gap:12px;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);
+ border-radius:12px;padding:13px 15px;transition:border-color .15s}
+.pc:hover{border-color:var(--brand)}
+.pc .bd{flex:1;min-width:0}
+.pc b{display:block;font-size:15px;font-weight:650;line-height:1.5}
+.pc .ds{display:block;font-size:12.5px;color:var(--sub);line-height:1.7;margin-top:3px}
+.pc .mt{display:block;font-size:11.5px;color:var(--faint);margin-top:5px}
+.jump{border-left:3px solid var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--panel))}
+.soon{font-size:13px;line-height:1.95;color:var(--faint);background:var(--panel);border:1px dashed var(--line);
+ border-radius:12px;padding:13px 15px;margin-top:10px}
+.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint);line-height:1.9}
+.foot a{color:var(--brand);text-decoration:none}
+</style>
+</head>
+<body>
+<header class="bhead">
+  <a href="../index.html">&#8592;</a>
+  <h1>网络安全</h1>
+  <span class="cnt">21 篇 + 22 篇</span>
+</header>
+
+<div class="wrap">
+  <p class="lead">主体译自电子前哨基金会《监视自我防卫》中文版，讲的都是具体问题：密码怎么管、双因素怎么配、公钥加密怎么运作、钓鱼怎么识别。隐私指南原在侧栏单独入口，现在并入这里，一起看更成体系。</p>
+
+  <h2 class="g">安全入门 <span class="n">3 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="sec-plan.html"><span class="bd"><b>制定安全计划</b><span class="ds">先想清楚要保护什么、谁会来拿、愿意为此付出多少麻烦，这就是威胁模型。</span><span class="mt">2500 字</span></span></a>
+    <a class="pc" href="sec-seven.html"><span class="bd"><b>数字安全的七个注意事项</b><span class="ds">最薄弱的一环、越简单越安全、越贵不一定越安全，七条思维方式。</span><span class="mt">1300 字</span></span></a>
+    <a class="pc" href="sec-tools.html"><span class="bd"><b>如何选择工具</b><span class="ds">安全是一个过程，不是买个软件。透明度、社区、维护频率怎么权衡。</span><span class="mt">2800 字</span></span></a>
+  </div>
+
+  <h2 class="g">账号与密码 <span class="n">3 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="pwd-strong.html"><span class="bd"><b>创建安全性强的密码</b><span class="ds">长度为什么比复杂度重要，常见密码为什么一猜就中。</span><span class="mt">2200 字</span></span></a>
+    <a class="pc" href="pwd-manager.html"><span class="bd"><b>选择适合你的密码管理器</b><span class="ds">本地与云端、开源与闭源、主密码与恢复方案，怎么挑。</span><span class="mt">3000 字</span></span></a>
+    <a class="pc" href="twofactor.html"><span class="bd"><b>如何启用双因素认证</b><span class="ds">短信、验证器应用、硬件钥匙三者的差别，以及为什么短信最弱。</span><span class="mt">4400 字</span></span></a>
+  </div>
+
+  <h2 class="g">加密是怎么回事 <span class="n">3 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="enc-basic.html"><span class="bd"><b>关于加密，我应该了解什么</b><span class="ds">静态数据、传输中数据、端到端，三层加密各保护什么。</span><span class="mt">4100 字</span></span></a>
+    <a class="pc" href="enc-concept.html"><span class="bd"><b>加密的核心概念</b><span class="ds">明文密文、对称非对称、密钥与哈希，一套入门的词汇表。</span><span class="mt">4200 字</span></span></a>
+    <a class="pc" href="enc-e2ee.html"><span class="bd"><b>深入解析端到端加密</b><span class="ds">公钥加密系统怎么运作，为什么中间人看不到内容。</span><span class="mt">6700 字</span></span></a>
+  </div>
+
+  <h2 class="g">数据与设备 <span class="n">5 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="data-safety.html"><span class="bd"><b>保护数据安全</b><span class="ds">哪些数据最值钱，本地加密、备份与设备丢失的应对。</span><span class="mt">2500 字</span></span></a>
+    <a class="pc" href="data-delete.html"><span class="bd"><b>如何安全地删除电脑中的数据</b><span class="ds">删除与格式化为什么不够，覆盖写入和加密擦除的原理。</span><span class="mt">5200 字</span></span></a>
+    <a class="pc" href="android.html"><span class="bd"><b>全面掌握安卓隐私与安全设置</b><span class="ds">逐步操作：锁屏、权限、广告 ID、应用来源、账户与备份。</span><span class="mt">8300 字</span></span></a>
+    <a class="pc" href="ios.html"><span class="bd"><b>全面掌握 iPhone 隐私与安全设置</b><span class="ds">逐步操作：锁屏与锁定模式、App 跟踪透明度、iCloud 与位置记录。</span><span class="mt">9100 字</span></span></a>
+    <a class="pc" href="fingerprint.html"><span class="bd"><b>什么是指纹识别</b><span class="ds">浏览器指纹怎么形成，为什么换个昵称照样认得出你。</span><span class="mt">3100 字</span></span></a>
+  </div>
+
+  <h2 class="g">威胁与痕迹 <span class="n">4 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="phishing.html"><span class="bd"><b>如何避免网络钓鱼攻击</b><span class="ds">仿冒域名、紧急话术、双后缀附件、二维码，常见套路与识别方法。</span><span class="mt">3900 字</span></span></a>
+    <a class="pc" href="malware.html"><span class="bd"><b>如何防范恶意软件攻击</b><span class="ds">来源判断、系统更新、权限最小化，勒索软件的正确应对。</span><span class="mt">2300 字</span></span></a>
+    <a class="pc" href="footprint.html"><span class="bd"><b>管理数字足迹</b><span class="ds">先人肉自己，再决定删什么。旧账号、广告 ID、搜索记录。</span><span class="mt">3800 字</span></span></a>
+    <a class="pc" href="metadata.html"><span class="bd"><b>论通信元数据的重要性</b><span class="ds">内容加密了，谁在什么时候跟谁说了多久，仍然一清二楚。</span><span class="mt">1300 字</span></span></a>
+  </div>
+
+  <h2 class="g">通信与工具 <span class="n">3 篇</span></h2>
+  <div class="pl">
+    <a class="pc" href="comm.html"><span class="bd"><b>与他人通信</b><span class="ds">不同通信方式的安全边界，什么内容适合放在哪个渠道。</span><span class="mt">2500 字</span></span></a>
+    <a class="pc" href="signal.html"><span class="bd"><b>如何使用 Signal</b><span class="ds">从安装到安全号码验证，一步步配好一个端到端加密的聊天工具。</span><span class="mt">10000 字</span></span></a>
+    <a class="pc" href="vpn.html"><span class="bd"><b>选择适合你自己的 VPN</b><span class="ds">VPN 把信任交给了谁，怎么判断一个服务商的日志政策。</span><span class="mt">4400 字</span></span></a>
+  </div>
+
+  <h2 class="g">隐私指南 <span class="n">22 篇</span></h2>
+  <div class="pl">
+    <a class="pc jump" href="../guides.html"><span class="bd"><b>进入隐私指南</b><span class="ds">工具怎么选、概念与做法两大类，二十二篇，讲浏览器、密码管理器、加密邮箱、VPN、两步验证、加密 DNS 的实际选择。</span><span class="mt">22 篇 · 单独页面</span></span></a>
+  </div>
+
+  <h2 class="g">后续</h2>
+  <div class="soon">还会补两类：一是邮箱安全自查，讲转发规则、过滤器、授权访问这三个后门怎么查；二是软件怎么挑，讲开源与安全的关系、安装时哪些选项要取消。</div>
+
+  <p class="foot">二十一篇译自电子前哨基金会 Surveillance Self-Defense 中文版，以知识共享署名许可发布，本站仅做排版适配并注明出处。隐私指南另有单独页面。<a href="../index.html">回到首页</a></p>
+</div>
+</body>
+</html>
