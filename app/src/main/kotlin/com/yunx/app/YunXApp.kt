@@ -91,6 +91,8 @@ class YunXApp : Application() {
         // 隐藏 WebView 解析通道：需要跟踪「当前前台 Activity」以便把隐藏 WebView 挂上窗口
         // （不挂窗口的话 requestAnimationFrame / visibilityState 会不对，页面初始化脚本可能卡住）
         com.yunx.app.data.network.video.HeadlessWebView.install(this)
+        // 通用解析引擎（yt-dlp）：只装配 Context，真正的解压要等第一次用到（几秒到十几秒）
+        com.yunx.app.data.network.video.YtDlpEngine.install(this)
         // 启动时恢复用户配置的 HTTP 代理（任何异常都不得影响应用启动）
         runCatching {
             val prefs = getSharedPreferences("yunx_settings", Context.MODE_PRIVATE)

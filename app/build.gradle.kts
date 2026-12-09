@@ -58,6 +58,12 @@ android {
         versionName = project.findProperty("appVersionName")?.toString() ?: "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // 通用解析引擎（yt-dlp）只提供 arm64-v8a / armeabi-v7a 两种；这里只留 arm64：
+            // 现在在用的机器几乎都是 64 位，省掉另一个架构 6.6MB 的 ffmpeg。
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {
@@ -98,6 +104,15 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            // YoutubeDl-Boom 把 Python / aria2c 打包成「.so 名字的 zip」，必须安装时解压才能执行；
+            // 不设这个，运行期会报找不到可执行文件。代价是这部分不再压缩进 APK。
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/*.zip.so"
+        }
+    }
+
     buildFeatures {
         compose = true
     }
@@ -123,6 +138,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // 通用解析引擎：在设备上直接跑 yt-dlp（内置 Python 与 lite 版 ffmpeg），覆盖它支持的上千个站点。
+    // 只用于「取元数据与直链」，下载仍交给现有下载器（见 YtDlpEngine / YtDlpParser）。
+    // lite 版每架构 6.6MB；full 版 35.6MB，多出来的是视频重编码能力，这里用不到。
+    implementation("io.github.farimarwat:youtubedl-boom-lite:1.0.24")
+    implementation("io.github.farimarwat:youtubedl-boom-commons:1.3")
     implementation(libs.material)   // 原 libs.material.color.utilities -> 改为官方 Material 主库（含 color.utilities 包）
 
     // Gopeed 内置下载引擎：gomobile 生成的 Java 桥接类（com/gopeed/libgopeed + go，合计 12 KB），

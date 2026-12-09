@@ -248,4 +248,6 @@
     <string name="rs_category_image">圖片</string>
     <string name="rs_category_archive">壓縮檔</string>
     <string name="rs_category_other">其他</string>
+    <string name="rs_ytdlp_preparing">首次使用通用解析，正在準備引擎，請稍候</string>
+    <string name="rs_ytdlp_merge_notice">這條高畫質的影音是分開的，下載完成後會自動合併</string>
 </resources>

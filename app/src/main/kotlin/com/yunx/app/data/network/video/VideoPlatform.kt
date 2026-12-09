@@ -114,7 +114,15 @@ enum class VideoPlatform(
         // ★ 不给网页登录页（见 manualCookieOnly 的说明）：它的风控不允许在 App 内置网页里登录，
         //   登录入口改成「手动填写 Cookie」页。解析仍然照常：匿名能拿到一部分公开作品。
         manualCookieOnly = true
-    );
+    ),
+
+    /**
+     * 通用解析（yt-dlp）：不是一个具体站点，而是「站内专用解析器都不认识的链接」的兜底。
+     *
+     * ★ 不进账号体系、不进 About 页的平台列表：它没有登录态、不需要 Cookie，
+     *   能力来自内置的 yt-dlp（覆盖上千个站点），失败原因多是「站点不支持」或「没连代理」。
+     */
+    YTDLP(R.string.vm_video_platform_ytdlp);
 
     /** 展示名 */
     val displayName: String

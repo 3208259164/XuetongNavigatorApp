@@ -248,4 +248,6 @@
     <string name="rs_category_image">Images</string>
     <string name="rs_category_archive">Archives</string>
     <string name="rs_category_other">Other</string>
+    <string name="rs_ytdlp_preparing">Preparing the engine for first use, please wait</string>
+    <string name="rs_ytdlp_merge_notice">This HD version keeps video and audio separate; they are merged after download</string>
 </resources>

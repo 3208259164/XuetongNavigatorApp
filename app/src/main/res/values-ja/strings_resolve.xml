@@ -248,4 +248,6 @@
     <string name="rs_category_image">画像</string>
     <string name="rs_category_archive">圧縮ファイル</string>
     <string name="rs_category_other">その他</string>
+    <string name="rs_ytdlp_preparing">初回利用のためエンジンを準備しています。しばらくお待ちください</string>
+    <string name="rs_ytdlp_merge_notice">高画質は映像と音声が分かれています。ダウンロード後に自動で結合します</string>
 </resources>

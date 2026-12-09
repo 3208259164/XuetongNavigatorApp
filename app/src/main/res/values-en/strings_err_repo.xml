@@ -94,4 +94,9 @@
     <string name="er_quark_default_nickname">Quark user</string>
     <string name="er_uc_default_nickname">UC user</string>
     <string name="er_xunlei_default_nickname">Xunlei user</string>
+    <string name="er_ytdlp_engine_failed">The parsing engine did not start. Try again, or use cloud-drive resolving</string>
+    <string name="er_ytdlp_timeout">Timed out. This link may be unsupported; overseas sites usually need a proxy</string>
+    <string name="er_ytdlp_unsupported">This link is not supported. Overseas sites need a proxy</string>
+    <string name="er_ytdlp_no_format">No downloadable format was found</string>
+    <string name="er_ytdlp_need_proxy">This site needs a proxy in your region (Settings → Network proxy). Connect one and try again</string>
 </resources>

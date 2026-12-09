@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通用解析（yt-dlp）的图标：蓝底圆角方块 + 向下箭头（与各平台品牌图标同尺寸 200×200 口径） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <path
+        android:fillColor="#3D7EFF"
+        android:pathData="M40,4 L160,4 A36,36 0 0 1 196,40 L196,160 A36,36 0 0 1 160,196 L40,196 A36,36 0 0 1 4,160 L4,40 A36,36 0 0 1 40,4 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M88,44 L112,44 L112,104 L134,104 L100,142 L66,104 L88,104 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,152 L136,152 L136,164 L64,164 Z" />
+</vector>

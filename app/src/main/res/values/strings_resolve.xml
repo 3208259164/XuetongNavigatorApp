@@ -249,4 +249,6 @@
     <string name="rs_category_image">图片</string>
     <string name="rs_category_archive">压缩包</string>
     <string name="rs_category_other">其他</string>
+    <string name="rs_ytdlp_preparing">首次使用通用解析，正在准备引擎，请稍候</string>
+    <string name="rs_ytdlp_merge_notice">这条高清的音视频是分开的，下载完成后会自动合并</string>
 </resources>

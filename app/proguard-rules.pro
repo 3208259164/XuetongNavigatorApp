@@ -55,3 +55,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# 通用解析引擎（yt-dlp / YoutubeDl-Boom）：数据类由 Jackson 反射反序列化，库已自带
+# consumer 规则（-keep class com.farimarwat.commons.**）；这里只补 Jackson 自身的告警抑制，
+# 避免 R8 因缺省的可选依赖（jdk 模块等）直接失败。
+-dontwarn com.fasterxml.jackson.**
+-dontwarn org.apache.commons.compress.**

@@ -58,7 +58,11 @@ import com.yunx.app.data.network.XunleiKouling
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.data.network.model.ShareSession
+import com.yunx.app.data.network.HttpClients
 import com.yunx.app.data.network.video.VideoLinkParser
+import com.yunx.app.data.network.video.YtDlpEngine
+import com.yunx.app.data.network.video.YtDlpLink
+import com.yunx.app.data.network.video.YtDlpParser
 import com.yunx.app.data.network.video.VideoMedia
 import com.yunx.app.data.network.video.VideoMediaKind
 import com.yunx.app.data.network.video.VideoParseException
@@ -1024,7 +1028,47 @@ class ResolveViewModel(
         else -> AppStrings.get(R.string.rs_platform_quark)
     }
 
-    // ---------- 视频解析（抖音/小红书/快手/微博/AcFun/B站/Pixiv） ----------
+    // ---------- 视频解析（抖音/小红书/快手/微博/AcFun/B站/Pixiv）+ 通用解析（yt-dlp） ----------
+
+    /** 通用解析（yt-dlp）进行中：防止连点重复起进程 */
+    private var ytdlpBusy = false
+
+    /**
+     * 通用解析：站内专用解析器（抖音/小红书/快手/微博/AcFun/B站/Pixiv）都不认识的链接，
+     * 交给内置 yt-dlp 试一次。它覆盖上千个站点，纯本地执行，只把链接交给引擎本身，
+     * 不经过任何第三方解析服务。
+     *
+     * 结果与视频平台共用同一个结果页（[ResolveUiState.Video]），下载仍走 [downloadVideoMedia]：
+     * 直链、请求头、音视频合轨全部复用既有下载器，不另起一套逻辑。
+     */
+    fun startYtDlpResolve(url: String) {
+        if (ytdlpBusy) return
+        ytdlpBusy = true
+        viewModelScope.launch {
+            uiState = ResolveUiState.Loading
+            try {
+                // 国外平台没配代理时必然连不上：直接给结论，别让用户等两轮 socket 超时
+                if (YtDlpLink.needsProxy(url) && !HttpClients.hasProxy()) {
+                    uiState = ResolveUiState.Error(AppStrings.get(R.string.er_ytdlp_need_proxy))
+                    return@launch
+                }
+                // 首次使用要解压 Python 与 ffmpeg，十几秒都可能，先说一句，别让用户以为卡死
+                if (!YtDlpEngine.isReady()) {
+                    SnackbarController.show(AppStrings.get(R.string.rs_ytdlp_preparing))
+                }
+                val info = YtDlpEngine.probe(url)
+                uiState = ResolveUiState.Video(YtDlpParser.toResult(info, url))
+            } catch (e: VideoParseException) {
+                uiState = ResolveUiState.Error(e.userMessage())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                uiState = ResolveUiState.Error(AppStrings.get(R.string.rs_parse_failed_retry))
+            } finally {
+                ytdlpBusy = false
+            }
+        }
+    }
 
     /**
      * 视频解析入口：识别到视频链接就走视频流程，识别不到则原样退回网盘/GitHub 解析。
@@ -1035,8 +1079,18 @@ class ResolveViewModel(
     fun startVideoResolve(text: String, pwd: String? = null) {
         val link = VideoLinkParser.parse(text)
         val repo = videoParseRepository
-        // 识别不到视频链接 / 未注入视频仓库：退回原有网盘解析（startResolve 内部会先试 GitHub再试网盘）
-        if (link == null || repo == null) {
+        if (link == null) {
+            // 站内专用解析器都不认识：先让通用引擎试一次，仍然不行再回落到网盘/GitHub 流程。
+            val external = YtDlpLink.extract(text)
+            if (external != null) {
+                startYtDlpResolve(external)
+                return
+            }
+            startResolve(text, pwd)
+            return
+        }
+        // 未注入视频仓库：退回原有网盘解析（startResolve 内部会先试 GitHub 再试网盘）
+        if (repo == null) {
             startResolve(text, pwd)
             return
         }

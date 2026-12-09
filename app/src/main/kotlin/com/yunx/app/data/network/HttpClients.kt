@@ -68,6 +68,19 @@ object HttpClients {
         }
     }
 
+    /** 当前是否配置了有效的代理（给「国外平台先提示连代理」这类预检用） */
+    fun hasProxy(): Boolean = proxyUrl() != null
+
+    /**
+     * 当前代理的 URL 形式（`http://host:port`），给不走 OkHttp 的调用方用（内置 yt-dlp 的 `--proxy`）。
+     * 直连时返回 null。
+     */
+    fun proxyUrl(): String? {
+        val host = proxyHost ?: return null
+        if (proxyPort !in 1..65535) return null
+        return "http://$host:$proxyPort"
+    }
+
     /** 构建代理实例；仅在代理主机与端口均有效时返回非 null，否则返回 null（直连） */
     private fun currentProxy(): Proxy? {
         val host = proxyHost ?: return null
