@@ -232,5 +232,4 @@
     <string name="vm_video_benefit_xhs">小红书の Web 版はログインしないとノートを閲覧できないため、未ログインでは解析に失敗します</string>
     <string name="vm_video_benefit_bilibili">ログインするとより高画質で解析できます。未ログインでは低画質の単一ファイルのみ取得できます</string>
     <string name="vm_video_benefit_pixiv">未ログインでは一部の公開作品のみ取得できます。ブラウザの Cookie を貼り付けるとすべての作品（R18 および制限作品を含む）を解析できます</string>
-    <string name="vm_video_platform_ytdlp">汎用解析</string>
 </resources>

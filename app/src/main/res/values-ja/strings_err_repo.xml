@@ -94,10 +94,4 @@
     <string name="er_quark_default_nickname">夸克ユーザー</string>
     <string name="er_uc_default_nickname">UC ユーザー</string>
     <string name="er_xunlei_default_nickname">迅雷ユーザー</string>
-    <string name="er_ytdlp_engine_failed">解析エンジンを起動できませんでした</string>
-    <string name="er_ytdlp_timeout">タイムアウトしました</string>
-    <string name="er_ytdlp_unsupported">このリンクは未対応です</string>
-    <string name="er_ytdlp_no_format">ダウンロードできる形式がありません</string>
-    <string name="er_ytdlp_timeout_hint">タイムアウトしました。プロキシが必要な場合があります</string>
-    <string name="er_ytdlp_timeout_proxy">タイムアウトしました。プロキシが効いていない可能性があります</string>
 </resources>

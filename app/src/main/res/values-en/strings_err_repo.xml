@@ -94,10 +94,4 @@
     <string name="er_quark_default_nickname">Quark user</string>
     <string name="er_uc_default_nickname">UC user</string>
     <string name="er_xunlei_default_nickname">Xunlei user</string>
-    <string name="er_ytdlp_engine_failed">The parsing engine did not start</string>
-    <string name="er_ytdlp_timeout">Timed out</string>
-    <string name="er_ytdlp_unsupported">This link is not supported</string>
-    <string name="er_ytdlp_no_format">No downloadable format found</string>
-    <string name="er_ytdlp_timeout_hint">Timed out. A proxy may be needed</string>
-    <string name="er_ytdlp_timeout_proxy">Timed out. The proxy may not be working</string>
 </resources>
