@@ -58,13 +58,14 @@ import com.yunx.app.data.network.XunleiKouling
 import com.yunx.app.data.network.model.DownloadLink
 import com.yunx.app.data.network.model.ShareFile
 import com.yunx.app.data.network.model.ShareSession
-import com.yunx.app.data.network.HttpClients
+import com.yunx.app.data.network.ProxyProbe
 import com.yunx.app.data.network.video.VideoLinkParser
 import com.yunx.app.data.network.video.YtDlpEngine
 import com.yunx.app.data.network.video.YtDlpLink
 import com.yunx.app.data.network.video.YtDlpParser
 import com.yunx.app.data.network.video.VideoMedia
 import com.yunx.app.data.network.video.VideoMediaKind
+import com.yunx.app.data.network.video.VideoParseErrorKind
 import com.yunx.app.data.network.video.VideoParseException
 import com.yunx.app.data.network.video.VideoParseResult
 import com.yunx.app.data.network.video.userMessage
@@ -1047,11 +1048,6 @@ class ResolveViewModel(
         viewModelScope.launch {
             uiState = ResolveUiState.Loading
             try {
-                // 国外平台没配代理时必然连不上：直接给结论，别让用户等两轮 socket 超时
-                if (YtDlpLink.needsProxy(url) && !HttpClients.hasProxy()) {
-                    uiState = ResolveUiState.Error(AppStrings.get(R.string.er_ytdlp_need_proxy))
-                    return@launch
-                }
                 // 首次使用要解压 Python 与 ffmpeg，十几秒都可能，先说一句，别让用户以为卡死
                 if (!YtDlpEngine.isReady()) {
                     SnackbarController.show(AppStrings.get(R.string.rs_ytdlp_preparing))
@@ -1059,7 +1055,7 @@ class ResolveViewModel(
                 val info = YtDlpEngine.probe(url)
                 uiState = ResolveUiState.Video(YtDlpParser.toResult(info, url))
             } catch (e: VideoParseException) {
-                uiState = ResolveUiState.Error(e.userMessage())
+                uiState = ResolveUiState.Error(ytdlpErrorText(e, url))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1068,6 +1064,22 @@ class ResolveViewModel(
                 ytdlpBusy = false
             }
         }
+    }
+
+    /**
+     * 通用解析失败时给用户看的话。
+     *
+     * 只在「网络层面失败 + 国外站点」时补一句代理提醒，而且是**提醒不是拦人**：
+     * 有的代理只对单个 App 生效，系统层查不出来，先拦住就等于把能用的人挡在外面。
+     * 查得到代理痕迹时说「可能没生效」，查不到才说「可能需要先连上」。
+     */
+    private suspend fun ytdlpErrorText(e: VideoParseException, url: String): String {
+        val base = e.userMessage()
+        if (e.kind != VideoParseErrorKind.NETWORK || !YtDlpLink.needsProxy(url)) return base
+        val hasRoute = withContext(kotlinx.coroutines.Dispatchers.IO) { ProxyProbe.anyRoute() }
+        return AppStrings.get(
+            if (hasRoute) R.string.er_ytdlp_timeout_proxy else R.string.er_ytdlp_timeout_hint
+        )
     }
 
     /**

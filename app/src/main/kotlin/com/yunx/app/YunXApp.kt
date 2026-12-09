@@ -93,6 +93,8 @@ class YunXApp : Application() {
         com.yunx.app.data.network.video.HeadlessWebView.install(this)
         // 通用解析引擎（yt-dlp）：只装配 Context，真正的解压要等第一次用到（几秒到十几秒）
         com.yunx.app.data.network.video.YtDlpEngine.install(this)
+        // 代理痕迹探测：只用于失败后的提醒文案，不参与任何拦截
+        com.yunx.app.data.network.ProxyProbe.install(this)
         // 启动时恢复用户配置的 HTTP 代理（任何异常都不得影响应用启动）
         runCatching {
             val prefs = getSharedPreferences("yunx_settings", Context.MODE_PRIVATE)

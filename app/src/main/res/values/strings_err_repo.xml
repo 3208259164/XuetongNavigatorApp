@@ -95,9 +95,10 @@
     <string name="er_quark_default_nickname">夸克用户</string>
     <string name="er_uc_default_nickname">UC用户</string>
     <string name="er_xunlei_default_nickname">迅雷用户</string>
-    <string name="er_ytdlp_engine_failed">解析引擎没能启动，请再试一次；仍然失败可改用网盘解析</string>
-    <string name="er_ytdlp_timeout">解析超时。这个链接可能不被支持，国外平台通常需要先连上代理</string>
-    <string name="er_ytdlp_unsupported">这个链接暂不支持。国外平台需要先连上代理</string>
-    <string name="er_ytdlp_no_format">没有找到可下载的格式</string>
-    <string name="er_ytdlp_need_proxy">这个平台在国内需要先连上代理（设置 → 网络代理），连上后再试</string>
+    <string name="er_ytdlp_engine_failed">解析引擎没能启动</string>
+    <string name="er_ytdlp_timeout">解析超时</string>
+    <string name="er_ytdlp_unsupported">暂不支持这个链接</string>
+    <string name="er_ytdlp_no_format">没找到可下载的格式</string>
+    <string name="er_ytdlp_timeout_hint">解析超时，可能需要先连上代理</string>
+    <string name="er_ytdlp_timeout_proxy">解析超时，代理可能没生效</string>
 </resources>
