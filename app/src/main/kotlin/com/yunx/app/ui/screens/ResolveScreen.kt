@@ -549,6 +549,7 @@ private fun ResolveInputContent(
 ) {
     val isLoading = state is ResolveUiState.Loading
     val extHint = remember(link) { ExternalPlatformHints.lookup(link) }
+    val linkCtx = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -647,7 +648,7 @@ private fun ResolveInputContent(
                                     .fillMaxWidth()
                                     .clickable {
                                         runCatching {
-                                            context.startActivity(
+                                            linkCtx.startActivity(
                                                 Intent(Intent.ACTION_VIEW, Uri.parse(tip.url))
                                             )
                                         }
