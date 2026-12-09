@@ -87,14 +87,16 @@ object YtDlpParser {
             }
 
         // 3) 没给 formats（单格式站点）：直接用顶层 url
-        if (medias.isEmpty() && !info.url.isNullOrBlank()) {
+        // ★ info 是别的模块里的类，属性是 public API，编译器不给做 smart cast —— 先落成局部变量
+        val topUrl = info.url.orEmpty()
+        if (medias.isEmpty() && topUrl.isNotBlank()) {
             val ext = info.ext?.takeIf { it.isNotBlank() } ?: "mp4"
             medias += VideoMedia(
-                url = info.url,
+                url = topUrl,
                 kind = VideoMediaKind.VIDEO,
                 fileName = "$base.$ext",
                 size = info.fileSize.takeIf { it > 0 } ?: info.fileSizeApproximate.takeIf { it > 0 } ?: -1L,
-                isHls = info.url.contains(".m3u8", ignoreCase = true),
+                isHls = topUrl.contains(".m3u8", ignoreCase = true),
                 headers = fallbackHeaders,
                 quality = info.resolution.orEmpty()
             )
