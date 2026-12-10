@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>拆解一个隐私服务：表层之下到底是什么 | 学通资源导航</title>
+<meta name="description" content="别只看官网宣传，从开源与否、密钥归谁、能否抗拒传票三处下刀。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="拆解一个隐私服务：表层之下到底是什么 | 学通资源导航">
+<meta property="og:description" content="别只看官网宣传，从开源与否、密钥归谁、能否抗拒传票三处下刀。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/privacy-service-audit.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>拆解一个隐私服务：表层之下到底是什么</h1>
+  <span class="cnt">约 6 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">拆解一个隐私服务：表层之下到底是什么</h1>
+  <div class="meta">译自 PrivacyTools.io · 原文以 CC0 1.0 发布，译文可自由转载 · <a href="https://privacytools.io/guides/breaking-down-a-privacy-service-what-s-really-under-the-rug" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>如果前面几篇你都照着做了，现在应该已经开始重新审视每天在用的服务：给常登录的网站跑一次 SSL 检测，翻一翻隐私政策看它怎么处理你的信息，甚至直接去问对方用的是什么加密标准。不管做到哪一步，你都在拆解这些服务，想看清表层之下到底是什么。</p><p>还有一个很好用的办法：不要只去问公司本身，也去问互联网。公司倾向于美化自己的产品，特别是能从你身上赚钱的时候，它很难做到完全诚实。去官网问细节，再去别处了解全貌：搜一搜某某服务安不安全，看别人是怎么说的。这条建议到今天依然成立。</p><p>没有哪家公司能做到百分之百。但那些主动宣称自己在保护隐私的公司，恰恰值得多看几眼。判断标准可以归纳成三条：代码是否公开可查，密钥在谁手里，以及它能不能扛住一纸命令。</p><h2>设计使然，还是自我承诺</h2><p>拆解得多了，你会发现公司大致分三类：一类把安全与隐私做进产品设计里，一类靠自觉不滥用数据但无法被验证，还有一类两者兼有。理想的选择是第三类：既有设计上的保障，也有公开的承诺。</p><p>这里有个好用的说法：抗传票。意思是这家公司做出来的东西，哪怕收到法院命令也打不开。这既是技术问题，也是态度问题：连它自己都进不去，才谈得上真正替你保管。</p><h2>两个常被拿来举例的产品</h2><p>原文用通信软件举例，讲的道理放今天仍然适用：闭源的产品，你无法验证它有没有留后门、加密是否真如宣传那样强；开源的产品可以验证，但也会有别的取舍，比如注册需要手机号，而手机号本身就是身份。</p><h2>编者注</h2><p>原文举例的 Wickr 已在 2022 年关停消费者版本，被收购后只保留企业服务，不再适合个人使用。Signal 现在支持设置用户名，对方不必知道你的手机号也能联系你，原文提到的那个顾虑已经部分解决，但注册仍需手机号。至于原文说 Bitwarden 看不到源码，这已经不准确：它的客户端与服务端自 2018 年起陆续开源，代码可以自己审。判断一个服务时，最好自己去看最新状态，而不是照搬几年前的结论。</p>
+  </article>
+  
+  <div class="foot">原文标题：Breaking Down a Privacy Service: What&#x27;s Really Under the Rug?。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

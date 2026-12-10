@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>加密 DNS 怎么配 | 学通资源导航</title>
+<meta name="description" content="即使全站 HTTPS，运营商仍能看到你访问了哪些域名">
+<meta property="og:type" content="article">
+<meta property="og:title" content="加密 DNS 怎么配 | 学通资源导航">
+<meta property="og:description" content="即使全站 HTTPS，运营商仍能看到你访问了哪些域名">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/tool-encrypted-dns.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>加密 DNS 怎么配</h1>
+  <span class="cnt">约 8 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">加密 DNS 怎么配</h1>
+  <div class="meta">判断参考 Privacy Guides（privacyguides.org），原文以 CC BY-SA 4.0 授权，本站改动与补充同样以 CC BY-SA 4.0 共享 · <a href="https://www.privacyguides.org/en/dns/" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>上网的第一步是把域名翻译成 IP 地址，这一步叫 DNS 查询。传统的 DNS 是明文传输的，这意味着即使你访问的网站全程 HTTPS 加密，运营商或公共 Wi-Fi 的管理员仍然能看到你访问了哪些域名。</p><p>看到域名列表这件事的信息量比很多人想象的大：它能还原出你在用什么服务、看什么内容、几点睡觉。加密 DNS 解决的就是这一层。</p><h2>两条技术路线</h2><p>DoH 把 DNS 查询包在 HTTPS 里，看起来和普通网页流量一样，难以被单独识别与干扰。DoT 用一个专用端口传输，效率更高但特征明显，容易被识别。</p><p>对普通用户来说选 DoH 更省事，主流系统与浏览器都支持，配置只需要填一个地址。</p><h2>带过滤的方案</h2><div class="tool"><div class="tn">NextDNS</div><div class="td">可配置过滤规则，按需屏蔽追踪域名</div><div class="tl"><a href="https://nextdns.io" target="_blank" rel="noopener nofollow">官网</a><a href="https://help.nextdns.io" target="_blank" rel="noopener nofollow">文档</a><a href="https://nextdns.io/download" target="_blank" rel="noopener nofollow">下载</a></div></div><p>它把 DNS 变成可配置的：可以按类别屏蔽广告与追踪域名，也能给不同设备设不同规则，还能看查询日志。免费额度对个人使用足够，超出后过滤暂停但不影响解析。</p><p>代价是查询记录经过它的服务器，虽然它声称不长期保存，但信任仍然是前提。介意这一点的话，可以只把它当过滤器，不开启日志。</p><div class="tool"><div class="tn">Control D</div><div class="td">规则灵活，可按应用分流</div><div class="tl"><a href="https://controld.com" target="_blank" rel="noopener nofollow">官网</a><a href="https://docs.controld.com" target="_blank" rel="noopener nofollow">文档</a><a href="https://controld.com/free-dns" target="_blank" rel="noopener nofollow">下载</a></div></div><p>与 NextDNS 定位接近，优势是分流能力更强：可以指定某些应用走某条线路、某些域名走另一条。配置界面复杂一些，适合愿意花时间调的人。</p><h2>不开账号也能用的方案</h2><div class="tool"><div class="tn">RethinkDNS</div><div class="td">安卓端，防火墙与 DNS 合一</div><div class="tl"><a href="https://rethinkdns.com" target="_blank" rel="noopener nofollow">官网</a><a href="https://github.com/celzero/rethink-app" target="_blank" rel="noopener nofollow">源码</a><a href="https://rethinkdns.com/app" target="_blank" rel="noopener nofollow">下载</a></div></div><p>安卓上的开源应用，同时做 DNS 加密与按应用联网控制：能规定哪个 App 能联网、能连哪些域名。不需要注册账号，规则全部在本地。</p><div class="tool"><div class="tn">dnscrypt-proxy</div><div class="td">本地转发，配置自由</div><div class="tl"><a href="https://dnscrypt.info" target="_blank" rel="noopener nofollow">官网</a><a href="https://github.com/DNSCrypt/dnscrypt-proxy" target="_blank" rel="noopener nofollow">源码</a><a href="https://github.com/DNSCrypt/dnscrypt-proxy/releases" target="_blank" rel="noopener nofollow">下载</a></div></div><p>在本地跑一个小服务，把系统 DNS 请求转发给加密上游。适合愿意动手的人，优点是规则完全自主，还能同时配置多个上游做冗余。</p><h2>怎么选</h2><ul><li>只想省事：在系统或浏览器里填一个支持 DoH 的地址，两分钟搞定。</li><li>想屏蔽广告与追踪：用 NextDNS 或 Control D，配好规则后全家设备都能用。</li><li>不想让任何第三方看到查询：用 dnscrypt-proxy 或 RethinkDNS，自己选上游，甚至自建。</li><li>换 DNS 之后网速没变快是正常的，它解决的是隐私与过滤，不是加速。</li></ul><h2>国内使用要注意什么</h2><p>NextDNS 与 Control D 的官网都能正常打开，注册后按提示填写 DoH 地址即可，安卓与 iOS 都有官方配置方式。RethinkDNS 与 dnscrypt-proxy 是开源软件，从官网或 GitHub 下载安装包即可使用。</p><p>需要注意的是：换了加密 DNS 之后，解析请求会交给所选的服务商，如果它同时在别的地区提供节点，解析结果可能把你导向较远的服务器，访问某些站点反而变慢。遇到这种情况，换一个上游或者给特定域名单独指定解析即可。</p><h2>两个常见误区</h2><ul><li>以为换了加密 DNS 就不会被追踪。它保护的是域名查询这一环，网站本身的 Cookie、指纹追踪照样存在。</li><li>以为 DNS 加密能隐藏访问目标。同一个服务器上可能挂着几百个网站，看到 IP 不等于知道看了哪个页面，但域名查询一旦暴露就全暴露了，这正是要加密的原因。</li></ul>
+  </article>
+  
+  <div class="foot">原文标题：DNS Resolvers。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

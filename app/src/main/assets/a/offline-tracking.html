@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>关掉网络也跑不掉：离线设备的追踪原理 | 学通资源导航</title>
+<meta name="description" content="手机和平板关机断网后，仍可能借附近设备把位置传出去。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="关掉网络也跑不掉：离线设备的追踪原理 | 学通资源导航">
+<meta property="og:description" content="手机和平板关机断网后，仍可能借附近设备把位置传出去。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/offline-tracking.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>关掉网络也跑不掉：离线设备的追踪原理</h1>
+  <span class="cnt">约 4 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">关掉网络也跑不掉：离线设备的追踪原理</h1>
+  <div class="meta">译自 PrivacyTools.io · 原文以 CC0 1.0 发布，译文可自由转载 · <a href="https://privacytools.io/guides/devices-can-be-tracked-even-when-offline-and-invade-your-privacy" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>电影里常有这样的桥段：主角把手机电池抠出来，确保它没法被利用。多数人会觉得这太夸张了。很遗憾，至少对一部分设备来说，这已经不是夸张。</p><ul><li>iPhone 与 iPad，iOS 13 及以上。</li><li>三星手机，Android 10 及以上。</li><li>MacBook，macOS 10.15 及以上。</li></ul><p>这类设备在离线状态下，仍会用蓝牙低功耗向外广播身份信息。它们并不直接接触那些没有联网的设备，而是借附近其他设备的蓝牙，把这些设备的状态接力传出去。这种点对点的短距离蓝牙通信，可以让一台断网的设备通过旁边在线的设备把信息送出去。</p><p>这样一来，这类设备的位置就能被记录进数据库，再被第三方或厂商自己用于各种用途，包括数据分析、广告投放，或者作为调查与情报材料。</p><p>一句话总结：去敏感场合时不要带上这类设备，或者至少确保它处于完全关机、且没有被附近设备接力定位的状态。</p><h2>编者注</h2><p>这套机制就是苹果的查找网络和安卓的查找我的设备网络，本意是让丢失的设备在断网时也能被找回，代价是同一套网络也能用来定位你。可以在系统设置里的查找功能中关掉离线查找网络这一项，具体路径随系统版本不同，关掉之后离线找回能力也会一并失去。更稳妥的做法是去敏感场合时把设备留在原处，而不是带在身上。</p><p>原文标题为 Devices can be tracked even when offline and invade your privacy，属于隐私入门科普，具体机型列表以原文写作时为准。</p>
+  </article>
+  
+  <div class="foot">原文标题：Devices can be tracked even when offline and invade your privacy。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

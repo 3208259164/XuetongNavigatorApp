@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>把 Google Keep 的笔记导出来，迁到端到端加密的笔记应用 | 学通资源导航</title>
+<meta name="description" content="用 Takeout 导出 zip，直接导入，清单、标签、格式都能保留。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="把 Google Keep 的笔记导出来，迁到端到端加密的笔记应用 | 学通资源导航">
+<meta property="og:description" content="用 Takeout 导出 zip，直接导入，清单、标签、格式都能保留。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/keep-to-notes.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>把 Google Keep 的笔记导出来，迁到端到端加密的笔记应用</h1>
+  <span class="cnt">约 5 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">把 Google Keep 的笔记导出来，迁到端到端加密的笔记应用</h1>
+  <div class="meta">译自 PrivacyTools.io · 原文以 CC0 1.0 发布，译文可自由转载 · <a href="https://privacytools.io/guides/export-from-google-keep-import-privacynotes" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>Google Keep 没有一键搬家按钮，但路径是通的：用 Google Takeout 把笔记导出成 zip，再交给目标应用导入。实际操作几分钟就够，Google 在后台打包，期间你什么都不用做。清单会变成任务列表，标签变成标签，置顶的保持星标，加粗、斜体、下划线、删除线都能保留。</p><h2>第一步：从 Google Keep 导出</h2><ul><li>打开 takeout.google.com，用存着这些笔记的账号登录。</li><li>只选 Keep。点取消全选，再往下翻，勾上 Keep 这一项，导出体积会小很多。</li><li>格式不用改。Keep 每条笔记会同时导出 HTML 与 JSON，导入工具读的是 JSON。</li><li>选择接收方式。下一步里设为通过邮件发送下载链接、导出一次、文件类型 zip，默认值就可以。</li><li>创建导出。视笔记数量，几分钟到几小时不等，好了会收到邮件。</li><li>下载 zip。不要解压，导入工具能直接读这个压缩包。</li></ul><h2>第二步：导入</h2><ul><li>在目标应用的设置里找到导入与导出，切到导入页。</li><li>可选：给导入的笔记打来源标签，方便之后批量管理。</li><li>选择 Google Keep 导入器，再选中刚才下载的 zip。</li><li>看预览。工具会告诉你识别到多少条笔记、多少标签，以及会怎么转换。</li><li>确认导入。导入完成后笔记会加密同步到各个设备。</li></ul><h2>哪些能带过来</h2><p>清单会变成原生任务列表，勾选状态保留；标签变标签，置顶变星标，图片与语音附件、裸链接、各类格式都能过来。已归档和已删除的笔记会进入回收站，不会悄悄消失。要注意的是，导入一律当新增处理，同一个文件导两次就会有两份，目前没有自动去重。</p><h2>编者注</h2><p>原文是 PrivacyNotes 官方教程，末尾的推广段落已略去。步骤本身通用，换成 Notesnook、Standard Notes、Joplin 这类支持 Keep 导入的应用，前半段导出的做法完全一样。判断标准很简单：能读 Takeout 的 zip、导入后数据加密存储、随时能再导出。</p>
+  </article>
+  
+  <div class="foot">原文标题：How to Export Google Keep Notes and Import Them into PrivacyNotes。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

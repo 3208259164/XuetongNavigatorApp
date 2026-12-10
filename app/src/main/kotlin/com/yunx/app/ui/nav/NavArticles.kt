@@ -96,8 +96,10 @@ fun NavArticles(
                                         true
                                     }
                                     "file" -> {
+                                        // 站点自带的页面都在 assets 里（专题、指南、入门…）：
+                                        // 一律内部加载，否则会被塞去外部浏览器打开线上站点，等于把内容又变成在线页
                                         val path = u.path ?: return false
-                                        if (path.startsWith("/android_asset/o/")) return false
+                                        if (path.startsWith("/android_asset/")) return false
                                         val name = path.substringAfterLast('/')
                                         if (name.isEmpty()) return false
                                         val q = u.encodedQuery?.let { "?" + it } ?: ""
@@ -124,6 +126,12 @@ fun NavArticles(
                             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
                             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                                 handle(Uri.parse(url))
+
+                            // 页面自带的标题栏（.bhead）与外面的 Compose 顶栏标题相同，不隐藏就是
+                            // 「两个上网入门」。只在 App 内注入样式，不改 HTML 本身。
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                view?.evaluateJavascript(HIDE_PAGE_HEAD_JS, null)
+                            }
                         }
                         setBackgroundColor(0xFFF6F7F9.toInt())
                         loadUrl("file:///android_asset/$assetPath")
@@ -133,4 +141,12 @@ fun NavArticles(
             )
         }
     }
+
+/** 隐藏页面自带的 .bhead（与 App 顶栏重复的那一条） */
+private const val HIDE_PAGE_HEAD_JS =
+    "(function(){if(document.getElementById('yz-hide-head'))return;" +
+    "var s=document.createElement('style');s.id='yz-hide-head';" +
+    "s.textContent='.bhead{display:none!important}';" +
+    "document.head&&document.head.appendChild(s);})()"
+
 }

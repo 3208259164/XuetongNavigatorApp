@@ -307,7 +307,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
                     AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
                     AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
-                    AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("上网入门") })
+                    AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("网络扫盲") })
                     AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("搜索隐藏 Q群/Q号") })
                     AssistChip(onClick = { showFilter = false; showSecArt = true }, label = { Text("网络安全") })
                     AssistChip(onClick = { showFilter = false; showJx = true }, label = { Text("在线解析") })

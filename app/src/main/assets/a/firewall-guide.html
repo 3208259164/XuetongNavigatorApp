@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>给网络连接加一道防火墙：Windows、macOS 与 Linux | 学通资源导航</title>
+<meta name="description" content="让进出的每个连接都过一遍规则，知道谁在偷偷联网。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="给网络连接加一道防火墙：Windows、macOS 与 Linux | 学通资源导航">
+<meta property="og:description" content="让进出的每个连接都过一遍规则，知道谁在偷偷联网。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/firewall-guide.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>给网络连接加一道防火墙：Windows、macOS 与 Linux</h1>
+  <span class="cnt">约 7 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">给网络连接加一道防火墙：Windows、macOS 与 Linux</h1>
+  <div class="meta">译自 PrivacyTools.io · 原文以 CC0 1.0 发布，译文可自由转载 · <a href="https://privacytools.io/guides/a-guide-for-firewalling-your-network-connections-windows-macos-and-linux" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>保护上网安全还有一条常被忽略的路：让所有进出的连接都通过防火墙。这样你能确认装上的软件没有偷偷连去可疑的服务器，也没有人从外面连进来。用什么工具取决于你的习惯，下面这些是按平台分类的常见做法。</p><h2>Windows</h2><p>Windows 系统自带的 Defender 防火墙已经够用，关键是把它打开，并且对出站连接也设置成询问或限制。想看得更清楚，可以装一个能弹出提示的第三方防火墙，让你知道哪个程序正在连网、连去哪里。另外建议装一个针对漏洞利用的防护工具，专门挡住针对浏览器插件、PDF 阅读器、播放器的攻击。</p><p>原文提到的 PeerBlock 早已停止开发，不建议再装。商业杀毒软件可以整套解决，但装上之后要留意它本身收集多少数据，这跟隐私目标是矛盾的。</p><h2>macOS</h2><p>macOS 的设计比 Windows 更封闭，沙箱机制也更好，但开箱即用并不意味着已经足够安全。先把系统设置里的防火墙打开，启用隐身模式，并关掉自动允许已签名软件接受传入连接。这一步能挡住大部分从外部发起的连接。</p><p>出站方向需要额外工具。LittleSnitch 是 macOS 上最成熟的出站防火墙，能按程序、按端口、按时长放行，你可以为不同环境建几套规则，比如连上陌生网络时全部拒绝，只放行浏览器。BlockBlock 会盯着系统的持久化位置，有程序想把自己设成开机自启时提醒你；KnockKnock 则列出当前已经常驻的东西，还能接 VirusTotal 查可疑项。</p><h2>Linux</h2><p>Linux 各发行版都带防火墙，传统上是 iptables，现在多数系统已经换成 nftables，操作思路相同但语法不同。桌面用户如果信任自己装的软件，通常不需要额外配置；服务器则值得认真设置，只放行必要的端口。</p><p>想在服务器上省事，可以用 CSF 这类封装工具，它把包过滤、登录失败检测和入侵检测打包在一起。桌面发行版也有带图形界面的方案，但对个人电脑来说，收益不如服务器明显。</p><h2>编者注</h2><p>原文写于数年前，有三处需要更新：Kaspersky 在 2022 年被美国列入安全风险清单，2024 年其美国业务被剥离，选杀毒软件时要把这一点考虑进去；PeerBlock 已停止维护多年；Linux 上 iptables 正被 nftables 取代，新教程应以 nftables 为准。思路没变：入站默认拒绝，出站逐个确认。</p>
+  </article>
+  
+  <div class="foot">原文标题：A Guide for Firewalling Your Network Connections: Windows, MacOS and Linux。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

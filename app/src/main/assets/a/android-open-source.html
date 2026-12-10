@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>安卓上无广告、无跟踪的简单开源应用 | 学通资源导航</title>
+<meta name="description" content="一套覆盖日历、相册、文件管理、录音的应用，全部开源、无广告、不收集数据。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="安卓上无广告、无跟踪的简单开源应用 | 学通资源导航">
+<meta property="og:description" content="一套覆盖日历、相册、文件管理、录音的应用，全部开源、无广告、不收集数据。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/android-open-source.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>安卓上无广告、无跟踪的简单开源应用</h1>
+  <span class="cnt">约 5 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">安卓上无广告、无跟踪的简单开源应用</h1>
+  <div class="meta">译自 PrivacyTools.io · 原文以 CC0 1.0 发布，译文可自由转载 · <a href="https://privacytools.io/guides/android-simple-open-source-apps-without-ads-tracking" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>手机自带的日历、相册、文件管理器看起来免费，代价是它们收集你的数据。原文推荐的是一套专门做替代品的安卓应用：简单、轻量、够用，没有任何广告和跟踪。</p><p>这套应用不收集用户数据，不插入干扰性的东西，大部分功能免费。想表示感谢可以买一个解锁附加功能的小应用，价格很低。原项目的累计下载量超过 6000 万次，二十多款应用的平均评分在 4.6 分左右。</p><h2>覆盖哪些应用</h2><ul><li>日历：事件、任务、自定义颜色与桌面小部件，无广告。</li><li>相册：管理照片、视频与 GIF，带编辑功能，无广告。</li><li>文件管理器：浏览、复制、移动、压缩，尊重隐私与安全。</li><li>音乐播放器：界面干净，支持自定义小部件，无广告。</li><li>笔记：一块简单的文本区，随手记，无广告。</li><li>相机：快速拍照录像，支持闪光灯与画幅切换。</li><li>通讯录：快速管理联系人，支持分组与收藏。</li><li>计算器：界面清爽的简单计算器，无广告。</li><li>手电筒：带 SOS 与频闪模式，可用屏幕当光源。</li><li>绘图：一块可以换颜色随手画的画布。</li></ul><h2>编者注</h2><p>原文推荐的是 Simple Mobile Tools 这套应用。这家开发者在 2023 年底把项目卖给了广告公司 ZipoApps，之后应用陆续加入广告、把原有功能锁进付费墙，开源仓库也停止维护。社区随后 fork 出 Fossify，把整套应用延续下来：同样简洁、无广告、无跟踪，采用 GPL-3.0 协议，可在 F-Droid 或应用商店安装，目前仍在持续更新。想要原文说的那种体验，现在应该装 Fossify 的版本（fossify.org）。</p>
+  </article>
+  
+  <div class="foot">原文标题：Android: Simple, open-source apps without ads, tracking and unnecessary permissions。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

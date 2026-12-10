@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>VPN 怎么判断值不值得信任 | 学通资源导航</title>
+<meta name="description" content="无日志只是广告词，真正要看的是审计、管辖与支付方式">
+<meta property="og:type" content="article">
+<meta property="og:title" content="VPN 怎么判断值不值得信任 | 学通资源导航">
+<meta property="og:description" content="无日志只是广告词，真正要看的是审计、管辖与支付方式">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/a/tool-vpn.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<style>
+.bhead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;
+ background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+.bhead a{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--sub);text-decoration:none;font-size:15px}
+.bhead a:hover{background:var(--panel-2)}
+.bhead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhead .cnt{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:18px 18px 70px}
+h1.t{font-size:23px;font-weight:700;line-height:1.35;margin:6px 0 10px}
+.meta{font-size:12.5px;color:var(--faint);line-height:1.8;margin-bottom:20px}
+.meta a{color:var(--brand);text-decoration:none}
+.art{font-size:15.5px;line-height:1.95;color:var(--text)}
+.art h2{font-size:17px;font-weight:650;margin:26px 0 10px}
+.art p{margin:0 0 15px}
+.art ul{margin:0 0 15px;padding-left:20px}
+.art li{margin-bottom:6px;line-height:1.85}
+.rel{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+.rel a{color:var(--brand);text-decoration:none;margin-right:12px}
+.foot{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.8}
+.hero{font-size:12.5px;color:var(--sub);line-height:1.75;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:10px;text-decoration:none;color:var(--text)}
+.card:hover{border-color:var(--brand)}
+.card h2{font-size:15.5px;font-weight:650;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+.card .m{font-size:11px;color:var(--faint);margin-top:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:14px 0}
+.tool .tn{font-size:15px;font-weight:650;margin-bottom:5px}
+.tool .td{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:10px}
+.tool .tl{display:flex;flex-wrap:wrap;gap:7px}
+.tool .tl a{font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel-2);color:var(--brand);text-decoration:none;border:1px solid var(--line)}
+.tool .tl a:hover{border-color:var(--brand)}
+.gsec{font-size:13px;font-weight:650;color:var(--sub);margin:26px 0 12px}
+.gsrc{font-size:11.5px;color:var(--faint);line-height:1.8}
+</style>
+
+</head>
+<body>
+<header class="bhead">
+  <a href="../guides.html">&#8592;</a>
+  <h1>VPN 怎么判断值不值得信任</h1>
+  <span class="cnt">约 10 分钟</span>
+</header>
+<div class="wrap">
+  <h1 class="t">VPN 怎么判断值不值得信任</h1>
+  <div class="meta">判断参考 Privacy Guides（privacyguides.org），原文以 CC BY-SA 4.0 授权，本站改动与补充同样以 CC BY-SA 4.0 共享 · <a href="https://www.privacyguides.org/en/vpn/" target="_blank" rel="noopener nofollow">查看原文</a></div>
+  <article class="art">
+<p>VPN 的作用是把你的流量先送到服务商，再由它转发出去。这意味着服务商成了新的中间人：它能看到你访问了哪些网站、什么时候访问、用了多少流量。所以选 VPN 的核心不是看它有多少节点、速度多快，而是看它在技术上有没有能力看穿你，以及它值不值得你交出这些信息。</p><p>市面上的免费 VPN 大多靠广告或数据变现维持，换句话说，你的浏览记录就是它的产品。这一条不针对某一家，而是这个模式的必然结果。</p><h2>三个可以选择的服务</h2><div class="tool"><div class="tn">Proton VPN</div><div class="td">社区版免费且不限流量</div><div class="tl"><a href="https://protonvpn.com" target="_blank" rel="noopener nofollow">官网</a><a href="https://protonvpn.com/support" target="_blank" rel="noopener nofollow">文档</a><a href="https://github.com/ProtonVPN" target="_blank" rel="noopener nofollow">源码</a><a href="https://protonvpn.com/download" target="_blank" rel="noopener nofollow">下载</a></div></div><p>Proton 的免费版是同类里少见的：不限流量、不限时长、没有广告，代价是只能连少数几个国家的节点、单设备。它每年做独立审计，无日志政策经过第三方核查，报告公开。</p><p>缺点是作为一家同时做邮箱、网盘、密码管理器的公司，它的账号体系把多种服务绑在一起，鸡蛋放在一个篮子里的问题要自己想清楚。</p><div class="tool"><div class="tn">IVPN</div><div class="td">按周付费，审计透明</div><div class="tl"><a href="https://www.ivpn.net" target="_blank" rel="noopener nofollow">官网</a><a href="https://www.ivpn.net/knowledgebase" target="_blank" rel="noopener nofollow">文档</a><a href="https://github.com/ivpn" target="_blank" rel="noopener nofollow">源码</a><a href="https://www.ivpn.net/pricing/" target="_blank" rel="noopener nofollow">下载</a></div></div><p>IVPN 的特点是审计做得频繁且公开，无日志政策多次被独立机构核查。可以按周付费，不用一签就是一年，适合只想短期使用的人。账号不需要邮箱，给一个随机编号就能用。</p><div class="tool"><div class="tn">Mullvad</div><div class="td">账号即编号，不需要任何身份信息</div><div class="tl"><a href="https://mullvad.net" target="_blank" rel="noopener nofollow">官网</a><a href="https://mullvad.net/help" target="_blank" rel="noopener nofollow">文档</a><a href="https://github.com/mullvad" target="_blank" rel="noopener nofollow">源码</a><a href="https://mullvad.net/download" target="_blank" rel="noopener nofollow">下载</a></div></div><p>注册时系统生成一个随机账号，付费可以用现金寄送，全程不需要邮箱、手机号或任何身份信息。这是同类里对身份信息要求最少的做法，也让它在被要求交出用户数据时，确实没有东西可交。</p><p>它和 Tor Project 合作开发了 Mullvad Browser，浏览器与 VPN 配合使用时防指纹效果最好。</p><h2>判断一家 VPN 靠不靠谱的六条</h2><ul><li>无日志政策是否经过独立审计，而不只是写在官网上。审计报告要能公开下载，且是近两年的。</li><li>公司注册在哪个司法管辖区。当地是否有强制数据保留法律，决定了它在法律上能不能保住你的记录。</li><li>是否接受匿名支付，比如现金、加密货币，或者至少不需要真实身份注册。</li><li>是否使用开源客户端，代码能不能被外部检查。</li><li>有没有做过 Warrant Canary 或者透明度报告，出问题时是否愿意公开说明。</li><li>是否真的不记录流量元数据。注意，不记录访问内容很容易做到，不记录连接时间与流量大小才难。</li></ul><p>第六条是区分真无日志与假无日志的关键。多数服务都说不记录你访问了什么，但连接时间、IP、流量这些元数据足以还原出大量信息。</p><h2>国内使用要注意什么</h2><p>这类服务在不同地区的可用性差异很大，随时间与网络环境变化，本文不对具体能不能连上作判断，也无法替你做这个判断。这里讨论的只是如何评估一家服务商在隐私上值不值得信任，这个标准与你在哪里使用无关。</p><p>如果目的是保护公共 Wi-Fi 下的流量，或者避免被本地网络管理员看到访问记录，需要先想清楚：换了出口之后，出口那家服务商同样能看到这些信息。VPN 是把信任从一处转移到另一处，不是让信任消失。</p><h2>两个常见误区</h2><ul><li>以为用了 VPN 就匿名。同一账号登录、浏览器指纹、时区语言这些都在告诉对方你是谁，VPN 只改变了网络出口。</li><li>以为免费 VPN 只是慢一点。免费服务的成本必须有来源，要么是广告，要么是数据，要么是把你变成别人的出口节点。</li></ul>
+  </article>
+  
+  <div class="foot">原文标题：VPN Services。译文忠于原意，个别过时内容以编者注形式说明。</div>
+</div>
+</body>
+</html>

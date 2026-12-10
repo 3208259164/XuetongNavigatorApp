@@ -54,7 +54,7 @@ fun NavBeginner(onBack: () -> Unit) {
                     Text("←", style = MaterialTheme.typography.titleLarge)
                 }
                 Text(
-                    "上网入门",
+                    "网络扫盲",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -84,21 +84,28 @@ fun NavBeginner(onBack: () -> Unit) {
                                         true
                                     }
                                     "file" -> {
-                                        val name = (u.path ?: "").substringAfterLast('/')
-                                        if (name.isEmpty() || name == "beginner.html") {
+                                        // assets 里的页面（入门、提问的智慧…）一律内部加载：
+                                        // 之前只放通 beginner.html，点「提问的智慧」会被塞去外部浏览器开线上站点
+                                        val path = u.path ?: ""
+                                        if (path.startsWith("/android_asset/")) {
                                             false
                                         } else {
-                                            val q = u.encodedQuery?.let { "?" + it } ?: ""
-                                            val f = u.encodedFragment?.let { "#" + it } ?: ""
-                                            runCatching {
-                                                ctx.startActivity(
-                                                    Intent(
-                                                        Intent.ACTION_VIEW,
-                                                        Uri.parse(SITE_BASE + name + q + f)
+                                            val name = path.substringAfterLast('/')
+                                            if (name.isEmpty()) {
+                                                false
+                                            } else {
+                                                val q = u.encodedQuery?.let { "?" + it } ?: ""
+                                                val f = u.encodedFragment?.let { "#" + it } ?: ""
+                                                runCatching {
+                                                    ctx.startActivity(
+                                                        Intent(
+                                                            Intent.ACTION_VIEW,
+                                                            Uri.parse(SITE_BASE + name + q + f)
+                                                        )
                                                     )
-                                                )
+                                                }
+                                                true
                                             }
-                                            true
                                         }
                                     }
                                     else -> false
@@ -113,6 +120,11 @@ fun NavBeginner(onBack: () -> Unit) {
                             @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
                             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                                 handle(Uri.parse(url))
+
+                            // 页面自带的标题栏与外面的 Compose 顶栏重复，注入样式隐藏（不改 HTML）
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                view?.evaluateJavascript(HIDE_PAGE_HEAD_JS, null)
+                            }
                         }
                         setBackgroundColor(0xFFF6F7F9.toInt())
                         loadUrl("file:///android_asset/beginner.html")
@@ -122,4 +134,12 @@ fun NavBeginner(onBack: () -> Unit) {
             )
         }
     }
+
+/** 隐藏页面自带的 .bhead（与 App 顶栏重复的那一条） */
+private const val HIDE_PAGE_HEAD_JS =
+    "(function(){if(document.getElementById('yz-hide-head'))return;" +
+    "var s=document.createElement('style');s.id='yz-hide-head';" +
+    "s.textContent='.bhead{display:none!important}';" +
+    "document.head&&document.head.appendChild(s);})()"
+
 }
