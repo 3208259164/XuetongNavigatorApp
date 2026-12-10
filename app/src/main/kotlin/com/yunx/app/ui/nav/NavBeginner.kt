@@ -85,7 +85,7 @@ fun NavBeginner(onBack: () -> Unit) {
                                     }
                                     "file" -> {
                                         // assets 里的页面（入门、提问的智慧…）一律内部加载：
-                                        // 之前只放通 beginner.html，点「提问的智慧」会被塞去外部浏览器开线上站点
+                                        // 之前只放通 beginner.html，点「提问的智慧」会被塞去外部浏览器
                                         val path = u.path ?: ""
                                         if (path.startsWith("/android_asset/")) {
                                             false
@@ -134,6 +134,7 @@ fun NavBeginner(onBack: () -> Unit) {
             )
         }
     }
+}
 
 /** 隐藏页面自带的 .bhead（与 App 顶栏重复的那一条） */
 private const val HIDE_PAGE_HEAD_JS =
@@ -141,5 +142,3 @@ private const val HIDE_PAGE_HEAD_JS =
     "var s=document.createElement('style');s.id='yz-hide-head';" +
     "s.textContent='.bhead{display:none!important}';" +
     "document.head&&document.head.appendChild(s);})()"
-
-}
