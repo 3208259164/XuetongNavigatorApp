@@ -68,8 +68,6 @@ class WebViewActivity : Activity() {
         val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
         val id = intent?.getStringExtra(EXTRA_ID) ?: ""
         val tagsRaw = intent?.getStringExtra(EXTRA_TAGS) ?: ""
-        val altUrl = intent?.getStringExtra(EXTRA_ALT_URL) ?: ""
-        val altName = intent?.getStringExtra(EXTRA_ALT_NAME) ?: "备用入口"
         val status = intent?.getStringExtra(EXTRA_STATUS) ?: ""
 
         val dm = resources.displayMetrics
@@ -396,9 +394,11 @@ class WebViewActivity : Activity() {
         // 操作
         val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(14), 0, 0) }
         ops.addView(button("在浏览器打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
-        if (altUrl.isNotBlank()) {
-            ops.addView(button(altName.ifBlank { "备用入口" }) {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(altUrl))) }
+        val altU = intent?.getStringExtra(EXTRA_ALT_URL) ?: ""
+        val altN = intent?.getStringExtra(EXTRA_ALT_NAME) ?: ""
+        if (altU.isNotBlank()) {
+            ops.addView(button(altN.ifBlank { "备用入口" }) {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(altU))) }
             })
         }
         ops.addView(button("复制链接") { copyText(url) })
