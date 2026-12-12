@@ -1,6 +1,6 @@
 /*
  * 学通导航 - 书库页
- * 数据来自包内 assets/data/books.json（270 条：马克思恩格斯 33、列宁 20、毛泽东 54、
+ * 数据来自包内 assets/data/books.json（394 条：马克思恩格斯 92、列宁 80、毛泽东 59、
  * 理论文库 58、网盘文库 73 个资料夹、电影 32 部）。
  */
 
@@ -58,6 +58,9 @@ private fun loadBooks(ctx: Context): Pair<List<String>, List<BookItem>> {
     val raw = NavStore.assetText(ctx, "books.json")
     if (raw.isBlank()) return emptyList<String>() to emptyList()
     val o = JSONObject(raw)
+    // 部分书目只存相对路径（例如 /chinese/marx-engels/01/index.htm），
+    // 打开前用数据里的 mirror 拼成完整地址；镜像换了只改 books.json 一处。
+    val mirror = o.optString("mirror").ifBlank { "https://marxists.org.cn.incn.me" }
     val groups = ArrayList<String>()
     o.optJSONArray("groups")?.let { a ->
         for (i in 0 until a.length()) {
@@ -78,7 +81,7 @@ private fun loadBooks(ctx: Context): Pair<List<String>, List<BookItem>> {
                     group = b.optString("group"),
                     tag = b.optString("tag"),
                     fmt = b.optString("fmt"),
-                    url = b.optString("url"),
+                    url = b.optString("url").let { u -> if (u.startsWith("/")) mirror + u else u },
                     count = b.optInt("count", 0)
                 )
             )
