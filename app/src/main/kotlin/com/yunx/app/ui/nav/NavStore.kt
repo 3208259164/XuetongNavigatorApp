@@ -23,7 +23,12 @@ import java.net.URL
  */
 object NavStore {
 
-    private const val REMOTE_URL = "https://3208259164.github.io/XuetongNavigator/data/links.json"
+    // 依次尝试：GitHub Pages 国内常连不上，用 jsDelivr 兜底。
+    // jsDelivr 的 @main 有 CDN 缓存，但下面按 updated 比对，晚一点也能更新到。
+    private val REMOTE_URLS = listOf(
+        "https://3208259164.github.io/XuetongNavigator/data/links.json",
+        "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/data/links.json"
+    )
     private const val CACHE_NAME = "nav_links.json"
 
     private fun cacheFile(ctx: Context) = File(ctx.filesDir, CACHE_NAME)
@@ -44,13 +49,25 @@ object NavStore {
         ctx.assets.open("data/" + name).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }.getOrDefault("")
 
-    /** 当前生效的数据文本 */
+    /** 当前生效的数据文本：缓存与包内取较新的一份 */
     fun readText(ctx: Context): String {
+        val bundled = bundledText(ctx)
         val f = cacheFile(ctx)
         if (f.exists() && f.length() > 1024L) {
-            runCatching { return f.readText() }
+            runCatching {
+                val cached = f.readText()
+                val cUp = JSONObject(cached).optString("updated", "")
+                val bUp = JSONObject(bundled).optString("updated", "")
+                // 包内数据比缓存新（刚升级 App 就是这种情况），用包内的并丢掉旧缓存，
+                // 否则升级后仍会拿上次运行留下的旧数据，表现为链接改了却不生效。
+                if (bUp.isNotEmpty() && bUp > cUp) {
+                    f.delete()
+                    return bundled
+                }
+                return cached
+            }
         }
-        return bundledText(ctx)
+        return bundled
     }
 
     /** 当前数据的时间标记 */
@@ -68,31 +85,38 @@ object NavStore {
      * 网络不通 / 超时 / 解析失败都返回 false，不抛异常。
      */
     suspend fun refresh(ctx: Context): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = (URL(REMOTE_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 15000
-                requestMethod = "GET"
-                setRequestProperty("Cache-Control", "no-cache")
-                setRequestProperty("User-Agent", "XuetongNavigator")
-            }
-            val text = try {
-                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } finally {
-                conn.disconnect()
-            }
-            if (text.length < 1024) return@runCatching false
-            val obj = JSONObject(text)
-            val remoteUpdated = obj.optString("updated", "")
-            val remoteCount = obj.optInt("count", 0)
-            if (remoteCount <= 0) return@runCatching false
-            val cur = localUpdated(ctx)
-            if (remoteUpdated.isNotEmpty() && remoteUpdated == cur) return@runCatching false
-            // updated 相同但条数变了（例如同一秒内多次改动），也更新
-            if (remoteUpdated == cur && remoteCount == localCount(ctx)) return@runCatching false
-            cacheFile(ctx).writeText(text)
-            true
-        }.getOrDefault(false)
+        for (remote in REMOTE_URLS) {
+            val ok = runCatching { fetchOnce(ctx, remote) }.getOrDefault(false)
+            if (ok) return@withContext true
+        }
+        false
+    }
+
+    /** 拉一个源，成功写入返回 true */
+    private fun fetchOnce(ctx: Context, remote: String): Boolean {
+        val conn = (URL(remote).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 15000
+            requestMethod = "GET"
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("User-Agent", "XuetongNavigator")
+        }
+        val text = try {
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+        if (text.length < 1024) return false
+        val obj = JSONObject(text)
+        val remoteUpdated = obj.optString("updated", "")
+        val remoteCount = obj.optInt("count", 0)
+        if (remoteCount <= 0) return false
+        val cur = localUpdated(ctx)
+        if (remoteUpdated.isNotEmpty() && remoteUpdated == cur) return false
+        // updated 相同但条数变了（例如同一天多次改动），也更新
+        if (remoteUpdated == cur && remoteCount == localCount(ctx)) return false
+        cacheFile(ctx).writeText(text)
+        return true
     }
 
     /** 清掉缓存，回到内置数据 */

@@ -68,6 +68,8 @@ class WebViewActivity : Activity() {
         val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
         val id = intent?.getStringExtra(EXTRA_ID) ?: ""
         val tagsRaw = intent?.getStringExtra(EXTRA_TAGS) ?: ""
+        val altUrl = intent?.getStringExtra(EXTRA_ALT_URL) ?: ""
+        val altName = intent?.getStringExtra(EXTRA_ALT_NAME) ?: "备用入口"
         val status = intent?.getStringExtra(EXTRA_STATUS) ?: ""
 
         val dm = resources.displayMetrics
@@ -394,6 +396,11 @@ class WebViewActivity : Activity() {
         // 操作
         val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(14), 0, 0) }
         ops.addView(button("在浏览器打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+        if (altUrl.isNotBlank()) {
+            ops.addView(button(altName.ifBlank { "备用入口" }) {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(altUrl))) }
+            })
+        }
         ops.addView(button("复制链接") { copyText(url) })
         ops.addView(button("分享") {
             val s = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, url) }
@@ -747,6 +754,8 @@ class WebViewActivity : Activity() {
         const val EXTRA_ID = "nav_id"
         const val EXTRA_TAGS = "nav_tags"
         const val EXTRA_STATUS = "nav_status"
+        const val EXTRA_ALT_NAME = "nav_alt_name"
+        const val EXTRA_ALT_URL = "nav_alt_url"
         private const val QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiIxMTMxNjE3Mzg1In0=&svctype=4"
         private const val FEEDBACK_MAIL = "fictional-doodle.percolate882@passinbox.com"
         private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"

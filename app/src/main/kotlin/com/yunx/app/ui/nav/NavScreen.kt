@@ -79,7 +79,10 @@ data class NavItem(
     val tags: List<String> = emptyList(),
     val status: String = "",
     /** 图标是否已内置在包里；false 时从站点按需拉取（Coil 会磁盘缓存） */
-    val iconLocal: Boolean = false
+    val iconLocal: Boolean = false,
+    /** 备用入口（例如镜像站点挂了时切到主站），来自 links.json 的 alt 字段 */
+    val altName: String = "",
+    val altUrl: String = ""
 )
 
 /** 巡检基线：id -> 结果（ok / env / blocked / server_error / other / dead） */
@@ -114,6 +117,7 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
     val out = ArrayList<NavItem>(arr.length())
     for (i in 0 until arr.length()) {
         val o = arr.getJSONObject(i)
+        val alt = o.optJSONArray("alt")?.optJSONObject(0)
         out.add(
             NavItem(
                 id = o.optString("id"),
@@ -130,7 +134,9 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                     (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
                 }.getOrDefault(emptyList()),
                 status = health[o.optString("id")] ?: "",
-                iconLocal = localIcons.contains(o.optString("id") + ".webp")
+                iconLocal = localIcons.contains(o.optString("id") + ".webp"),
+                altName = alt?.optString("name").orEmpty(),
+                altUrl = alt?.optString("url").orEmpty()
             )
         )
     }
@@ -411,6 +417,8 @@ private fun openSite(ctx: android.content.Context, item: NavItem) {
         putExtra(WebViewActivity.EXTRA_ID, item.id)
         putExtra(WebViewActivity.EXTRA_TAGS, item.tags.joinToString("|"))
         putExtra(WebViewActivity.EXTRA_STATUS, item.status)
+        putExtra(WebViewActivity.EXTRA_ALT_NAME, item.altName)
+        putExtra(WebViewActivity.EXTRA_ALT_URL, item.altUrl)
     }
     runCatching { ctx.startActivity(i) }
 }
