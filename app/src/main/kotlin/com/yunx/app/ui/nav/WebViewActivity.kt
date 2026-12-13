@@ -395,6 +395,16 @@ class WebViewActivity : Activity() {
 
         // 操作
         val ops = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(14), 0, 0) }
+        val sid = intent?.getStringExtra(EXTRA_ID) ?: ""
+        if (sid.isNotBlank()) {
+            var favBtn: TextView? = null
+            favBtn = button(if (NavMarks.isFav(this, sid)) "已收藏" else "收藏") {
+                val on = NavMarks.toggleFav(this, sid)
+                Toast.makeText(this, if (on) "已加入收藏" else "已取消收藏", Toast.LENGTH_SHORT).show()
+                favBtn?.text = if (on) "已收藏" else "收藏"
+            }
+            ops.addView(favBtn)
+        }
         ops.addView(button("在浏览器打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
         val altU = intent?.getStringExtra(EXTRA_ALT_URL) ?: ""
         val altN = intent?.getStringExtra(EXTRA_ALT_NAME) ?: ""

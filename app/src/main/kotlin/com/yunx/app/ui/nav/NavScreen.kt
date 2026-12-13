@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +34,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +87,9 @@ data class NavItem(
     val altName: String = "",
     val altUrl: String = "",
     /** 数据版本（links.json 的 updated），用来给网络图标地址加版本串，避免缓存旧图 */
-    val dataVer: String = ""
+    val dataVer: String = "",
+    /** 权重，来自 links.json，用于推荐与分组排序 */
+    val weight: Int = 0
 )
 
 /** 巡检基线：id -> 结果（ok / env / blocked / server_error / other / dead） */
@@ -141,7 +146,8 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 iconLocal = localIcons.contains(o.optString("id") + ".webp"),
                 altName = alt?.optString("name").orEmpty(),
                 altUrl = alt?.optString("url").orEmpty(),
-                dataVer = dataVer
+                dataVer = dataVer,
+                weight = o.optInt("weight", 0)
             )
         )
     }
@@ -176,6 +182,10 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showQq by remember { mutableStateOf(false) }
     var showSecArt by remember { mutableStateOf(false) }
     var showJx by remember { mutableStateOf(false) }
+    // 列表视图：空为全部站点，fav 为收藏，hist 为最近浏览
+    var viewMode by remember { mutableStateOf("") }
+    // 清空历史等操作后自增，让列表重算
+    var marksVer by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { NavStore.ensureFreshBundle(ctx) }
@@ -203,18 +213,47 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         cnt.entries.sortedByDescending { it.value }.filter { it.value >= 20 }.map { it.key }.take(10)
     }
 
-    val shown = remember(q, all, cat, tag) {
-        var r = all
-        if (cat != "全部") r = r.filter { it.cat == cat }
-        if (q.isNotBlank()) {
-            r = r.filter {
-                it.name.contains(q, true) || it.desc.contains(q, true) ||
-                    it.cat.contains(q, true) || it.sub.contains(q, true)
+    val shown = remember(q, all, cat, tag, viewMode, marksVer) {
+        var r: List<NavItem>
+        when (viewMode) {
+            "fav" -> {
+                // 按收藏时间倒序：收藏时插入到列表头部
+                r = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } }
+            }
+            "hist" -> {
+                r = NavMarks.historyIds(ctx).mapNotNull { id -> all.find { it.id == id } }
+            }
+            else -> {
+                r = all
+                if (cat != "全部") r = r.filter { it.cat == cat }
+                if (q.isNotBlank()) {
+                    r = r.filter {
+                        it.name.contains(q, true) || it.desc.contains(q, true) ||
+                            it.cat.contains(q, true) || it.sub.contains(q, true)
+                    }
+                }
+                if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
+                r = r.sortedBy { if (isDown(it.status)) 1 else 0 }
             }
         }
-        if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
-        r.sortedBy { if (isDown(it.status)) 1 else 0 }
+        r
     }
+
+    // 首页分组：推荐取 cat 为推荐的站点，另取两个条目最多的分类
+    val recommend = remember(all) {
+        all.filter { it.cat == "推荐" && !isDown(it.status) }
+            .sortedByDescending { it.weight }
+            .ifEmpty { all.sortedByDescending { it.weight }.take(8) }
+            .take(8)
+    }
+    val catGroups = remember(all) {
+        all.filter { it.cat != "推荐" && it.cat.isNotBlank() }
+            .groupBy { it.cat }
+            .entries.sortedByDescending { it.value.size }
+            .take(2)
+            .map { e -> e.key to e.value.sortedByDescending { it.weight }.take(6) }
+    }
+    val showSections = viewMode.isEmpty() && q.isBlank() && cat == "全部" && tag.isBlank()
 
     if (showLib) {
         NavLibrary { showLib = false }
@@ -255,7 +294,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("筛选", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { cat = "全部"; tag = "" }) { Text("重置") }
+                    TextButton(onClick = { cat = "全部"; tag = ""; viewMode = "" }) { Text("重置") }
                     TextButton(onClick = { showFilter = false }) { Text("完成") }
                 }
 
@@ -315,6 +354,8 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
+                    AssistChip(onClick = { showFilter = false; viewMode = "fav"; q = "" }, label = { Text("收藏") })
+                    AssistChip(onClick = { showFilter = false; viewMode = "hist"; q = "" }, label = { Text("最近浏览") })
                     AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
                     AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
                     AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
@@ -379,16 +420,44 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 }
             }
 
-            Text(
-                text = if (err != null) "目录加载失败：$err"
-                else "共 ${shown.size} 个站点" + (if (dataStamp.isNotBlank()) " · 数据 $dataStamp" else ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val modeLabel = when (viewMode) { "fav" -> "收藏"; "hist" -> "最近浏览"; else -> "" }
+                Text(
+                    text = if (err != null) "目录加载失败：$err"
+                    else (if (modeLabel.isNotEmpty()) "$modeLabel ${shown.size} 个"
+                    else "共 ${shown.size} 个站点") +
+                        (if (dataStamp.isNotBlank() && viewMode.isEmpty()) " · 数据 $dataStamp" else ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                if (viewMode.isNotEmpty()) {
+                    TextButton(onClick = { viewMode = "" }) { Text("退出") }
+                }
+                if (viewMode == "hist") {
+                    TextButton(onClick = { NavMarks.clearHistory(ctx); marksVer++ }) { Text("清空") }
+                }
+            }
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {
+                if (showSections) {
+                    item { NavSection("推荐", recommend) { openSite(ctx, it) } }
+                    items(catGroups) { g ->
+                        NavSection(g.first, g.second) { openSite(ctx, it) }
+                    }
+                    item {
+                        Text(
+                            "全部站点 ${shown.size}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)
+                        )
+                    }
+                }
                 items(shown, key = { it.id }) { item ->
                     NavRow(item) { openSite(ctx, item) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -413,6 +482,8 @@ private fun openSelfCheck(ctx: android.content.Context) {
 
 /** 点条目直接进浏览页：网页铺满 + 底部盖板放站点信息，与 X 的外链形态一致 */
 private fun openSite(ctx: android.content.Context, item: NavItem) {
+    // 记一次浏览，供「最近浏览」使用
+    NavMarks.addHistory(ctx, item.id)
     val i = android.content.Intent(ctx, WebViewActivity::class.java).apply {
         putExtra(WebViewActivity.EXTRA_URL, item.url)
         putExtra(WebViewActivity.EXTRA_NAME, item.name)
@@ -428,6 +499,47 @@ private fun openSite(ctx: android.content.Context, item: NavItem) {
         putExtra(WebViewActivity.EXTRA_DATA_VER, item.dataVer)
     }
     runCatching { ctx.startActivity(i) }
+}
+
+@Composable
+private fun NavSection(title: String, list: List<NavItem>, onOpen: (NavItem) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(list, key = { it.id }) { it2 ->
+                Surface(
+                    modifier = Modifier.width(148.dp).clickable { onOpen(it2) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(
+                            it2.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            it2.sub.ifBlank { it2.cat },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
