@@ -97,24 +97,30 @@ object NavStore {
         val now = System.currentTimeMillis()
         val fullDue = now - sp.getLong("last_full_sync", 0L) > OTHER_INTERVAL_MS
         var changed = false
+        var anyOk = false
         for (name in SYNC_FILES) {
             if (name != ALWAYS_FILE && !fullDue) continue
-            if (fetchFile(ctx, name)) changed = true
+            val r = fetchFile(ctx, name)
+            if (r >= 0) anyOk = true
+            if (r > 0) changed = true
         }
-        if (fullDue) sp.edit().putLong("last_full_sync", now).apply()
+        // 一个都没成功（离线或全部超时）就不记时间，下次进来继续试，
+        // 否则弱网下拉取失败会让人六小时内看不到更新
+        if (fullDue && anyOk) sp.edit().putLong("last_full_sync", now).apply()
         changed
     }
 
-    private fun fetchFile(ctx: Context, name: String): Boolean {
+    /** 返回 -1 失败、0 成功但内容未变、1 内容已更新 */
+    private fun fetchFile(ctx: Context, name: String): Int {
         for (base in REMOTE_BASES) {
-            val ok = runCatching { fetchOne(ctx, base + name, name) }.getOrDefault(false)
-            if (ok) return true
+            val r = runCatching { fetchOne(ctx, base + name, name) }.getOrDefault(-1)
+            if (r >= 0) return r
         }
-        return false
+        return -1
     }
 
-    /** 拉一个文件，内容有变化并落盘返回 true */
-    private fun fetchOne(ctx: Context, remote: String, name: String): Boolean {
+    /** 拉一个文件：-1 失败，0 未变，1 已更新并落盘 */
+    private fun fetchOne(ctx: Context, remote: String, name: String): Int {
         val conn = (URL(remote).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 20000
@@ -123,22 +129,22 @@ object NavStore {
             setRequestProperty("User-Agent", "XuetongNavigator")
         }
         try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return -1
             val f = cacheFile(ctx, name)
             // 先看大小：一致就不下载。GitHub Pages 与 jsDelivr 都给 Content-Length。
             val size = conn.contentLengthLong
-            if (size in MIN_BYTES.toLong()..MAX_BYTES.toLong() && f.isFile && f.length() == size) return false
+            if (size in MIN_BYTES.toLong()..MAX_BYTES.toLong() && f.isFile && f.length() == size) return 0
             val bytes = conn.inputStream.use { it.readBytes() }
-            if (bytes.size < MIN_BYTES || bytes.size > MAX_BYTES) return false
+            if (bytes.size < MIN_BYTES || bytes.size > MAX_BYTES) return -1
             // 长度对不上说明只读到半截（慢网断开），不能落盘
-            if (size > 0 && bytes.size.toLong() != size) return false
+            if (size > 0 && bytes.size.toLong() != size) return -1
             val text = String(bytes, Charsets.UTF_8)
             // 必须能解析成 JSON，避免坏文件写进缓存导致书库或列表空白
-            val parsed = runCatching { JSONTokener(text).nextValue() }.getOrNull() ?: return false
-            if (parsed !is JSONObject && parsed !is org.json.JSONArray) return false
+            val parsed = runCatching { JSONTokener(text).nextValue() }.getOrNull() ?: return -1
+            if (parsed !is JSONObject && parsed !is org.json.JSONArray) return -1
             if (f.isFile && f.length() == bytes.size.toLong()) {
                 val old = runCatching { f.readBytes() }.getOrNull()
-                if (old != null && old.contentEquals(bytes)) return false
+                if (old != null && old.contentEquals(bytes)) return 0
             }
             // 先写临时文件再改名，避免写一半断网留下坏 JSON
             val tmp = File(dataDir(ctx), "$name.tmp")
@@ -148,7 +154,7 @@ object NavStore {
                 f.writeBytes(bytes)
                 tmp.delete()
             }
-            return true
+            return 1
         } finally {
             conn.disconnect()
         }
