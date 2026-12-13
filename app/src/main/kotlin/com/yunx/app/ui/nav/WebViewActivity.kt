@@ -276,7 +276,9 @@ class WebViewActivity : Activity() {
                 } else null
                 if (local != null) local else {
                     // 包内没有时才走网络：先 jsDelivr 镜像，失败再回退 GitHub Pages
-                    val cdn = if (id.isNotBlank()) ICON_CDN + id + ".png" else null
+                    val dv = intent?.getStringExtra(EXTRA_DATA_VER) ?: ""
+                    val cdn = if (id.isNotBlank())
+                        ICON_CDN + id + ".png" + (if (dv.isNotBlank()) "?v=" + dv else "") else null
                     val pages = if (icon.isNotBlank()) ICON_BASE + icon else null
                     var bmp: android.graphics.Bitmap? = null
                     for (u in listOfNotNull(cdn, pages)) {
@@ -756,6 +758,7 @@ class WebViewActivity : Activity() {
         const val EXTRA_STATUS = "nav_status"
         const val EXTRA_ALT_NAME = "nav_alt_name"
         const val EXTRA_ALT_URL = "nav_alt_url"
+        const val EXTRA_DATA_VER = "nav_data_ver"
         private const val QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&busi_data=eyJncm91cENvZGUiOiIxMTMxNjE3Mzg1In0=&svctype=4"
         private const val FEEDBACK_MAIL = "fictional-doodle.percolate882@passinbox.com"
         private const val ICON_BASE = "https://3208259164.github.io/XuetongNavigator/"

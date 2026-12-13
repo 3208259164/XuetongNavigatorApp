@@ -119,6 +119,24 @@ object NavStore {
         return true
     }
 
+    /**
+     * App 版本号变化时清掉上次运行写入的缓存。
+     * 只比 updated 日期不够：同一天多次改数据时分不出来，
+     * 表现为升级后仍然读旧数据（链接改了却不生效）。
+     */
+    fun ensureFreshBundle(ctx: Context) {
+        runCatching {
+            val sp = ctx.getSharedPreferences("nav_store", Context.MODE_PRIVATE)
+            @Suppress("DEPRECATION")
+            val cur = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionCode.toLong()
+            val last = sp.getLong("version_code", 0L)
+            if (cur != last) {
+                resetCache(ctx)
+                sp.edit().putLong("version_code", cur).apply()
+            }
+        }
+    }
+
     /** 清掉缓存，回到内置数据 */
     fun resetCache(ctx: Context) {
         runCatching { cacheFile(ctx).delete() }

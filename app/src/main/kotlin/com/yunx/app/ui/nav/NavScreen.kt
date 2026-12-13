@@ -82,7 +82,9 @@ data class NavItem(
     val iconLocal: Boolean = false,
     /** 备用入口（例如镜像站点挂了时切到主站），来自 links.json 的 alt 字段 */
     val altName: String = "",
-    val altUrl: String = ""
+    val altUrl: String = "",
+    /** 数据版本（links.json 的 updated），用来给网络图标地址加版本串，避免缓存旧图 */
+    val dataVer: String = ""
 )
 
 /** 巡检基线：id -> 结果（ok / env / blocked / server_error / other / dead） */
@@ -113,7 +115,9 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
     val localIcons = runCatching { ctx.assets.list("icons")?.toHashSet() ?: HashSet<String>() }
         .getOrDefault(HashSet())
     val txt = NavStore.readText(ctx)
-    val arr = JSONObject(txt).getJSONArray("links")
+    val root = JSONObject(txt)
+    val dataVer = root.optString("updated", "")
+    val arr = root.getJSONArray("links")
     val out = ArrayList<NavItem>(arr.length())
     for (i in 0 until arr.length()) {
         val o = arr.getJSONObject(i)
@@ -136,7 +140,8 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 status = health[o.optString("id")] ?: "",
                 iconLocal = localIcons.contains(o.optString("id") + ".webp"),
                 altName = alt?.optString("name").orEmpty(),
-                altUrl = alt?.optString("url").orEmpty()
+                altUrl = alt?.optString("url").orEmpty(),
+                dataVer = dataVer
             )
         )
     }
@@ -173,6 +178,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showJx by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { NavStore.ensureFreshBundle(ctx) }
         withContext(Dispatchers.IO) {
             runCatching { loadNavItems(ctx) }
                 .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
@@ -419,6 +425,7 @@ private fun openSite(ctx: android.content.Context, item: NavItem) {
         putExtra(WebViewActivity.EXTRA_STATUS, item.status)
         putExtra(WebViewActivity.EXTRA_ALT_NAME, item.altName)
         putExtra(WebViewActivity.EXTRA_ALT_URL, item.altUrl)
+        putExtra(WebViewActivity.EXTRA_DATA_VER, item.dataVer)
     }
     runCatching { ctx.startActivity(i) }
 }
@@ -460,7 +467,8 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
                     ImageRequest.Builder(ctx)
                         .data(
                             if (item.iconLocal) "file:///android_asset/icons/" + item.id + ".webp"
-                            else "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/" + item.id + ".png"
+                            else "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/" + item.id + ".png" +
+                                (if (item.dataVer.isNotBlank()) "?v=" + item.dataVer else "")
                         )
                         .build()
                 }
