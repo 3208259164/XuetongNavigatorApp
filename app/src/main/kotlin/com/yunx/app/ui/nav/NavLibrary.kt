@@ -1,7 +1,7 @@
 /*
  * 学通导航 - 书库页
- * 数据来自包内 assets/data/books.json（394 条：马克思恩格斯 92、列宁 80、毛泽东 59、
- * 理论文库 58、网盘文库 73 个资料夹、电影 32 部）。
+ * 数据来自 assets/data/books.json（包内快照，可由站点 data/ 远程更新）。
+ * 搜索匹配书名、作者、标签与简介，与网站书库页同一套口径。
  */
 
 package com.yunx.app.ui.nav
@@ -27,8 +27,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +53,8 @@ data class BookItem(
     val tag: String,
     val fmt: String,
     val url: String,
-    val count: Int
+    val count: Int,
+    val desc: String
 )
 
 private fun loadBooks(ctx: Context): Pair<List<String>, List<BookItem>> {
@@ -82,7 +85,8 @@ private fun loadBooks(ctx: Context): Pair<List<String>, List<BookItem>> {
                     tag = b.optString("tag"),
                     fmt = b.optString("fmt"),
                     url = b.optString("url").let { u -> if (u.startsWith("/")) mirror + u else u },
-                    count = b.optInt("count", 0)
+                    count = b.optInt("count", 0),
+                    desc = b.optString("desc")
                 )
             )
         }
@@ -97,9 +101,23 @@ fun NavLibrary(onBack: () -> Unit) {
     val (groups, books) = remember { loadBooks(ctx) }
     // 默认停在「全部」：理论文库与电影只在全部里出现，分组标签不带它们
     var group by remember { mutableStateOf("全部") }
+    var q by remember { mutableStateOf("") }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
+            // 有关键词时跨分组搜索，与网站书库页一致
+            val shown = remember(group, books, q) {
+                val kw = q.trim()
+                when {
+                    kw.isNotEmpty() -> books.filter {
+                        it.title.contains(kw, true) || it.author.contains(kw, true) ||
+                            it.tag.contains(kw, true) || it.desc.contains(kw, true)
+                    }
+                    group == "全部" || group.isBlank() -> books
+                    else -> books.filter { it.group == group }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -114,7 +132,7 @@ fun NavLibrary(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "共 ${books.size} 部",
+                    if (q.isNotBlank()) "找到 ${shown.size} 部" else "共 ${books.size} 部",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -136,16 +154,36 @@ fun NavLibrary(onBack: () -> Unit) {
                 }
             }
 
-            HorizontalDivider(Modifier.padding(top = 6.dp))
+            OutlinedTextField(
+                value = q,
+                onValueChange = { q = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                placeholder = { Text("搜书名、作者或简介") },
+                singleLine = true,
+                trailingIcon = {
+                    if (q.isNotEmpty()) {
+                        TextButton(onClick = { q = "" }) { Text("清除") }
+                    }
+                }
+            )
 
-            val shown = remember(group, books) {
-                if (group == "全部" || group.isBlank()) books else books.filter { it.group == group }
-            }
+            HorizontalDivider(Modifier.padding(top = 2.dp))
+
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 28.dp)
             ) {
+                if (shown.isEmpty()) {
+                    item {
+                        Text(
+                            "没有匹配的书目",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
+                        )
+                    }
+                }
                 items(shown, key = { it.id }) { b ->
                     BookRow(b) { url ->
                         if (b.fmt == "视频") {
@@ -220,6 +258,16 @@ private fun BookRow(b: BookItem, onOpen: (String) -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            if (b.desc.isNotBlank()) {
+                Text(
+                    b.desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp)
                 )
             }
         }

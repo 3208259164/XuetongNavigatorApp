@@ -15,60 +15,64 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 导航数据存取：内置 assets 兜底 + 远程静默增量更新。
+ * 导航数据存取：包内快照兜底 + 远程静默更新。
  *
- * 优先级：私有目录缓存 > assets 内置。
- * 每次进导航页时后台比对远程 data/links.json 的 updated 字段，
- * 有更新就落盘，下次进来用新的。失败一律静默，不影响使用。
+ * 优先级：当前版本号的缓存 > 包内快照。
+ * 缓存目录按 versionCode 分区，升级后自动回到包内数据，再重新拉取，
+ * 避免旧缓存压过新包（曾表现为升级后链接改了却不生效）。
+ *
+ * 可更新的文件覆盖链接、分类、书库、正文片段、长介绍、巡检、隐私专题与指南：
+ * 这些改完 push 到站点，App 下次进入导航就会拿到，不必重新发版。
  */
 object NavStore {
 
     // 依次尝试：GitHub Pages 国内常连不上，用 jsDelivr 兜底。
-    // jsDelivr 的 @main 有 CDN 缓存，但下面按 updated 比对，晚一点也能更新到。
-    private val REMOTE_URLS = listOf(
-        "https://3208259164.github.io/XuetongNavigator/data/links.json",
-        "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/data/links.json"
+    private val REMOTE_BASES = listOf(
+        "https://3208259164.github.io/XuetongNavigator/data/",
+        "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/data/"
     )
-    private const val CACHE_NAME = "nav_links.json"
 
-    private fun cacheFile(ctx: Context) = File(ctx.filesDir, CACHE_NAME)
+    /** 可以后台更新的数据文件，均来自站点 data/ 目录 */
+    private val SYNC_FILES = listOf(
+        "links.json", "cats.json", "books.json", "bodies.json", "longdesc.json",
+        "health-lite.json", "security.json", "guides.json", "security-cats.json"
+    )
 
-    /** 包内站点数据（完整快照，离线可用） */
-    private fun bundledText(ctx: Context): String {
-        val paths = listOf("data/links.json", "nav/links.json")
-        for (p in paths) {
-            runCatching {
-                return ctx.assets.open(p).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            }
-        }
-        return "{\"count\":0,\"links\":[]}"
-    }
+    /** 每次进入都比对的文件：链接是主数据，改动最频繁 */
+    private const val ALWAYS_FILE = "links.json"
 
-    /** 读取包内任意数据文件（书库、指南、隐私专题、巡检基线） */
-    fun assetText(ctx: Context, name: String): String = runCatching {
-        ctx.assets.open("data/" + name).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    /** 其余文件的检查间隔，避免每次打开都耗流量 */
+    private const val OTHER_INTERVAL_MS = 6 * 60 * 60 * 1000L
+
+    private const val MIN_BYTES = 256
+    private const val MAX_BYTES = 8 * 1024 * 1024
+
+    private fun versionCode(ctx: Context): Long = runCatching {
+        @Suppress("DEPRECATION")
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionCode.toLong()
+    }.getOrDefault(0L)
+
+    private fun dataDir(ctx: Context): File =
+        File(File(ctx.filesDir, "nav_data"), "v" + versionCode(ctx)).apply { mkdirs() }
+
+    private fun cacheFile(ctx: Context, name: String): File = File(dataDir(ctx), name)
+
+    /** 包内数据（完整快照，离线可用） */
+    private fun bundledText(ctx: Context, name: String): String = runCatching {
+        ctx.assets.open("data/$name").bufferedReader(Charsets.UTF_8).use { it.readText() }
     }.getOrDefault("")
 
-    /** 当前生效的数据文本：缓存与包内取较新的一份 */
-    fun readText(ctx: Context): String {
-        val bundled = bundledText(ctx)
-        val f = cacheFile(ctx)
-        if (f.exists() && f.length() > 1024L) {
-            runCatching {
-                val cached = f.readText()
-                val cUp = JSONObject(cached).optString("updated", "")
-                val bUp = JSONObject(bundled).optString("updated", "")
-                // 包内数据比缓存新（刚升级 App 就是这种情况），用包内的并丢掉旧缓存，
-                // 否则升级后仍会拿上次运行留下的旧数据，表现为链接改了却不生效。
-                if (bUp.isNotEmpty() && bUp > cUp) {
-                    f.delete()
-                    return bundled
-                }
-                return cached
-            }
+    /** 读取数据文件：当前版本的缓存优先，没有就用包内快照 */
+    fun assetText(ctx: Context, name: String): String {
+        val f = cacheFile(ctx, name)
+        if (f.isFile && f.length() > MIN_BYTES) {
+            runCatching { return f.readText() }
         }
-        return bundled
+        return bundledText(ctx, name)
     }
+
+    /** 链接数据的当前文本 */
+    fun readText(ctx: Context): String = assetText(ctx, "links.json")
 
     /** 当前数据的时间标记 */
     fun localUpdated(ctx: Context): String = runCatching {
@@ -81,64 +85,90 @@ object NavStore {
     }.getOrDefault(0)
 
     /**
-     * 尝试拉远程数据。返回 true 表示已写入新数据（调用方应重新加载列表）。
-     * 网络不通 / 超时 / 解析失败都返回 false，不抛异常。
+     * 拉取远程数据。返回 true 表示有文件更新，调用方应重新读取列表。
+     * 网络不通、超时、404、内容不是 JSON 都静默跳过，不影响使用。
+     *
+     * links.json 每次进入都比对；其余文件六小时内只比对一次，
+     * 否则每次打开导航都要多下载约 700KB。
      */
     suspend fun refresh(ctx: Context): Boolean = withContext(Dispatchers.IO) {
-        for (remote in REMOTE_URLS) {
-            val ok = runCatching { fetchOnce(ctx, remote) }.getOrDefault(false)
-            if (ok) return@withContext true
+        val sp = ctx.getSharedPreferences("nav_store", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val fullDue = now - sp.getLong("last_full_sync", 0L) > OTHER_INTERVAL_MS
+        var changed = false
+        for (name in SYNC_FILES) {
+            if (name != ALWAYS_FILE && !fullDue) continue
+            if (fetchFile(ctx, name)) changed = true
         }
-        false
+        if (fullDue) sp.edit().putLong("last_full_sync", now).apply()
+        changed
     }
 
-    /** 拉一个源，成功写入返回 true */
-    private fun fetchOnce(ctx: Context, remote: String): Boolean {
+    private fun fetchFile(ctx: Context, name: String): Boolean {
+        for (base in REMOTE_BASES) {
+            val ok = runCatching { fetchOne(ctx, base + name, name) }.getOrDefault(false)
+            if (ok) return true
+        }
+        return false
+    }
+
+    /** 拉一个文件，内容有变化并落盘返回 true */
+    private fun fetchOne(ctx: Context, remote: String, name: String): Boolean {
         val conn = (URL(remote).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
-            readTimeout = 15000
+            readTimeout = 20000
             requestMethod = "GET"
             setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("User-Agent", "XuetongNavigator")
         }
-        val text = try {
-            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        try {
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+            val f = cacheFile(ctx, name)
+            // 先看大小：一致就不下载。GitHub Pages 与 jsDelivr 都给 Content-Length。
+            val size = conn.contentLengthLong
+            if (size in MIN_BYTES.toLong()..MAX_BYTES.toLong() && f.isFile && f.length() == size) return false
+            val bytes = conn.inputStream.use { it.readBytes() }
+            if (bytes.size < MIN_BYTES || bytes.size > MAX_BYTES) return false
+            val head = String(bytes, 0, minOf(bytes.size, 64), Charsets.UTF_8).trimStart()
+            if (!head.startsWith("{") && !head.startsWith("[")) return false
+            if (f.isFile && f.length() == bytes.size.toLong()) {
+                val old = runCatching { f.readBytes() }.getOrNull()
+                if (old != null && old.contentEquals(bytes)) return false
+            }
+            // 先写临时文件再改名，避免写一半断网留下坏 JSON
+            val tmp = File(dataDir(ctx), "$name.tmp")
+            tmp.writeBytes(bytes)
+            if (f.exists()) f.delete()
+            if (!tmp.renameTo(f)) {
+                f.writeBytes(bytes)
+                tmp.delete()
+            }
+            return true
         } finally {
             conn.disconnect()
         }
-        if (text.length < 1024) return false
-        val obj = JSONObject(text)
-        val remoteUpdated = obj.optString("updated", "")
-        val remoteCount = obj.optInt("count", 0)
-        if (remoteCount <= 0) return false
-        val cur = localUpdated(ctx)
-        if (remoteUpdated.isNotEmpty() && remoteUpdated == cur) return false
-        // updated 相同但条数变了（例如同一天多次改动），也更新
-        if (remoteUpdated == cur && remoteCount == localCount(ctx)) return false
-        cacheFile(ctx).writeText(text)
-        return true
     }
 
     /**
-     * App 版本号变化时清掉上次运行写入的缓存。
-     * 只比 updated 日期不够：同一天多次改数据时分不出来，
+     * App 版本号变化时清掉旧缓存，回到包内数据。
+     * 只比对 updated 不够：同一天多次改数据时分不出来，
      * 表现为升级后仍然读旧数据（链接改了却不生效）。
      */
     fun ensureFreshBundle(ctx: Context) {
         runCatching {
             val sp = ctx.getSharedPreferences("nav_store", Context.MODE_PRIVATE)
-            @Suppress("DEPRECATION")
-            val cur = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionCode.toLong()
+            val cur = versionCode(ctx)
             val last = sp.getLong("version_code", 0L)
             if (cur != last) {
                 resetCache(ctx)
-                sp.edit().putLong("version_code", cur).apply()
+                sp.edit().putLong("version_code", cur).putLong("last_full_sync", 0L).apply()
             }
         }
     }
 
-    /** 清掉缓存，回到内置数据 */
+    /** 清掉缓存，回到包内数据 */
     fun resetCache(ctx: Context) {
-        runCatching { cacheFile(ctx).delete() }
+        runCatching { File(ctx.filesDir, "nav_data").deleteRecursively() }
+        runCatching { File(ctx.filesDir, "nav_links.json").delete() }
     }
 }
