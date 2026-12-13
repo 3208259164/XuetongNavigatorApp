@@ -426,6 +426,12 @@
             android:exported="false"
             android:theme="@style/Theme.ComposeEmptyActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" />
+
+        <activity
+            android:name=".ui.nav.PdfReaderActivity"
+            android:exported="false"
+            android:theme="@style/Theme.ComposeEmptyActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout" />
     </application>
 
 </manifest>

@@ -198,6 +198,15 @@ fun NavLibrary(onBack: () -> Unit) {
                                         .putExtra(WebViewActivity.EXTRA_NAME, b.title)
                                 )
                             }
+                        } else if (b.fmt == "pdf") {
+                            // WebView 不能显示 PDF，交给内置阅读页（先下载再逐页渲染）
+                            runCatching {
+                                ctx.startActivity(
+                                    Intent(ctx, PdfReaderActivity::class.java)
+                                        .putExtra(PdfReaderActivity.EXTRA_URL, url)
+                                        .putExtra(PdfReaderActivity.EXTRA_TITLE, b.title)
+                                )
+                            }
                         } else {
                             runCatching {
                                 ctx.startActivity(
@@ -206,6 +215,7 @@ fun NavLibrary(onBack: () -> Unit) {
                                         .putExtra(WebViewActivity.EXTRA_NAME, b.title)
                                         .putExtra(WebViewActivity.EXTRA_CAT, b.group)
                                         .putExtra(WebViewActivity.EXTRA_SUB, b.tag)
+                                        .putExtra(WebViewActivity.EXTRA_DESC, b.desc)
                                 )
                             }
                         }

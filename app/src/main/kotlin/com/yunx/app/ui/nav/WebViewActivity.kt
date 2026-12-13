@@ -389,6 +389,7 @@ class WebViewActivity : Activity() {
         infoBox.addView(infoRow("域名", hostOf(url)))
         if (crumb.isNotBlank()) infoBox.addView(infoRow("分类", crumb))
         infoBox.addView(infoRow("标签", if (tagList.isEmpty()) "未标注" else tagList.joinToString("、")))
+        if (desc.isNotBlank()) infoBox.addView(infoRow("简介", desc))
         val st = statusText(status)
         if (st.isNotBlank()) infoBox.addView(infoRow("巡检", st))
         body.addView(infoBox)

@@ -484,6 +484,17 @@ private fun openSelfCheck(ctx: android.content.Context) {
 private fun openSite(ctx: android.content.Context, item: NavItem) {
     // 记一次浏览，供「最近浏览」使用
     NavMarks.addHistory(ctx, item.id)
+    // 指向 PDF 的条目直接进内置阅读页，WebView 显示不了 PDF
+    if (item.url.lowercase().contains(".pdf")) {
+        runCatching {
+            ctx.startActivity(
+                android.content.Intent(ctx, PdfReaderActivity::class.java)
+                    .putExtra(PdfReaderActivity.EXTRA_URL, item.url)
+                    .putExtra(PdfReaderActivity.EXTRA_TITLE, item.name)
+            )
+        }
+        return
+    }
     val i = android.content.Intent(ctx, WebViewActivity::class.java).apply {
         putExtra(WebViewActivity.EXTRA_URL, item.url)
         putExtra(WebViewActivity.EXTRA_NAME, item.name)
