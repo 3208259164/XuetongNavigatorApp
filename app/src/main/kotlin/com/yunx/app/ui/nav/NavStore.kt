@@ -10,6 +10,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -129,8 +130,12 @@ object NavStore {
             if (size in MIN_BYTES.toLong()..MAX_BYTES.toLong() && f.isFile && f.length() == size) return false
             val bytes = conn.inputStream.use { it.readBytes() }
             if (bytes.size < MIN_BYTES || bytes.size > MAX_BYTES) return false
-            val head = String(bytes, 0, minOf(bytes.size, 64), Charsets.UTF_8).trimStart()
-            if (!head.startsWith("{") && !head.startsWith("[")) return false
+            // 长度对不上说明只读到半截（慢网断开），不能落盘
+            if (size > 0 && bytes.size.toLong() != size) return false
+            val text = String(bytes, Charsets.UTF_8)
+            // 必须能解析成 JSON，避免坏文件写进缓存导致书库或列表空白
+            val parsed = runCatching { JSONTokener(text).nextValue() }.getOrNull() ?: return false
+            if (parsed !is JSONObject && parsed !is org.json.JSONArray) return false
             if (f.isFile && f.length() == bytes.size.toLong()) {
                 val old = runCatching { f.readBytes() }.getOrNull()
                 if (old != null && old.contentEquals(bytes)) return false
