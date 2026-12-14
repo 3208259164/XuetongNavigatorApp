@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +32,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -239,22 +236,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         r
     }
 
-    // 首页分组：推荐取 cat 为推荐的站点，另取两个条目最多的分类
-    val recommend = remember(all) {
-        all.filter { it.cat == "推荐" && !isDown(it.status) }
-            .sortedByDescending { it.weight }
-            .ifEmpty { all.sortedByDescending { it.weight }.take(8) }
-            .take(8)
-    }
-    val catGroups = remember(all) {
-        all.filter { it.cat != "推荐" && it.cat.isNotBlank() }
-            .groupBy { it.cat }
-            .entries.sortedByDescending { it.value.size }
-            .take(2)
-            .map { e -> e.key to e.value.sortedByDescending { it.weight }.take(6) }
-    }
-    val showSections = viewMode.isEmpty() && q.isBlank() && cat == "全部" && tag.isBlank()
-
     if (showLib) {
         NavLibrary { showLib = false }
         return
@@ -444,20 +425,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {
-                if (showSections) {
-                    item { NavSection("推荐", recommend) { openSite(ctx, it) } }
-                    items(catGroups) { g ->
-                        NavSection(g.first, g.second) { openSite(ctx, it) }
-                    }
-                    item {
-                        Text(
-                            "全部站点 ${shown.size}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 6.dp)
-                        )
-                    }
-                }
                 items(shown, key = { it.id }) { item ->
                     NavRow(item) { openSite(ctx, item) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -508,47 +475,6 @@ private fun openSite(ctx: android.content.Context, item: NavItem) {
         putExtra(WebViewActivity.EXTRA_DATA_VER, item.dataVer)
     }
     runCatching { ctx.startActivity(i) }
-}
-
-@Composable
-private fun NavSection(title: String, list: List<NavItem>, onOpen: (NavItem) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(list, key = { it.id }) { it2 ->
-                Surface(
-                    modifier = Modifier.width(148.dp).clickable { onOpen(it2) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                ) {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text(
-                            it2.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            it2.sub.ifBlank { it2.cat },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
