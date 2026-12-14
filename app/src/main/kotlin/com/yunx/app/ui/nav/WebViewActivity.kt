@@ -407,6 +407,10 @@ class WebViewActivity : Activity() {
             ops.addView(favBtn)
         }
         ops.addView(button("在浏览器打开") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+        // PDF：默认交给浏览器，这里只提供一个可选的「下载到本地看」，点了才耗流量
+        if (url.lowercase().contains(".pdf")) {
+            ops.addView(button("下载到本地看") { confirmPdfDownload(url, name) })
+        }
         val altU = intent?.getStringExtra(EXTRA_ALT_URL) ?: ""
         val altN = intent?.getStringExtra(EXTRA_ALT_NAME) ?: ""
         if (altU.isNotBlank()) {
@@ -635,6 +639,35 @@ class WebViewActivity : Activity() {
         d.setColor(Color.WHITE)
         v.background = d
     }
+
+    /** PDF 下载前的确认：非 Wi-Fi 时先提醒会用移动流量 */
+    private fun confirmPdfDownload(url: String, name: String) {
+        val open = {
+            runCatching {
+                startActivity(
+                    Intent(this, PdfReaderActivity::class.java)
+                        .putExtra(PdfReaderActivity.EXTRA_URL, url)
+                        .putExtra(PdfReaderActivity.EXTRA_TITLE, name)
+                )
+            }
+        }
+        if (isWifi()) {
+            open()
+        } else {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("当前不是 Wi-Fi")
+                .setMessage("在软件内查看需要先把整本 PDF 下载到本机，文件可能几 MB 到几十 MB，会消耗移动流量。仍然继续？")
+                .setPositiveButton("继续下载") { _, _ -> open() }
+                .setNegativeButton("取消", null)
+                .show()
+        }
+    }
+
+    private fun isWifi(): Boolean = runCatching {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+    }.getOrDefault(false)
 
     private fun button(text: String, onClick: () -> Unit): TextView =
         TextView(this).apply {

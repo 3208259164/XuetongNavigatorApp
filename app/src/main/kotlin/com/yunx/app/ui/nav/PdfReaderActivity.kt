@@ -51,9 +51,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -84,7 +87,7 @@ class PdfReaderActivity : ComponentActivity() {
 }
 
 private sealed class PdfState {
-    data class Loading(val percent: Int, val bytes: Long) : PdfState()
+    data class Loading(val percent: Int, val bytes: Long, val total: Long) : PdfState()
     data class Ready(val file: File, val pages: Int) : PdfState()
     data class Error(val msg: String) : PdfState()
 }
@@ -93,12 +96,12 @@ private sealed class PdfState {
 @Composable
 private fun PdfReaderScreen(url: String, title: String, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var state by remember { mutableStateOf<PdfState>(PdfState.Loading(0, 0L)) }
+    var state by remember { mutableStateOf<PdfState>(PdfState.Loading(0, 0L, 0L)) }
 
     LaunchedEffect(url) {
         state = try {
             val f = withContext(Dispatchers.IO) {
-                downloadPdf(ctx, url) { p, b -> state = PdfState.Loading(p, b) }
+                downloadPdf(ctx, url) { p, b, t -> state = PdfState.Loading(p, b, t) }
             }
             val pages = withContext(Dispatchers.IO) {
                 val fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -109,6 +112,8 @@ private fun PdfReaderScreen(url: String, title: String, onBack: () -> Unit) {
                 n
             }
             if (pages <= 0) PdfState.Error("这个文件没有可显示的页面") else PdfState.Ready(f, pages)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             PdfState.Error(e.message ?: "打不开这个文件")
         }
@@ -132,10 +137,21 @@ private fun PdfReaderScreen(url: String, title: String, onBack: () -> Unit) {
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        if (s.bytes > 0) "正在下载 ${s.percent}% · ${s.bytes / 1024 / 1024} MB"
-                        else "正在连接",
+                        if (s.bytes > 0 && s.total > 0) {
+                            val done = s.bytes.toFloat() / 1024 / 1024
+                            val all = s.total.toFloat() / 1024 / 1024
+                            "正在下载 ${s.percent}% · %.1f / %.1f MB".format(done, all)
+                        } else if (s.bytes > 0) {
+                            "已下载 ${s.bytes / 1024 / 1024} MB"
+                        } else "正在连接",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 14.dp)
+                    )
+                    Text(
+                        "返回可取消下载",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
 
@@ -230,7 +246,7 @@ private suspend fun renderOne(r: PdfRenderer, mutex: Mutex, index: Int, widthPx:
         }
     }
 
-private fun downloadPdf(ctx: Context, url: String, onProgress: (Int, Long) -> Unit): File {
+private suspend fun downloadPdf(ctx: Context, url: String, onProgress: (Int, Long, Long) -> Unit): File {
     val dir = File(ctx.cacheDir, "nav_pdfs").apply { mkdirs() }
     val name = md5(url) + ".pdf"
     val out = File(dir, name)
@@ -246,17 +262,23 @@ private fun downloadPdf(ctx: Context, url: String, onProgress: (Int, Long) -> Un
     try {
         if (conn.responseCode !in 200..299) throw IllegalStateException("下载失败：HTTP ${conn.responseCode}")
         val total = conn.contentLengthLong
+        onProgress(0, 0L, if (total > 0) total else 0L)
         val tmp = File(dir, "$name.tmp")
         conn.inputStream.use { ins ->
             tmp.outputStream().use { outs ->
                 val buf = ByteArray(64 * 1024)
                 var read = 0L
                 while (true) {
+                    // 退出页面时协程取消，下载立即停下，不留半个文件
+                    coroutineContext.ensureActive()
                     val n = ins.read(buf)
                     if (n < 0) break
                     outs.write(buf, 0, n)
                     read += n
-                    if (total > 0) onProgress((read * 100 / total).toInt().coerceIn(0, 100), read)
+                    onProgress(
+                        if (total > 0) (read * 100 / total).toInt().coerceIn(0, 100) else 0,
+                        read, if (total > 0) total else 0L
+                    )
                 }
             }
         }

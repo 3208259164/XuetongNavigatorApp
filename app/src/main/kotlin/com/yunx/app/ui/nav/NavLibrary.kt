@@ -199,12 +199,20 @@ fun NavLibrary(onBack: () -> Unit) {
                                 )
                             }
                         } else if (b.fmt == "pdf") {
-                            // WebView 不能显示 PDF，交给内置阅读页（先下载再逐页渲染）
-                            runCatching {
+                            // PDF 交给系统打开：由浏览器或手机里的 PDF 应用自己下载与显示，
+                            // 能中途取消，不占 App 的流量与存储。
+                            // 想在应用内看，详情页有「下载到本地看」按钮。
+                            val ok = runCatching {
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                            }.isSuccess
+                            if (!ok) runCatching {
                                 ctx.startActivity(
-                                    Intent(ctx, PdfReaderActivity::class.java)
-                                        .putExtra(PdfReaderActivity.EXTRA_URL, url)
-                                        .putExtra(PdfReaderActivity.EXTRA_TITLE, b.title)
+                                    Intent(ctx, WebViewActivity::class.java)
+                                        .putExtra(WebViewActivity.EXTRA_URL, url)
+                                        .putExtra(WebViewActivity.EXTRA_NAME, b.title)
+                                        .putExtra(WebViewActivity.EXTRA_CAT, b.group)
+                                        .putExtra(WebViewActivity.EXTRA_SUB, b.tag)
+                                        .putExtra(WebViewActivity.EXTRA_DESC, b.desc)
                                 )
                             }
                         } else {
