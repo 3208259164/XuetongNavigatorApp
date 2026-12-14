@@ -267,7 +267,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     }
 
     if (showLib) {
-        NavLibrary(initialQuery = libQuery) { showLib = false }
+        NavLibrary(onBack = { showLib = false }, initialQuery = libQuery)
         return
     }
     if (showGuide) {
