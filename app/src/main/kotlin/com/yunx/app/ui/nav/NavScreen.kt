@@ -183,6 +183,12 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var viewMode by remember { mutableStateOf("") }
     // 清空历史等操作后自增，让列表重算
     var marksVer by remember { mutableStateOf(0) }
+    // 进入书库页时带上的搜索词
+    var libQuery by remember { mutableStateOf("") }
+    // 全局搜索的数据：书库、指南、隐私工具，首次搜索时加载
+    var gBooks by remember { mutableStateOf<List<GlobalHit>?>(null) }
+    var gGuides by remember { mutableStateOf<List<GlobalHit>?>(null) }
+    var gTools by remember { mutableStateOf<List<GlobalHit>?>(null) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { NavStore.ensureFreshBundle(ctx) }
@@ -195,6 +201,13 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             withContext(Dispatchers.IO) { runCatching { loadNavItems(ctx) } }
                 .onSuccess { all = it; dataStamp = NavStore.localUpdated(ctx) }
         }
+    }
+
+    LaunchedEffect(q.isNotBlank()) {
+        if (!q.isNotBlank()) return@LaunchedEffect
+        if (gBooks == null) gBooks = withContext(Dispatchers.IO) { loadGlobalBooks(ctx) }
+        if (gGuides == null) gGuides = withContext(Dispatchers.IO) { loadGlobalGuides(ctx) }
+        if (gTools == null) gTools = withContext(Dispatchers.IO) { loadGlobalTools(ctx) }
     }
 
     val cats = remember(all) {
@@ -224,9 +237,13 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 r = all
                 if (cat != "全部") r = r.filter { it.cat == cat }
                 if (q.isNotBlank()) {
-                    r = r.filter {
-                        it.name.contains(q, true) || it.desc.contains(q, true) ||
-                            it.cat.contains(q, true) || it.sub.contains(q, true)
+                    val terms = expandTerms(q)
+                    r = r.filter { item ->
+                        terms.any { t ->
+                            item.name.contains(t, true) || item.desc.contains(t, true) ||
+                                item.cat.contains(t, true) || item.sub.contains(t, true) ||
+                                item.tags.any { tg -> tg.contains(t, true) }
+                        }
                     }
                 }
                 if (tag.isNotBlank()) r = r.filter { it.tags.contains(tag) }
@@ -236,8 +253,21 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         r
     }
 
+    // 全局搜索：书库、指南、隐私工具里的命中
+    val globalHits = remember(q, gBooks, gGuides, gTools) {
+        val kw = q.trim()
+        if (kw.isBlank()) emptyList()
+        else {
+            val terms = expandTerms(kw)
+            fun hit(h: GlobalHit) = terms.any { t ->
+                h.title.contains(t, true) || h.desc.contains(t, true) || h.sub.contains(t, true)
+            }
+            (gBooks.orEmpty() + gGuides.orEmpty() + gTools.orEmpty()).filter { hit(it) }
+        }
+    }
+
     if (showLib) {
-        NavLibrary { showLib = false }
+        NavLibrary(initialQuery = libQuery) { showLib = false }
         return
     }
     if (showGuide) {
@@ -425,6 +455,38 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {
+                if (q.isNotBlank() && viewMode.isEmpty() && globalHits.isNotEmpty()) {
+                    val bySrc = globalHits.groupBy { it.source }
+                    for (src in listOf("书库", "指南", "隐私工具")) {
+                        val list = bySrc[src].orEmpty()
+                        if (list.isEmpty()) continue
+                        item(key = "gh-$src") {
+                            Text(
+                                "$src ${list.size}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(list.take(4)) { h ->
+                            GlobalRow(h) {
+                                when (src) {
+                                    "书库" -> { libQuery = q; showLib = true }
+                                    "指南" -> showGuide = true
+                                    else -> showSec = true
+                                }
+                            }
+                        }
+                    }
+                    item(key = "gh-nav") {
+                        Text(
+                            "导航站点 ${shown.size}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                        )
+                    }
+                }
                 items(shown, key = { it.id }) { item ->
                     NavRow(item) { openSite(ctx, item) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -564,4 +626,128 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
 
         }
     }
+}
+
+
+/** 全局搜索命中的一条：title 主标题，sub 副信息，desc 简介，source 来源 */
+private data class GlobalHit(val title: String, val sub: String, val desc: String, val source: String)
+
+private fun loadGlobalBooks(ctx: Context): List<GlobalHit> = runCatching {
+    val arr = JSONObject(NavStore.assetText(ctx, "books.json")).optJSONArray("books")
+        ?: return@runCatching emptyList<GlobalHit>()
+    val out = ArrayList<GlobalHit>(arr.length())
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val sub = listOf(o.optString("author"), o.optString("tag"))
+            .filter { it.isNotBlank() }.joinToString(" · ")
+        out.add(GlobalHit(o.optString("title"), sub, o.optString("desc"), "书库"))
+    }
+    out
+}.getOrDefault(emptyList())
+
+private fun loadGlobalGuides(ctx: Context): List<GlobalHit> = runCatching {
+    val arr = JSONObject(NavStore.assetText(ctx, "guides.json")).optJSONArray("items")
+        ?: return@runCatching emptyList<GlobalHit>()
+    val out = ArrayList<GlobalHit>(arr.length())
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val min = o.optInt("minutes", 0)
+        out.add(
+            GlobalHit(
+                o.optString("title"),
+                if (min > 0) "约 $min 分钟" else "",
+                o.optString("summary"),
+                "指南"
+            )
+        )
+    }
+    out
+}.getOrDefault(emptyList())
+
+private fun loadGlobalTools(ctx: Context): List<GlobalHit> = runCatching {
+    val arr = JSONObject(NavStore.assetText(ctx, "security.json")).optJSONArray("items")
+        ?: return@runCatching emptyList<GlobalHit>()
+    val out = ArrayList<GlobalHit>(arr.length())
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        out.add(GlobalHit(o.optString("name"), o.optString("cat_zh"), o.optString("desc"), "隐私工具"))
+    }
+    out
+}.getOrDefault(emptyList())
+
+/** 同义词分组，与网站首页搜索同一套。组内任意词可互相命中 */
+private val SYN_GROUPS = listOf(
+    listOf("网盘", "云盘", "磁盘", "夸克", "阿里云盘", "百度网盘", "迅雷"),
+    listOf("电影", "影视", "影院", "追剧", "电视剧", "看片"),
+    listOf("书籍", "电子书", "图书", "读书", "阅读", "书库"),
+    listOf("工具", "软件", "工具箱", "在线工具", "应用"),
+    listOf("AI", "人工智能", "大模型", "GPT", "智能"),
+    listOf("音乐", "歌曲", "听歌", "无损", "音频"),
+    listOf("动漫", "番剧", "二次元", "漫画", "追番"),
+    listOf("图片", "壁纸", "图库", "素材", "图标"),
+    listOf("教程", "学习", "课程", "文档", "公开课"),
+    listOf("搜索", "磁力", "引擎", "索引", "聚合"),
+    listOf("游戏", "单机", "手游", "小游戏"),
+    listOf("开源", "github", "gitee", "代码", "社区"),
+    listOf("学术", "论文", "期刊", "文献", "科研"),
+    listOf("翻译", "词典", "外语", "语言")
+)
+
+/** 同义词扩展：单字不扩展，避免把全部结果都带出来 */
+private fun expandTerms(q: String): List<String> {
+    val out = ArrayList<String>()
+    out.add(q)
+    if (q.length < 2) return out
+    for (g in SYN_GROUPS) {
+        if (g.any { term -> term.equals(q, true) || q.contains(term, true) || term.contains(q, true) }) {
+            for (t in g) if (out.none { it.equals(t, true) }) out.add(t)
+        }
+    }
+    return out
+}
+
+@Composable
+private fun GlobalRow(h: GlobalHit, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                h.title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (h.sub.isNotBlank()) {
+                Text(
+                    h.sub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (h.desc.isNotBlank()) {
+                Text(
+                    h.desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            h.source,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 }

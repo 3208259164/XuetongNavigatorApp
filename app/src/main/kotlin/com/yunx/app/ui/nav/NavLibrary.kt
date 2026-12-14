@@ -95,13 +95,14 @@ private fun loadBooks(ctx: Context): Pair<List<String>, List<BookItem>> {
 }
 
 @Composable
-fun NavLibrary(onBack: () -> Unit) {
+fun NavLibrary(onBack: () -> Unit, initialQuery: String = "") {
     val ctx = LocalContext.current
     BackHandler(enabled = true) { onBack() }
     val (groups, books) = remember { loadBooks(ctx) }
     // 默认停在「全部」：理论文库与电影只在全部里出现，分组标签不带它们
     var group by remember { mutableStateOf("全部") }
-    var q by remember { mutableStateOf("") }
+    // 从导航页全局搜索点进来时，带着关键词直接过滤
+    var q by remember { mutableStateOf(initialQuery) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
