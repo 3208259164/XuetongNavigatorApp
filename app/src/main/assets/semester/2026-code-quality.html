@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>代码质量 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="代码质量：有各种各样的工具和技术可以帮助开发者编写高质量的代码。在这节课中，我们将介绍： 格式化 Lint 测试 Pre-commit 钩子 持续集成 命令运行器 作为额外主题…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="代码质量 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="代码质量：有各种各样的工具和技术可以帮助开发者编写高质量的代码。在这节课中，我们将介绍： 格式化 Lint 测试 Pre-commit 钩子 持续集成 命令运行器 作为额外主题…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-code-quality.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-code-quality.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">10 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">代码质量</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=XBiLUNx84CQ" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html" class="cur">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>有各种各样的工具和技术可以帮助开发者编写高质量的代码。在这节课中，我们将介绍：</p>
+<ul>
+<li><a href="#格式化">格式化</a></li>
+<li><a href="#lint">Lint</a></li>
+<li><a href="#测试">测试</a></li>
+<li><a href="#pre-commit-钩子">Pre-commit 钩子</a></li>
+<li><a href="#持续集成">持续集成</a></li>
+<li><a href="#命令运行器">命令运行器</a></li>
+</ul>
+<p>作为额外主题，我们还会介绍<a href="#正则表达式">正则表达式</a>。这是一个跨领域的话题，既可用于代码质量相关场景（如运行匹配某个模式的一部分测试），也可用于 IDE 等其他领域（如查找与替换）。</p>
+<p>这些工具很多是语言特定的（如 Python 的 <a href="https://docs.astral.sh/ruff/" target="_blank" rel="noopener nofollow">Ruff</a> linter/formatter）。有些则支持多种语言（如代码格式化工具 <a href="https://prettier.io/" target="_blank" rel="noopener nofollow">Prettier</a>）。不过这些概念几乎是通用的：任何编程语言都能找到代码格式化器、linter、测试库等。</p>
+<h2 id="格式化">格式化</h2>
+<p>代码自动格式化工具会自动美化表层语法。这样你就可以专注于更深层、更有挑战性的问题，而把字符串用 <code>'</code> 还是 <code>&quot;</code>、二元运算符两边是否留空格（<code>x + y</code> 而不是 <code>x+y</code>）、<code>import</code> 是否按序排序、避免过长行等琐碎细节交给自动格式化工具处理。代码格式化器的一个主要好处是能在整个代码库的所有开发者之间统一代码风格。</p>
+<p>有些工具如 Prettier <a href="https://prettier.io/docs/configuration" target="_blank" rel="noopener nofollow">高度可配置</a>；你应该把配置文件一并提交到项目的<a href="2026-version-control.html">版本控制</a>中。另一些如 <a href="https://github.com/psf/black" target="_blank" rel="noopener nofollow">Black</a> 和 <a href="https://pkg.go.dev/cmd/gofmt" target="_blank" rel="noopener nofollow">gofmt</a> 配置项有限或完全不可配置，以减少<a href="https://en.wikipedia.org/wiki/Law_of_triviality" target="_blank" rel="noopener nofollow">自行车棚问题</a>。</p>
+<p>可以为代码格式化器配置 <a href="2026-development-environment.html#code-intelligence-and-language-servers">IDE 集成</a>，让代码在输入时或保存文件时自动格式化。也可以在项目中加入 <a href="https://editorconfig.org/" target="_blank" rel="noopener nofollow">EditorConfig</a> 文件，向 IDE 传达某些项目级设置，如不同文件类型的缩进大小。</p>
+<h2 id="lint">Lint</h2>
+<p>Linter 运行静态分析（即不运行代码就分析代码），以发现反模式和潜在问题。这类工具比自动格式化器看得更深，不只关注表层语法。分析深度因工具而异。</p>
+<p>Linter 通常内置一系列 <em>规则</em>，并提供可在项目级配置的预设。有些 linter 规则会产生误报，因此你可以按文件或按行禁用它们。</p>
+<p>好的 linter 会自带帮助信息或文档，解释每条规则在检查什么、为什么不好、以及更好的替代方案。比如 <a href="https://docs.astral.sh/ruff/" target="_blank" rel="noopener nofollow">Ruff</a> 的 <a href="https://docs.astral.sh/ruff/rules/collapsible-if/" target="_blank" rel="noopener nofollow">SIM102</a> 规则会捕获 Python 代码中不必要的嵌套 <code>if</code> 语句。</p>
+<p>有些 linter 不仅能标出问题，还能自动帮你修复某些问题。</p>
+<p>除了语言特定的 linter，还有一个可能很有用的工具是 <a href="https://github.com/semgrep/semgrep" target="_blank" rel="noopener nofollow">semgrep</a>。它是一个“语义 grep”工具，在 AST 层面工作（而不是像 grep 那样在字符层面工作），并支持许多语言。你可以用 semgrep 很方便地为项目编写自定义 linter 规则。举例来说，如果你想阻止 Python 中危险的 <code>subprocess.Popen(..., shell=True)</code>，你可以用下面的代码模式查找它：</p>
+<pre><code class="language-bash">semgrep -l python -e &quot;subprocess.Popen(..., shell=True, ...)&quot;
+</code></pre>
+<h2 id="测试">测试</h2>
+<p>软件测试是一种提高代码正确性信心的标准技术。先写代码，再写代码去调用你写的代码；如果行为不符合预期，测试就会报错。</p>
+<p>你可以为不同粒度的代码编写测试：针对单个函数的 <em>单元测试</em>，针对模块或服务之间交互的 <em>集成测试</em>，以及针对端到端场景的 <em>功能测试</em>。你也可以进行 <em>测试驱动开发</em>，即先写测试，再写实现代码。当你在代码中发现 bug 时，可以编写 <em>回归测试</em>，这样未来功能再次损坏时你就能捕获到。你还可以编写 <em>基于性质的测试</em>，它由 Haskell 中的 <a href="https://hackage.haskell.org/package/QuickCheck" target="_blank" rel="noopener nofollow">QuickCheck</a> 开创，并在许多库中得到实现，例如 Python 的 <a href="https://hypothesis.readthedocs.io/" target="_blank" rel="noopener nofollow">Hypothesis</a>。哪种测试方式适合你，取决于你的项目；很可能你会采用其中若干种的组合。</p>
+<p>如果程序依赖数据库或 Web API 等外部依赖，在测试中 <em>模拟（mock）</em> 这些依赖往往有帮助，而不是真的与第三方交互。</p>
+<h3 id="代码覆盖率">代码覆盖率</h3>
+<p>代码覆盖率是衡量测试质量的指标。它关注测试运行时哪些代码行被执行到了，帮你确认覆盖了所有代码路径。代码覆盖率工具可以按行显示覆盖情况，指导你编写测试。像 <a href="https://app.codecov.io" target="_blank" rel="noopener nofollow">Codecov</a> 这样的服务提供 Web 界面，跟踪和查看项目历史中的覆盖率。</p>
+<p>和任何指标一样，代码覆盖率也并不完美；不要过度关注覆盖率，更重要的是编写高质量的测试。</p>
+<h2 id="pre-commit-钩子">Pre-commit 钩子</h2>
+<p>Git 的 pre-commit <a href="https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks" target="_blank" rel="noopener nofollow">钩子</a> 在 <a href="https://pre-commit.com/" target="_blank" rel="noopener nofollow">pre-commit</a> 框架的帮助下更容易使用，它会在每次 Git 提交前自动运行指定代码。项目通常利用 pre-commit 钩子在提交前自动运行格式化器、linter，有时也运行测试，确保提交的代码符合项目风格且没有某些问题。</p>
+<h2 id="持续集成">持续集成</h2>
+<p><a href="https://github.com/features/actions" target="_blank" rel="noopener nofollow">GitHub Actions</a> 这样的持续集成（CI, Continuous Integration）服务可以在你每次推送代码时（或每次 pull request 时，或按计划）运行脚本。开发者通常用 CI 运行各种代码质量工具，包括格式化器、linter 和测试。编译型语言可以确保代码能编译；静态类型语言可以确保类型检查通过。每次推送新提交时运行 CI 能捕获引入主分支的错误；在 pull request 上运行能发现贡献者提交中的问题；按计划运行能发现外部依赖的问题（比如某个开发者意外发布了一个与 <a href="2026-shipping-code.html#releases--versioning">semver-compatible</a> 声称兼容但实际破坏行为的变更）。</p>
+<p>由于 CI 脚本在开发者机器之外独立运行，方便运行耗时较长的任务。比如在不同操作系统和不同编程语言版本上运行测试 <em>矩阵</em>，确保软件在所有环境中都能正常工作。</p>
+<p>一般来说，CI 中运行的脚本不会直接修改代码：通常以”只检查”模式运行工具，比如代码不符合格式要求时自动格式化器会报错，而不是直接改动代码。</p>
+<p>代码仓库通常在 README 中包含<a href="https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge" target="_blank" rel="noopener nofollow">状态徽章</a>，展示 CI 状态及代码覆盖率等信息。下面就是 Missing Semester 当前的构建状态。</p>
+<p><a href="https://github.com/missing-semester/missing-semester/actions/workflows/build.yml" target="_blank" rel="noopener nofollow"><img loading="lazy" decoding="async" src="https://github.com/missing-semester/missing-semester/actions/workflows/build.yml/badge.svg" alt="Build Status" /></a> <a href="https://github.com/missing-semester/missing-semester/actions/workflows/links.yml" target="_blank" rel="noopener nofollow"><img loading="lazy" decoding="async" src="https://github.com/missing-semester/missing-semester/actions/workflows/links.yml/badge.svg" alt="Links Status" /></a></p>
+<blockquote>
+<p>我们的<a href="https://github.com/missing-semester/missing-semester/blob/master/.github/workflows/links.yml" target="_blank" rel="noopener nofollow">链接检查器</a>使用 <a href="https://github.com/anishathalye/proof-html" target="_blank" rel="noopener nofollow">proof-html</a> GitHub Action，它经常失败，通常是因为第三方网站出了问题。即便如此，它仍然帮助我们发现并修复了许多失效链接（有时是因为拼写错误，但更多时候是因为网站在没有加重定向的情况下移动了内容，或者网站直接消失了）。</p>
+</blockquote>
+<p>学习 CI 服务、格式化器、linter 和测试库具体细节的好方法是通过示例。去 GitHub 上找高质量的开源项目来研究，越接近你的项目越好——比如编程语言、领域、规模和范围等都越相似越好——研究它们的 <code>pyproject.toml</code>、<code>.github/workflows/</code>、<code>DEVELOPMENT.md</code> 等相关文件。</p>
+<h3 id="持续部署">持续部署</h3>
+<p>持续部署利用 CI 基础设施来真正 <em>部署</em> 变更。比如 Missing Semester 仓库就用持续部署到 GitHub Pages，每次 <code>git push</code> 更新后的讲义时，网站自动构建并部署。你也可以在 CI 中构建其他类型的<a href="2026-shipping-code.html">产物</a>，比如应用程序二进制文件或服务的 Docker 镜像。</p>
+<h2 id="命令运行器">命令运行器</h2>
+<p>像 <a href="https://github.com/casey/just" target="_blank" rel="noopener nofollow">just</a> 这样的命令运行器，可以简化在项目上下文中运行命令这件事。随着项目逐步建立起代码质量基础设施，你不会想让开发者去记住 <code>uv run ruff check --fix</code> 这样的命令。有了命令运行器，这就可以变成 <code>just lint</code>，同时你还可以为各种工具提供类似的调用方式，比如 <code>just format</code>、<code>just typecheck</code> 等。</p>
+<p>有些语言特定的项目或包管理器已内置了这类功能，不需要用像 <code>just</code> 这样与语言无关的工具。比如 <a href="https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager" target="_blank" rel="noopener nofollow">npm</a>（Node.js）的 <code>package.json</code> 中的 <code>scripts</code> 部分，以及 <a href="https://hatch.pypa.io/" target="_blank" rel="noopener nofollow">Hatch</a>（Python）的 <code>pyproject.toml</code> 中 <code>tool.hatch.envs.*.scripts</code> 相关部分都支持。</p>
+<h2 id="正则表达式">正则表达式</h2>
+<p><em>正则表达式</em>，通常缩写为 “regex”，是一种用来表示字符串集合的语言。Regex 模式常被用于各种场景中的模式匹配，例如命令行工具和 IDE。比如，<a href="https://github.com/ggreer/the_silver_searcher" target="_blank" rel="noopener nofollow">ag</a> 支持用 regex 模式做整个代码库范围的搜索（例如，<code>ag &quot;import .* as .*&quot;</code> 会找出 Python 中所有重命名导入），而 <a href="https://pkg.go.dev/cmd/go#hdr-Test_packages" target="_blank" rel="noopener nofollow">go test</a> 支持 <code>-run [regexp]</code> 选项来选择测试的一个子集。此外，编程语言通常内置了正则表达式支持，或者有第三方库可用，因此你可以用 regex 来实现模式匹配、校验和解析等功能。</p>
+<p>为了帮助建立直觉，下面给出一些 regex 示例。本讲使用 <a href="https://docs.python.org/3/library/re.html" target="_blank" rel="noopener nofollow">Python regex 语法</a>。Regex 有很多不同风味，之间存在细微差异，尤其在更高级的功能上。可以用 <a href="https://regex101.com/" target="_blank" rel="noopener nofollow">regex101</a> 这样的在线工具来开发和调试正则表达式。</p>
+<ul>
+<li><code>abc</code> --- 匹配字面量字符串 “abc”。</li>
+<li><code>missing|semester</code> --- 匹配字符串 “missing” 或字符串 “semester”。</li>
+<li><code>\d{4}-\d{2}-\d{2}</code> --- 匹配 YYYY-MM-DD 格式的日期，例如 “2026-01-14”。除了保证字符串由四位数字、一个连字符、两位数字、一个连字符以及两位数字组成之外，它并不会验证这个日期是否合法，因此 “2026-01-99” 也会匹配这个 regex 模式。</li>
+<li><code>.+@.+</code> --- 匹配电子邮件地址，也就是包含一些文本、接着一个 “@”、然后再跟一些文本的字符串。这只做了最基础的校验，因此像 “nonsense@@@email” 这样的字符串也会匹配。一个对电子邮件地址既无误报也无漏报的 regex <a href="https://pdw.ex-parrot.com/Mail-RFC822-Address.html" target="_blank" rel="noopener nofollow">确实存在</a>，但并不实用。</li>
+</ul>
+<h3 id="regex-语法">Regex 语法</h3>
+<p>完整的 regex 语法指南可以在<a href="https://docs.python.org/3/library/re.html#regular-expression-syntax" target="_blank" rel="noopener nofollow">这份文档</a>或网上很多其他资源中找到。下面是一些基本构件：</p>
+<ul>
+<li><code>abc</code> 在字符没有特殊含义时匹配该字面量字符串（本例中为 “abc”）</li>
+<li><code>.</code> 匹配任意单个字符</li>
+<li><code>[abc]</code> 匹配方括号中包含的任意一个字符（本例中为 “a”、“b” 或 “c”）</li>
+<li><code>[^abc]</code> 匹配除方括号中字符之外的任意一个字符（例如 “d”）</li>
+<li><code>[a-f]</code> 匹配方括号中所示范围内的任意一个字符（例如 “c”，但不包括 “q”）</li>
+<li><code>a|b</code> 匹配任一模式（例如 “a” 或 “b”）</li>
+<li><code>\d</code> 匹配任意数字字符（例如 “3”）</li>
+<li><code>\w</code> 匹配任意单词字符（例如 “x”）</li>
+<li><code>\b</code> 匹配任意单词 <em>边界</em>（例如，在字符串 “missing semester” 中，会匹配 “m” 前面、“g” 后面、“s” 前面以及 “r” 后面的位置）</li>
+<li><code>(...)</code> 匹配一个模式组</li>
+<li><code>...?</code> 匹配零个或一个模式，例如 <code>words?</code> 可匹配 “word” 或 “words”</li>
+<li><code>...*</code> 匹配任意数量的某个模式，例如 <code>.*</code> 可匹配任意数量的任意字符</li>
+<li><code>...+</code> 匹配一个或多个某个模式，例如 <code>\d+</code> 可匹配非零个数字</li>
+<li><code>...{N}</code> 精确匹配 N 个某个模式，例如 <code>\d{4}</code> 表示 4 位数字</li>
+<li><code>\.</code> 匹配字面量 “.”</li>
+<li><code>\\</code> 匹配字面量 “\”</li>
+<li><code>^</code> 匹配行首</li>
+<li><code>$</code> 匹配行尾</li>
+</ul>
+<h3 id="捕获组与引用">捕获组与引用</h3>
+<p>如果你使用 regex 分组 <code>(...)</code>，你就可以引用匹配结果中的子部分，以便提取或进行查找替换。例如，如果想从 YYYY-MM-DD 形式的日期中只提取月份，可以使用下面这段 Python 代码：</p>
+<pre><code class="language-python">&gt;&gt;&gt; import re
+&gt;&gt;&gt; re.match(r&quot;\d{4}-(\d{2})-\d{2}&quot;, &quot;2026-01-14&quot;).group(1)
+'01'
+</code></pre>
+<p>在文本编辑器中，你可以在替换模式里使用对捕获组的引用。具体语法在不同 IDE 中可能不同。例如，在 VS Code 中，你可以使用 <code>$1</code>、<code>$2</code> 等变量，而在 Vim 中，你可以使用 <code>\1</code>、<code>\2</code> 等来引用分组。</p>
+<h3 id="局限性">局限性</h3>
+<p><a href="https://en.wikipedia.org/wiki/Regular_language" target="_blank" rel="noopener nofollow">正则语言</a>很强大但也有局限，有些字符串类别无法用标准 regex 表达（比如<a href="https://en.wikipedia.org/wiki/Pumping_lemma_for_regular_languages" target="_blank" rel="noopener nofollow">不可能</a>写出一个正则表达式来匹配集合 <code>{a^n b^n | n &gt;= 0}</code>，即若干个 “a” 后面跟相同数量的 “b”；更实际地说，HTML 也不是正则语言）。实践中，现代 regex 引擎支持前瞻、反向引用等特性，能力已超出正则语言；它们在实际中极其有用，但了解其表达能力的有限性仍然重要。对于更复杂的语言，可能需要更强的解析器（如 <a href="https://github.com/pyparsing/pyparsing" target="_blank" rel="noopener nofollow">pyparsing</a>，一种 <a href="https://en.wikipedia.org/wiki/Parsing_expression_grammar" target="_blank" rel="noopener nofollow">PEG</a> 解析器）。</p>
+<h3 id="学习-regex">学习 regex</h3>
+<p>建议先学基础知识（即本讲覆盖的内容），然后在需要时查阅 regex 参考资料，而不是试图把整门语言都背下来。</p>
+<p>对话式 AI 工具在帮你生成 regex 模式方面也可能很有效。比如可以尝试向 LLM 提交下面这个问题：</p>
+<pre><code>编写一个 Python 风格的正则表达式模式，该模式与 Nginx 日志行中请求的路径相匹配。这是一个示例日志行：
+
+169.254.1.1 - - [09/Jan/2026:21:28:51 +0000] &quot;GET /feed.xml HTTP/2.0&quot; 200 2995 &quot;-&quot; &quot;python-requests/2.32.3&quot;
+</code></pre>
+<h2 id="练习">练习</h2>
+<ol>
+<li>为你正在进行的一个项目配置格式化器、linter 和 pre-commit 钩子。如果你有很多错误：自动格式化应当能够处理格式错误。对于 linter 错误，试着使用一个 <a href="2026-agentic-coding.html">AI agent</a> 来修复所有 linter 错误。确保这个 AI agent 能运行 linter 并观察结果，这样它就可以在迭代循环中修复所有问题。仔细检查结果，确保 AI 没有破坏你的代码！</li>
+<li>学习一种你熟悉语言的测试库，并为你正在进行的一个项目编写一个单元测试。运行代码覆盖率工具，生成 HTML 格式的覆盖率报告，并观察结果。你能找到哪些行被覆盖了吗？你的代码覆盖率很可能会很低。尝试手动编写一些测试来改进它。也试着使用一个 <a href="2026-agentic-coding.html">AI agent</a> 来提高覆盖率；确保这个 coding agent 能以带覆盖率的方式运行测试，并生成逐行覆盖率报告，这样它才知道该聚焦在哪里。AI 生成的测试真的好吗？</li>
+<li>为你正在进行的一个项目设置持续集成，并让它在每次 push 时运行。让 CI 运行格式化、lint 和测试。故意把你的代码弄坏（例如，引入一条 linter 违规），并确认 CI 能抓到它。</li>
+<li>试着写一个<a href="#正则表达式">正则表达式</a>，并使用 <code>grep</code> <a href="2026-course-shell.html">命令行工具</a> 在你的代码中查找 <code>subprocess.Popen(..., shell=True)</code> 的出现位置。然后，试着“破坏”这个 regex 模式。<a href="#lint">semgrep</a> 是否仍然能成功匹配到那些会让你的 grep 调用失效的危险代码？</li>
+<li>在你的 IDE 或文本编辑器里练习 regex 查找替换，把<a href="https://raw.githubusercontent.com/missing-semester/missing-semester/refs/heads/master/_2026/code-quality.md" target="_blank" rel="noopener nofollow">这些讲义</a>中的 <code>-</code> <a href="https://spec.commonmark.org/0.31.2/#bullet-list-marker" target="_blank" rel="noopener nofollow">Markdown 项目符号标记</a>替换为 <code>*</code> 项目符号标记。注意，直接替换文件中所有的 <code>-</code> 字符是不正确的，因为该字符在文件中还有很多并非项目符号标记的用途。</li>
+<li>写一个 regex，从形如 <code>{&quot;name&quot;: &quot;Alyssa P. Hacker&quot;, &quot;college&quot;: &quot;MIT&quot;}</code> 的 JSON 结构中捕获 name（例如本例中的 <code>Alyssa P. Hacker</code>）。提示：在第一次尝试时，你可能最终会写出一个提取 <code>Alyssa P. Hacker&quot;, &quot;college&quot;: &quot;MIT</code> 的 regex；读一读 <a href="https://docs.python.org/3/library/re.html" target="_blank" rel="noopener nofollow">Python regex 文档</a>中关于贪婪量词的内容，弄清楚如何修复它。<ol>
+<li>让这个 regex 模式在 name 中包含 <code>&quot;</code> 字符时也能工作（在 JSON 中，双引号可以用 <code>\&quot;</code> 转义）。</li>
+<li>在实践中，我们 <strong>不</strong> 推荐用正则表达式解决复杂解析问题。弄清楚如何用你所使用编程语言的 JSON 解析器来完成这个任务。写一个命令行程序，从标准输入读取上述形式的 JSON 结构，并把 name 输出到标准输出。你应该只需要几行代码就能完成。在 Python 中，除了 <code>import json</code> 之外，一行代码就可以轻松做到。</li>
+</ol>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2026-beyond-code.html">← 不止于代码</a><a href="2020-course-shell.html">课程概览与 shell →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>命令行环境 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="命令行环境：正如上一讲所讨论的，大多数 Shell 不只是个程序启动器。 实际上它们提供了一套完整的编程语言，包含各种常见模式和抽象。 但与主流编程语言不同的是，Shell 脚…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="命令行环境 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="命令行环境：正如上一讲所讨论的，大多数 Shell 不只是个程序启动器。 实际上它们提供了一套完整的编程语言，包含各种常见模式和抽象。 但与主流编程语言不同的是，Shell 脚…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-command-line-environment.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-command-line-environment.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">3 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">命令行环境</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=ccBGsPedE9Q" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html" class="cur">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>正如上一讲所讨论的，大多数 Shell 不只是个程序启动器。
+实际上它们提供了一套完整的编程语言，包含各种常见模式和抽象。
+但与主流编程语言不同的是，Shell 脚本的一切设计都是为了运行程序，并让程序之间能以简单、高效的方式相互通信。</p>
+<p>具体来说，Shell 脚本深受各种<em>约定（conventions）</em>的影响。CLI 程序要想在 Shell 环境中良好协作，就必须遵循一些通用模式。
+接下来介绍理解命令行程序运作方式所需的核心概念，以及使用、配置这些程序的常见约定。</p>
+<h2 id="命令行界面">命令行界面</h2>
+<p>在大多数编程语言中，写个函数大概长这样：</p>
+<pre><code>def add(x: int, y: int) -&gt; int:
+    return x + y
+</code></pre>
+<p>在这里，程序的输入和输出是清晰可见的。
+相比之下，shell 脚本第一眼看上去可能完全是另一回事。</p>
+<pre><code class="language-shell">#!/usr/bin/env bash
+
+if [[ -f $1 ]]; then
+    echo &quot;Target file already exists&quot;
+    exit 1
+else
+    if $DEBUG; then
+        grep 'error' - | tee $1
+    else
+        grep 'error' - &gt; $1
+    fi
+    exit 0
+fi
+</code></pre>
+<p>要准确理解这类脚本中发生了什么，首先需要引入几个在程序间通信或与 Shell 环境交互时高频出现的概念：</p>
+<ul>
+<li>参数（Arguments）</li>
+<li>流（Streams）</li>
+<li>环境变量（Environment variables）</li>
+<li>返回码（Return codes）</li>
+<li>信号（Signals）</li>
+</ul>
+<h3 id="参数">参数</h3>
+<p>Shell 程序在执行时会接收一个参数列表。
+在 Shell 中，参数本质上就是纯字符串，由程序决定怎么解析这些字符串。
+比如当我们执行 <code>ls -l folder/</code> 时，我们实际上是在运行 <code>/bin/ls</code> 这个程序，并给它传了一组参数：<code>['-l', 'folder/']</code>。</p>
+<p>在 Shell 脚本内部，可以通过特殊语法访问这些参数。
+<code>$1</code> 访问第一个参数，<code>$2</code> 到 <code>$9</code> 以此类推。<code>$@</code> 以列表形式访问所有参数，<code>$#</code> 获取参数个数。<code>$0</code> 则是程序本身的名称。</p>
+<p>对于大多数程序，参数通常由<em>选项（flags）</em>和普通字符串组成。
+选项的特征是前面带 <code>-</code> 或 <code>--</code>。
+它们通常是可选的，用来修改程序的行为。
+比如 <code>ls -l</code> 改变了 <code>ls</code> 的输出格式。</p>
+<p>你会看到长名称的双横线选项如 <code>--all</code>，以及单字母的单横线选项如 <code>-a</code>。
+很多情况下两种格式等价，比如 <code>ls -a</code> 和 <code>ls --all</code> 效果一样。
+单横线选项通常可以合并，所以 <code>ls -l -a</code> 和 <code>ls -la</code> 也等价。
+选项顺序通常无所谓，<code>ls -la</code> 和 <code>ls -al</code> 结果相同。
+有些选项非常常用，随着你对 Shell 越来越熟悉，会本能地用到它们，比如 <code>--help</code>、<code>--verbose</code> 和 <code>--version</code>。</p>
+<blockquote>
+<p>选项是 Shell 约定的一个绝佳例子。Shell 语言本身并不强制要求你用 <code>-</code> 或 <code>--</code>。
+你完全可以写个程序用 <code>myprogram +myoption myfile</code> 这种语法，但这会把大家搞懵，因为大家都默认该用横线。
+实际上，多数编程语言都提供了 CLI 参数解析库（比如 Python 的 <code>argparse</code> 用来解析带横线语法的参数）。</p>
+</blockquote>
+<p>CLI 程序中还有一个常见惯例：支持传入不定数量的同类型参数。此时命令会对每个参数执行相同的操作。</p>
+<pre><code class="language-shell">mkdir src
+mkdir docs
+## 等价于
+mkdir src docs
+</code></pre>
+<p>这种语法糖初看可能没啥必要，但配合<em>通配符扩展（globbing）</em> 使用就威力十足了。
+通配符是 Shell 在调用程序前会展开的特殊模式。</p>
+<p>假设我们想非递归地删除当前目录下所有 .py 文件。按上一讲学到的，可以这样实现：</p>
+<pre><code class="language-shell">for file in $(ls | grep -P '\.py$'); do
+    rm &quot;$file&quot;
+done
+</code></pre>
+<p>但实际上，你只需要运行 <code>rm *.py</code> 就能直接搞定！</p>
+<p>当你在终端输入 <code>rm *.py</code> 时，Shell 传给 <code>/bin/rm</code> 程序的参数并不是字符串 <code>['*.py']</code>。
+相反，Shell 会在当前目录中搜索符合 <code>*.py</code> 模式的文件——这里的 <code>*</code> 可以匹配零个或多个任意字符。
+因此，如果我们的文件夹里有 <code>main.py</code> 和 <code>utils.py</code>，那么 <code>rm</code> 程序实际接收到的参数列表是 <code>['main.py', 'utils.py']</code>。</p>
+<p>最常见的通配模式包括 <code>*</code>（匹配零个或多个任意字符）、<code>?</code>（恰好匹配一个字符），以及花括号。
+花括号 <code>{}</code> 会把逗号分隔的一组模式展开成多个参数。</p>
+<p>理解通配符最好的方式还是通过例子。</p>
+<pre><code class="language-shell">touch folder/{a,b,c}.py
+## 会被扩展为
+touch folder/a.py folder/b.py folder/c.py
+
+convert image.{png,jpg}
+## 会被扩展为
+convert image.png image.jpg
+
+cp /path/to/project/{setup,build,deploy}.sh /newpath
+## 会被扩展为
+cp /path/to/project/setup.sh /path/to/project/build.sh /path/to/project/deploy.sh /newpath
+
+## 通配符技巧也可以被结合
+mv *{.py,.sh} folder
+## 会移动所有 *.py 和 *.sh 文件
+</code></pre>
+<blockquote>
+<p>有些 Shell（例如 zsh）还支持更高级的通配形式，比如 <code>**</code>，它会展开为递归路径。因此 <code>rm **/*.py</code> 会递归删除所有 <code>.py</code> 文件。</p>
+</blockquote>
+<h3 id="流">流</h3>
+<p>每当我们执行下面这种程序管道时：</p>
+<pre><code class="language-shell">cat myfile | grep -P '\d+' | uniq -c
+</code></pre>
+<p>可以看到，<code>grep</code> 同时在和 <code>cat</code>、<code>uniq</code> 两个程序通信。</p>
+<p>一个很重要的观察是，这三个程序其实是同时运行的。
+也就是说，Shell 并不是先执行 <code>cat</code>，再执行 <code>grep</code>，最后执行 <code>uniq</code>。
+相反，三个程序会一起被启动，Shell 把 <code>cat</code> 的输出接到 <code>grep</code> 的输入，再把 <code>grep</code> 的输出接到 <code>uniq</code> 的输入。
+使用管道运算符 <code>|</code> 时，Shell 操作的就是从前一个程序流向后一个程序的数据流。</p>
+<p>我们可以演示一下这种并发性。管道中的所有命令都会立刻启动：</p>
+<pre><code class="language-console">$ (sleep 15 &amp;&amp; cat numbers.txt) | grep -P '^\d$' | sort | uniq  &amp;
+[1] 12345
+$ ps | grep -P '(sleep|cat|grep|sort|uniq)'
+  32930 pts/1    00:00:00 sleep
+  32931 pts/1    00:00:00 grep
+  32932 pts/1    00:00:00 sort
+  32933 pts/1    00:00:00 uniq
+  32948 pts/1    00:00:00 grep
+</code></pre>
+<p>可以看到，除 <code>cat</code> 以外，其他进程都会马上开始运行。Shell 会先创建所有进程并连接好它们的流，而不是等一个结束再启动下一个。<code>cat</code> 只有在 <code>sleep</code> 结束后才会真正执行，然后输出流向 <code>grep</code>，后面同理。</p>
+<p>每个程序都有一个输入流，叫 stdin（standard input，标准输入）。使用管道时，stdin 会自动连接。在脚本中，很多程序还接受 <code>-</code> 作为文件名，表示从 stdin 读取：</p>
+<pre><code class="language-shell">## 当数据从管道传输时，以下是等价的
+echo &quot;hello&quot; | grep &quot;hello&quot;
+echo &quot;hello&quot; | grep &quot;hello&quot; -
+</code></pre>
+<p>类似地，每个程序还有两个输出流：stdout 和 stderr。
+stdout 是最常见的输出，也是默认会通过管道传给下一个命令的。
+stderr 是另一条流，程序用它输出警告和其他问题信息，这样这些内容就不会被管道中的下一个命令当成正常数据处理。</p>
+<pre><code class="language-console">$ ls /nonexistent
+ls: cannot access '/nonexistent': No such file or directory
+$ ls /nonexistent | grep &quot;pattern&quot;
+ls: cannot access '/nonexistent': No such file or directory
+## The error message still appears because stderr is not piped
+$ ls /nonexistent 2&gt;/dev/null
+## No output - stderr was redirected to /dev/null
+</code></pre>
+<p>Shell 提供了专门的语法来重定向这些流：</p>
+<pre><code class="language-shell">## 将标准输出（stdout）重定向到文件（覆盖）
+echo &quot;hello&quot; &gt; output.txt
+
+## 将标准输出（stdout）重定向到文件（追加）
+echo &quot;world&quot; &gt;&gt; output.txt
+
+## 将标准错误（stderr）重定向到文件
+ls foobar 2&gt; errors.txt
+
+## 将标准输出和标准错误同时重定向到同一个文件
+ls foobar &amp;&gt; all_output.txt
+
+## 从文件中重定向标准输入（stdin）
+grep &quot;pattern&quot; &lt; input.txt
+
+## 通过重定向到 /dev/null 来丢弃输出
+cmd &gt; /dev/null 2&gt;&amp;1
+</code></pre>
+<p>另一个体现 Unix 哲学的强力工具是模糊查找器 <a href="https://github.com/junegunn/fzf" target="_blank" rel="noopener nofollow"><code>fzf</code></a>。它从 stdin 逐行读取输入，提供交互式界面让你筛选和选择：</p>
+<pre><code class="language-console">$ ls | fzf
+$ cat ~/.bash_history | fzf
+</code></pre>
+<p><code>fzf</code> 可以和很多 Shell 操作整合起来。等讲到 Shell 定制时，我们还会看到它更多的用法。</p>
+<h3 id="环境变量">环境变量</h3>
+<p>在 bash 里，给变量赋值写成 <code>foo=bar</code>，读取变量值用 <code>$foo</code>。
+注意 <code>foo = bar</code> 是非法语法，因为 Shell 会把它解析成调用程序 <code>foo</code>，并传入参数 <code>['=', 'bar']</code>。
+在 Shell 中，空格的作用就是分隔参数。
+这个行为一开始不太符合直觉，要特别记住。</p>
+<p>Shell 变量没有类型，本质上全都是字符串。
+还要注意，单引号和双引号在 Shell 中并不能互换。
+<code>'</code> 包起来的是字面量字符串，不展开变量、不做命令替换、也不处理转义序列；<code>&quot;</code> 包起来的则会。</p>
+<pre><code class="language-shell">foo=bar
+echo &quot;$foo&quot;
+## 打印 bar
+echo '$foo'
+## 打印 $foo
+</code></pre>
+<p>要把一个命令的输出保存到变量里，我们会用 <em>命令替换（command substitution）</em>。
+当我们执行：</p>
+<pre><code class="language-shell">files=$(ls)
+echo &quot;$files&quot; | grep README
+echo &quot;$files&quot; | grep &quot;.py&quot;
+</code></pre>
+<p><code>ls</code> 的输出（即 stdout）会被存进变量 <code>$files</code>，后面可以继续使用。
+<code>$files</code> 中保留了 <code>ls</code> 输出的换行符，所以 <code>grep</code> 等程序能把每一项当成独立的一行来处理。</p>
+<p>另一个类似但没那么出名的特性是<em>进程替换（process substitution）</em>。<code>&lt;( CMD )</code> 会执行 <code>CMD</code>，把输出存入临时文件，再用临时文件名替换掉 <code>&lt;()</code>。
+当某个命令要求通过文件而不是 stdin 传值时，这就很有用了。
+比如，<code>diff &lt;(ls src) &lt;(ls docs)</code> 会展示 <code>src</code> 和 <code>docs</code> 两个目录中文件列表的差异。</p>
+<p>每当 Shell 程序调用另一个程序时，它会顺带传过去一组变量，这些就是<em>环境变量（environment variables）</em>。
+在 Shell 里可以通过 <code>printenv</code> 查看当前环境变量。
+想显式给某个命令传环境变量，可以在命令前面直接加赋值：</p>
+<blockquote>
+<p>按约定，环境变量一般写成全大写（如 <code>HOME</code>、<code>PATH</code>、<code>DEBUG</code>）。这不是硬性要求，但遵循约定能让环境变量与通常小写的本地 Shell 变量区分开来。</p>
+</blockquote>
+<pre><code class="language-shell">TZ=Asia/Tokyo date  # 打印东京的当前时间
+echo $TZ  # 这将为空，因为 TZ 仅为子命令设置
+</code></pre>
+<p>另一种方式是用内建命令 <code>export</code>，它会修改当前 Shell 的环境，之后启动的所有子进程都会继承这个变量：</p>
+<pre><code class="language-shell">export DEBUG=1
+## 从此时起，所有程序的环境中都将具有 DEBUG=1
+bash -c 'echo $DEBUG'
+## 打印 1
+</code></pre>
+<p>要删除一个变量，可以使用内建命令 <code>unset</code>，例如 <code>unset DEBUG</code>。</p>
+<blockquote>
+<p>环境变量也是 Shell 约定的一部分。它们可以隐式地修改很多程序的行为，不必显式传参。比如，Shell 把当前用户的家目录路径放进 <code>$HOME</code>，程序直接读这个变量即可，不用额外传 <code>--home /home/alice</code>。另一个常见例子是 <code>$TZ</code>，很多程序会根据它指定的时区来格式化日期和时间。</p>
+</blockquote>
+<h3 id="返回码">返回码</h3>
+<p>前面我们已经看到，Shell 程序的主要输出通常通过 stdout/stderr 流和对文件系统的操作来体现。</p>
+<p>默认情况下，Shell 脚本返回退出码 0。
+按惯例，0 表示一切正常，非 0 表示执行中遇到了问题。
+要主动返回非零退出码，使用内建命令 <code>exit NUM</code>。
+上一条命令的返回码可以通过 <code>$?</code> 获取。</p>
+<p>Shell 里有布尔运算符 <code>&amp;&amp;</code> 和 <code>||</code>，分别表示 AND 和 OR。
+但与普通编程语言不同，Shell 中这两个运算符基于程序的返回码来工作。
+它们也都是<a href="https://en.wikipedia.org/wiki/Short-circuit_evaluation" target="_blank" rel="noopener nofollow">短路</a>运算符。
+也就是说，你可以根据前一个命令是否成功来条件性地执行后续命令，成功的判断标准就是返回码是否为 0。看几个例子：</p>
+<pre><code class="language-shell">## echo 仅当 grep 成功时才会运行（找到匹配项）
+grep -q &quot;pattern&quot; file.txt &amp;&amp; echo &quot;Pattern found&quot;
+
+## echo 仅在 grep 失败（不匹配）时运行
+grep -q &quot;pattern&quot; file.txt || echo &quot;Pattern not found&quot;
+
+## true 是一个总是成功的 shell 程序
+true &amp;&amp; echo &quot;This will always print&quot;
+
+## false 是一个总是失败的 shell 程序
+false || echo &quot;This will always print&quot;
+</code></pre>
+<p>同样的原则也适用于 <code>if</code> 和 <code>while</code> 语句，它们也是根据返回码来做判断的：</p>
+<pre><code class="language-shell">## if 使用条件命令的返回码（0 = true，非零 = false）
+if grep -q &quot;pattern&quot; file.txt; then
+    echo &quot;Found&quot;
+fi
+
+## 只要命令返回 0，while 循环就会继续
+while read line; do
+    echo &quot;$line&quot;
+done &lt; file.txt
+</code></pre>
+<h3 id="信号">信号</h3>
+<p>有时你需要在程序执行到一半时打断它，比如某条命令跑太久了。
+最简单的做法是按 <code>Ctrl-C</code>，命令通常就会停下来。
+但这背后到底发生了什么？为什么有时又停不掉？</p>
+<pre><code class="language-console">$ sleep 100
+^C
+$
+</code></pre>
+<blockquote>
+<p>注意，这里的 <code>^C</code> 是 <code>Ctrl-C</code> 在终端里的显示方式。</p>
+</blockquote>
+<p>底层实际发生的过程是这样的：</p>
+<ol>
+<li>我们按下了 <code>Ctrl-C</code></li>
+<li>Shell 识别出了这个特殊按键组合</li>
+<li>Shell 进程向 <code>sleep</code> 进程发送了一个 <code>SIGINT</code> 信号</li>
+<li>这个信号打断了 <code>sleep</code> 进程的执行</li>
+</ol>
+<p>信号是一种特殊的通信机制。
+当进程收到信号时，它会暂停当前执行来处理信号，并根据信号携带的信息决定是否改变后续执行流程。所以信号本质上是一种<em>软件中断（software interrupt）</em>。</p>
+<p>在这个例子里，输入 <code>Ctrl-C</code> 会让 Shell 给对应进程发送一个 <code>SIGINT</code> 信号。
+下面是一个最小 Python 示例：它会捕获 <code>SIGINT</code> 并忽略它，因此不会再因为 <code>Ctrl-C</code> 而停止。此时如果要杀掉这个程序，可以改用 <code>SIGQUIT</code> 信号，也就是按 <code>Ctrl-\</code>。</p>
+<pre><code class="language-python">#!/usr/bin/env python
+import signal, time
+
+def handler(signum, time):
+    print(&quot;\nI got a SIGINT, but I am not stopping&quot;)
+
+signal.signal(signal.SIGINT, handler)
+i = 0
+while True:
+    time.sleep(.1)
+    print(&quot;\r{}&quot;.format(i), end=&quot;&quot;)
+    i += 1
+</code></pre>
+<p>如果我们先给这个程序发两次 <code>SIGINT</code>，再发一次 <code>SIGQUIT</code>，就会看到下面的结果。注意，<code>^</code> 是终端里显示 <code>Ctrl</code> 的方式。</p>
+<pre><code class="language-console">$ python sigint.py
+24^C
+I got a SIGINT, but I am not stopping
+26^C
+I got a SIGINT, but I am not stopping
+30^\[1]    39913 quit       python sigint.py
+</code></pre>
+<p><code>SIGINT</code> 和 <code>SIGQUIT</code> 通常与终端交互操作有关，如果你想更通用地请求进程优雅退出，一般用 <code>SIGTERM</code>。
+发送这个信号可以使用 <a href="https://www.man7.org/linux/man-pages/man1/kill.1.html" target="_blank" rel="noopener nofollow"><code>kill</code></a> 命令，语法是 <code>kill -TERM &lt;PID&gt;</code>。</p>
+<p>信号除了杀进程，还能干别的。比如 <code>SIGSTOP</code> 会暂停进程。在终端中按 <code>Ctrl-Z</code> 会让 Shell 发送 <code>SIGTSTP</code> 信号，即 Terminal Stop（终端版本的 <code>SIGSTOP</code>）。</p>
+<p>之后，我们可以分别用 <a href="https://www.man7.org/linux/man-pages/man1/fg.1p.html" target="_blank" rel="noopener nofollow"><code>fg</code></a> 或 <a href="https://man7.org/linux/man-pages/man1/bg.1p.html" target="_blank" rel="noopener nofollow"><code>bg</code></a>，让这个暂停的任务在前台或后台继续运行。</p>
+<p><a href="https://www.man7.org/linux/man-pages/man1/jobs.1p.html" target="_blank" rel="noopener nofollow"><code>jobs</code></a> 命令会列出当前终端会话里尚未结束的作业。
+你可以通过 pid 来引用这些作业（需要的话可以用 <a href="https://www.man7.org/linux/man-pages/man1/pgrep.1.html" target="_blank" rel="noopener nofollow"><code>pgrep</code></a> 查）。
+更直观一点的方式是用百分号加作业号来引用某个作业，这个作业号会显示在 <code>jobs</code> 的输出里。要引用最近一个放到后台运行的作业，可以使用特殊参数 <code>$!</code>。</p>
+<p>还有一点要知道：命令末尾加上 <code>&amp;</code>，就会让它在后台运行，并立即把提示符还给你。不过它仍然会使用当前 Shell 的 STDOUT，这有时会让人有点烦（这种情况下可以配合 Shell 重定向）。
+类似地，如果一个程序已经在前台运行了，你也可以先按 <code>Ctrl-Z</code>，再执行 <code>bg</code>，把它转到后台。</p>
+<p>要注意，放到后台的进程依然是当前终端的子进程，所以如果你把终端关掉，它们也会一起死掉（这时还会收到另一个信号 <code>SIGHUP</code>）。
+如果不想这样，可以用 <a href="https://www.man7.org/linux/man-pages/man1/nohup.1.html" target="_blank" rel="noopener nofollow"><code>nohup</code></a> 来运行程序，它本质上是个忽略 <code>SIGHUP</code> 的包装命令；如果进程已经启动了，也可以使用 <code>disown</code>。
+或者，你也可以像下一节会讲到的那样，直接使用终端复用器（terminal multiplexer）。</p>
+<p>下面是一段示例会话，用来演示其中的一些概念。</p>
+<pre><code class="language-shell">$ sleep 1000
+^Z
+[1]  + 18653 suspended  sleep 1000
+
+$ nohup sleep 2000 &amp;
+[2] 18745
+appending output to nohup.out
+
+$ jobs
+[1]  + suspended  sleep 1000
+[2]  - running    nohup sleep 2000
+
+$ kill -SIGHUP %1
+[1]  + 18653 hangup     sleep 1000
+
+$ kill -SIGHUP %2   # nohup 防止 SIGHUP
+
+$ jobs
+[2]  + running    nohup sleep 2000
+
+$ kill %2
+[2]  + 18745 terminated  nohup sleep 2000
+</code></pre>
+<p>有一个比较特殊的信号是 <code>SIGKILL</code>。它无法被进程捕获，总会立刻终止进程。但也可能带来副作用，比如留下孤儿子进程。</p>
+<p>如果想进一步了解这些以及其他信号，可以看<a href="https://en.wikipedia.org/wiki/Signal_(IPC" target="_blank" rel="noopener nofollow">这里</a>)，或者直接运行 <a href="https://www.man7.org/linux/man-pages/man7/signal.7.html" target="_blank" rel="noopener nofollow"><code>man signal</code></a> 或 <code>kill -l</code>。</p>
+<p>在 Shell 脚本里，你可以使用内建命令 <code>trap</code>，让脚本在收到信号时执行指定命令。这在做清理工作时很有用：</p>
+<pre><code class="language-shell">#!/usr/bin/env bash
+cleanup() {
+    echo &quot;Cleaning up temporary files...&quot;
+    rm -f /tmp/mytemp.*
+}
+trap cleanup EXIT  # 当脚本退出时执行清理
+trap cleanup SIGINT SIGTERM  # 也可以按 Ctrl-C 或 Kill
+</code></pre>
+<h2 id="远程机器">远程机器</h2>
+<p>现在程序员在日常工作中接触远程服务器已经越来越常见。最常用的工具是 SSH（Secure Shell），它可以帮我们连接到远程服务器，并提供一个你已经很熟悉的 Shell 界面。连接命令通常像这样：</p>
+<pre><code class="language-bash">ssh alice@server.mit.edu
+</code></pre>
+<p>这里表示我们要以用户 <code>alice</code> 的身份登录服务器 <code>server.mit.edu</code>。</p>
+<p><code>ssh</code> 有一个经常被忽略的能力：可以非交互式地执行命令。<code>ssh</code> 会正确处理 stdin 发送给远程命令以及接收 stdout，因此可以和其他命令组合使用。</p>
+<pre><code class="language-shell">## 这里 ls 在远程执行，wc 在本地执行
+ssh alice@server ls | wc -l
+
+## 这里 ls 和 wc 都在远程服务器上执行
+ssh alice@server 'ls | wc -l'
+
+</code></pre>
+<blockquote>
+<p>可以试试安装 <a href="https://mosh.org/" target="_blank" rel="noopener nofollow">Mosh</a> 作为 SSH 的替代品。它能更好地处理断线、设备休眠/唤醒、网络切换，以及高延迟链路等情况。</p>
+</blockquote>
+<p>要让 <code>ssh</code> 允许在远程服务器上执行命令，就必须先证明自己有这个权限。
+认证可以通过密码，也可以通过 SSH 密钥。
+基于密钥的认证使用公钥密码学，在不泄露私钥的前提下向服务器证明客户端持有私钥。
+密钥认证更方便也更安全，因此通常应优先使用。
+注意，私钥（过去常见 <code>~/.ssh/id_rsa</code>，现在更常见 <code>~/.ssh/id_ed25519</code>）本质上等同于你的密码，一定要妥善保管，绝不要泄露。</p>
+<p>要生成一对密钥，可以运行 <a href="https://www.man7.org/linux/man-pages/man1/ssh-keygen.1.html" target="_blank" rel="noopener nofollow"><code>ssh-keygen</code></a>。</p>
+<pre><code class="language-bash">ssh-keygen -a 100 -t ed25519 -f ~/.ssh/id_ed25519
+</code></pre>
+<p>如果你以前配置过用 SSH key 向 GitHub push，那么大概率已经按照<a href="https://help.github.com/articles/connecting-to-github-with-ssh/" target="_blank" rel="noopener nofollow">这里</a>的步骤操作过，已经有一对可用的密钥了。要检查你是否设置了密钥短语，可以运行 <code>ssh-keygen -y -f /path/to/key</code>。</p>
+<p>在服务器端，<code>ssh</code> 查看 <code>.ssh/authorized_keys</code> 来决定允许哪些客户端登录。要把公钥复制过去：</p>
+<pre><code class="language-bash">cat .ssh/id_ed25519.pub | ssh alice@remote 'cat &gt;&gt; ~/.ssh/authorized_keys'
+
+## 或者更简单一点（如果系统提供了 ssh-copy-id）
+
+ssh-copy-id -i .ssh/id_ed25519 alice@remote
+</code></pre>
+<p>除了执行命令，SSH 连接还可以安全地在本地和服务器之间传输文件。<a href="https://www.man7.org/linux/man-pages/man1/scp.1.html" target="_blank" rel="noopener nofollow"><code>scp</code></a> 是最传统的工具，语法是 <code>scp path/to/local_file remote_host:path/to/remote_file</code>。<a href="https://www.man7.org/linux/man-pages/man1/rsync.1.html" target="_blank" rel="noopener nofollow"><code>rsync</code></a> 在 <code>scp</code> 基础上做了改进，会检测本地和远程是否已有相同文件来避免重复复制，还对符号链接、权限等细节提供了更细粒度的控制，也支持 <code>--partial</code> 等额外特性来从中断处继续传输。<code>rsync</code> 语法和 <code>scp</code> 比较接近。</p>
+<p>SSH 客户端配置文件位于 <code>~/.ssh/config</code>，你可以在里面声明主机别名，并为它们设置默认参数。这个配置文件不只是 <code>ssh</code> 会读取，<code>scp</code>、<code>rsync</code>、<code>mosh</code> 等程序也会使用它。</p>
+<pre><code class="language-bash">Host vm
+    User alice
+    HostName 172.16.174.141
+    Port 2222
+    IdentityFile ~/.ssh/id_ed25519
+
+## 配置也可以使用通配符
+Host *.mit.edu
+    User alice
+</code></pre>
+<h2 id="终端复用器">终端复用器</h2>
+<p>在命令行里工作时，你经常想同时做不止一件事。
+比如把编辑器和正在运行的程序并排放在一起。
+虽然多开终端窗口也能做到，但终端复用器是更灵活的方案。</p>
+<p>像 <a href="https://www.man7.org/linux/man-pages/man1/tmux.1.html" target="_blank" rel="noopener nofollow"><code>tmux</code></a> 这样的终端复用器，允许你通过窗格（pane）和标签页（tab）来复用终端窗口，从而高效地同时操作多个 Shell 会话。
+此外，终端复用器还支持把当前会话分离（detach）出去，之后再重新附着（attach）回来。
+正因如此，它在远程机器上尤其方便，通常不再需要 <code>nohup</code> 之类的技巧。</p>
+<p>现在最流行的终端复用器大概就是 <a href="https://www.man7.org/linux/man-pages/man1/tmux.1.html" target="_blank" rel="noopener nofollow"><code>tmux</code></a> 了。它可配置性很高，配合快捷键可以创建多个标签页和窗格，并在它们之间快速切换。</p>
+<p><code>tmux</code> 要求你记住它的快捷键，它们大多都写成 <code>&lt;C-b&gt; x</code> 这种形式，意思是：(1) 按下 <code>Ctrl+b</code>，(2) 松开 <code>Ctrl+b</code>，然后 (3) 再按 <code>x</code>。<code>tmux</code> 的对象层级大致如下：</p>
+<ul>
+<li><p><strong>Sessions（会话）</strong> - 一个 session 是一个独立的工作区，里面可以包含一个或多个 window。</p>
+<ul>
+<li><code>tmux</code> 会启动一个新的 session。</li>
+<li><code>tmux new -s NAME</code> 会以指定名称启动一个 session。</li>
+<li><code>tmux ls</code> 用来列出当前所有 session。</li>
+<li>在 <code>tmux</code> 里按 <code>&lt;C-b&gt; d</code> 可以分离（detach）当前 session。</li>
+<li><code>tmux a</code> 会附着（attach）到最近一个 session，也可以用 <code>-t</code> 指定具体是哪一个。</li>
+</ul>
+</li>
+<li><p><strong>Windows（窗口）</strong> - 相当于编辑器或浏览器里的 tab，它们是同一个 session 中视觉上彼此分开的部分。</p>
+<ul>
+<li><code>&lt;C-b&gt; c</code> 创建一个新 window。想关闭它的话，直接在里面的 shell 里按 <code>&lt;C-d&gt;</code> 退出即可。</li>
+<li><code>&lt;C-b&gt; N</code> 跳到第 <em>N</em> 个 window。注意 window 是有编号的。</li>
+<li><code>&lt;C-b&gt; p</code> 切换到前一个 window。</li>
+<li><code>&lt;C-b&gt; n</code> 切换到后一个 window。</li>
+<li><code>&lt;C-b&gt; ,</code> 重命名当前 window。</li>
+<li><code>&lt;C-b&gt; w</code> 列出当前所有 window。</li>
+</ul>
+</li>
+<li><p><strong>Panes（窗格）</strong> - 类似 vim 的 split，pane 允许你在同一个可视区域里同时放多个 shell。</p>
+<ul>
+<li><code>&lt;C-b&gt; &quot;</code> 水平拆分当前 pane。</li>
+<li><code>&lt;C-b&gt; %</code> 垂直拆分当前 pane。</li>
+<li><code>&lt;C-b&gt; &lt;direction&gt;</code> 切换到指定 <em>direction</em> 方向的 pane，这里的 direction 指方向键。</li>
+<li><code>&lt;C-b&gt; z</code> 切换当前 pane 的缩放状态。</li>
+<li><code>&lt;C-b&gt; [</code> 进入滚动回看模式。之后你可以按 <code>&lt;space&gt;</code> 开始选择，再按 <code>&lt;enter&gt;</code> 复制选中的内容。</li>
+<li><code>&lt;C-b&gt; &lt;space&gt;</code> 在不同 pane 布局之间轮换。</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>如果你想更深入了解 tmux，可以看看<a href="https://www.hamvocke.com/blog/a-quick-and-easy-guide-to-tmux/" target="_blank" rel="noopener nofollow">这篇</a>快速教程，以及<a href="https://linuxcommand.org/lc3_adv_termmux.php" target="_blank" rel="noopener nofollow">这篇</a>更详细的说明。</p>
+</blockquote>
+<p>当你的工具箱里有了 tmux 和 SSH，大概也希望无论在哪台机器上都能把环境调成自己熟悉的样子。这时就该开始做 Shell 自定义了。</p>
+<h2 id="定制-shell">定制 Shell</h2>
+<p>很多命令行程序通过纯文本配置文件来配置，这类文件通常被称为 <em>dotfiles</em>。
+之所以叫这个名字，是因为文件名通常以 <code>.</code> 开头（如 <code>~/.vimrc</code>），默认在 <code>ls</code> 列表里是隐藏的。</p>
+<blockquote>
+<p>Dotfiles 也是 shell 世界里的另一种约定。文件名前面的点号就是为了在列目录时把它们“隐藏”起来（没错，又是一个约定）。</p>
+</blockquote>
+<p>Shell 本身就是通过 dotfiles 配置的程序之一。启动时会读取多个文件来加载配置。
+具体读哪些文件，取决于你使用的是哪种 Shell，以及当前是 login session、interactive session 还是两者兼有，整个过程可能相当复杂。
+想深入了解的话，<a href="https://blog.flowblok.id.au/2013-02/shell-startup-scripts.html" target="_blank" rel="noopener nofollow">这里</a>有一篇很好的参考资料。</p>
+<p>对于 <code>bash</code> 来说，在大多数系统里编辑 <code>.bashrc</code> 或 <code>.bash_profile</code> 就足够了。
+其他一些也常通过 dotfiles 配置的工具包括：</p>
+<ul>
+<li><code>bash</code> - <code>~/.bashrc</code>, <code>~/.bash_profile</code></li>
+<li><code>git</code> - <code>~/.gitconfig</code></li>
+<li><code>vim</code> - <code>~/.vimrc</code> and the <code>~/.vim</code> folder</li>
+<li><code>ssh</code> - <code>~/.ssh/config</code></li>
+<li><code>tmux</code> - <code>~/.tmux.conf</code></li>
+</ul>
+<p>一种常见的配置修改是为 Shell 增加额外的程序搜索路径。安装软件时你会经常遇到这种写法：</p>
+<pre><code class="language-shell">export PATH=&quot;$PATH:path/to/append&quot;
+</code></pre>
+<p>意思是把 <code>$PATH</code> 设为当前值加上新路径，并让所有子进程继承。
+这样子进程就能找到 <code>path/to/append</code> 下的程序。</p>
+<p>自定义 Shell 往往也需要安装一些新的命令行工具。包管理器能让这件事简单很多，它们负责下载、安装和更新软件。不同操作系统用的包管理器不同：macOS 常用 <a href="https://brew.sh/" target="_blank" rel="noopener nofollow">Homebrew</a>，Ubuntu/Debian 用 <code>apt</code>，Fedora 用 <code>dnf</code>，Arch 用 <code>pacman</code>。我们会在发布代码（shipping code）那一讲更详细介绍包管理器。</p>
+<p>下面是在 macOS 上使用 Homebrew 安装两个实用工具的示例：</p>
+<pre><code class="language-shell">## ripgrep：更快、默认行为也更合理的 grep
+brew install ripgrep
+
+## fd：更快、也更易用的 find
+brew install fd
+</code></pre>
+<p>装好之后，你就可以用 <code>rg</code> 替代 <code>grep</code>，用 <code>fd</code> 替代 <code>find</code>。</p>
+<blockquote>
+<p><strong>关于 <code>curl | bash</code> 的提醒</strong>：你经常会看到类似 <code>curl -fsSL https://example.com/install.sh | bash</code> 这样的安装命令。这个模式会先下载脚本，然后立刻执行，确实方便，但也有风险，因为你是在运行一段自己还没检查过的代码。更稳妥的做法是先下载、先看一遍，再执行：</p>
+<pre><code class="language-shell">curl -fsSL https://example.com/install.sh -o install.sh
+less install.sh  # 检查脚本内容
+bash install.sh
+</code></pre>
+<p>有些安装器会用一个稍微安全一点的变体：<code>/bin/bash -c &quot;$(curl -fsSL https://url)&quot;</code>，至少这样能确保脚本是由 bash 解释，而不是交给你当前的 shell。</p>
+</blockquote>
+<p>当你尝试运行一个还没安装的命令时，shell 一般会提示 <code>command not found</code>。这时可以看看 <a href="https://command-not-found.com" target="_blank" rel="noopener nofollow">command-not-found.com</a>，你可以在这个网站上搜索任意命令，查看它在不同包管理器和发行版里该如何安装。</p>
+<p>另一个很有用的工具是 <a href="https://tldr.sh/" target="_blank" rel="noopener nofollow"><code>tldr</code></a>。它提供的是简化版、以示例为中心的 man page。你不用通读完整的长篇文档，就能很快看到最常见的用法：</p>
+<pre><code class="language-console">$ tldr fd
+  An alternative to find.
+  Aims to be faster and easier to use than find.
+
+  Recursively find files matching a pattern in the current directory:
+      fd &quot;pattern&quot;
+
+  Find files that begin with &quot;foo&quot;:
+      fd &quot;^foo&quot;
+
+  Find files with a specific extension:
+      fd --extension txt
+</code></pre>
+<p>有时你不需要一个全新的程序，只是想给某个命令配上一组固定参数，做成更顺手的快捷写法。这就是 alias 的用武之地。</p>
+<p>可以用 Shell 内建的 <code>alias</code> 命令自定义别名。
+alias 本质上是另一个命令的简写，Shell 在真正执行前会自动把它替换掉。
+比如在 bash 里，alias 大致是这样：</p>
+<pre><code class="language-bash">alias alias_name=&quot;command_to_alias arg1 arg2&quot;
+</code></pre>
+<blockquote>
+<p>注意，等号 <code>=</code> 两边不能有空格，因为 <a href="https://www.man7.org/linux/man-pages/man1/alias.1p.html" target="_blank" rel="noopener nofollow"><code>alias</code></a> 是一个 shell 命令，它接收的是单个参数。</p>
+</blockquote>
+<p>alias 有不少很方便的用法：</p>
+<pre><code class="language-bash">## 为常用选项制作简写
+alias ll=&quot;ls -lh&quot;
+
+## 节省大量输入常用命令的时间
+alias gs=&quot;git status&quot;
+alias gc=&quot;git commit&quot;
+
+## 避免输入错误
+alias sl=ls
+
+## 覆盖现有命令以获得更好的默认值
+alias mv=&quot;mv -i&quot;           # -i 覆盖前提示
+alias mkdir=&quot;mkdir -p&quot;     # -p 根据需要创建父目录
+alias df=&quot;df -h&quot;           # -h 打印人类可读的格式
+
+## 可以组成别名
+alias la=&quot;ls -A&quot;
+alias lla=&quot;la -l&quot;
+
+## 要忽略别名，请运行它并在其前面加上 \
+\ls
+## 或者使用 unalias 完全禁用别名
+unalias la
+
+## 要获取别名定义，只需使用 alias 调用它
+alias ll
+## 将打印 ll='ls -lh'
+</code></pre>
+<p>不过 alias 也有局限：不能在命令中间接收参数。行为稍微复杂一点，就应该改用 Shell function。</p>
+<p>大多数 shell 都支持用 <code>Ctrl-R</code> 进行反向历史搜索。按下 <code>Ctrl-R</code> 之后开始输入，就可以在之前执行过的命令里查找。前面我们介绍过 <code>fzf</code> 这个模糊查找工具；如果配置好它的 shell 集成，那么 <code>Ctrl-R</code> 就会变成一个可交互的历史命令模糊搜索，比默认版本强大得多。</p>
+<p>dotfiles 应该怎么组织？推荐的做法是：放在一个单独的目录里，纳入版本控制，再用脚本通过<strong>符号链接（symlink）</strong> 链接到实际位置。好处如下：</p>
+<ul>
+<li><strong>安装方便</strong>：登录到一台新机器时，应用这些配置只需要一分钟。</li>
+<li><strong>可移植性</strong>：无论在哪台机器上，工具的行为都尽量保持一致。</li>
+<li><strong>便于同步</strong>：你可以在任何地方更新 dotfiles，并让它们始终保持同步。</li>
+<li><strong>变更可追踪</strong>：你大概率会在整个职业生涯中一直维护这些 dotfiles，而长期项目保留版本历史总是件好事。</li>
+</ul>
+<p>应该把什么放进 dotfiles？
+可以通过在线文档或 <a href="https://en.wikipedia.org/wiki/Man_page" target="_blank" rel="noopener nofollow">man page</a> 了解工具支持哪些配置。也可以在网上搜索相关文章，作者通常会分享自己偏好的定制方式。还有一种方法：直接看别人的 dotfiles。GitHub 上有很多 <a href="https://github.com/search?o=desc&amp;q=dotfiles&amp;s=stars&amp;type=Repositories" target="_blank" rel="noopener nofollow">dotfiles 仓库</a>，最热门的在 <a href="https://github.com/mathiasbynens/dotfiles" target="_blank" rel="noopener nofollow">这里</a>（不过不建议不加判断地整套照抄）。
+<a href="https://dotfiles.github.io/" target="_blank" rel="noopener nofollow">这里</a> 也是关于这个主题的不错资源。</p>
+<p>这门课几位讲师的 dotfiles 也都公开放在 GitHub 上：<a href="https://github.com/anishathalye/dotfiles" target="_blank" rel="noopener nofollow">Anish</a>、
+<a href="https://github.com/jonhoo/configs" target="_blank" rel="noopener nofollow">Jon</a>、
+<a href="https://github.com/jjgo/dotfiles" target="_blank" rel="noopener nofollow">Jose</a>。</p>
+<p><strong>框架和插件</strong> 也能进一步提升 Shell 体验。常见的通用框架有 <a href="https://github.com/sorin-ionescu/prezto" target="_blank" rel="noopener nofollow">prezto</a> 和 <a href="https://ohmyz.sh/" target="_blank" rel="noopener nofollow">oh-my-zsh</a>，还有一些专注特定功能的小插件：</p>
+<ul>
+<li><a href="https://github.com/zsh-users/zsh-syntax-highlighting" target="_blank" rel="noopener nofollow">zsh-syntax-highlighting</a> - 输入时为合法或不合法的命令着色</li>
+<li><a href="https://github.com/zsh-users/zsh-autosuggestions" target="_blank" rel="noopener nofollow">zsh-autosuggestions</a> - 根据历史记录实时给出命令建议</li>
+<li><a href="https://github.com/zsh-users/zsh-completions" target="_blank" rel="noopener nofollow">zsh-completions</a> - 补充更多自动补全定义</li>
+<li><a href="https://github.com/zsh-users/zsh-history-substring-search" target="_blank" rel="noopener nofollow">zsh-history-substring-search</a> - 类似 fish 的历史搜索</li>
+<li><a href="https://github.com/romkatv/powerlevel10k" target="_blank" rel="noopener nofollow">powerlevel10k</a> - 速度快、可定制性高的 prompt 主题</li>
+</ul>
+<p>像 <a href="https://fishshell.com/" target="_blank" rel="noopener nofollow">fish</a> 这样的 shell，默认就内置了很多这类功能。</p>
+<blockquote>
+<p>想要这些功能，不一定非得用 oh-my-zsh 这种大而全的框架。单独安装需要的插件通常更快，也更容易掌控。大型框架可能明显拖慢 Shell 启动速度，所以最好只装真正会用到的部分。</p>
+</blockquote>
+<h2 id="shell-中的-ai">Shell 中的 AI</h2>
+<p>把 AI 工具集成进 shell 的方式有很多，下面给几个不同集成层次的例子：</p>
+<p><strong>命令生成（Command generation）</strong>：像 <a href="https://github.com/simonw/llm" target="_blank" rel="noopener nofollow"><code>simonw/llm</code></a> 这样的工具，可以根据自然语言描述生成 shell 命令：</p>
+<pre><code class="language-console">$ llm cmd &quot;find all python files modified in the last week&quot;
+find . -name &quot;*.py&quot; -mtime -7
+</code></pre>
+<p><strong>管道集成（Pipeline integration）</strong>：LLM 也可以集成到 shell pipeline 里，用来处理和转换数据。尤其是在你需要从格式不一致的文本中提取信息、而用正则会很麻烦的时候，这种方式会特别方便：</p>
+<pre><code class="language-console">$ cat users.txt
+Contact: john.doe@example.com
+User 'alice_smith' logged in at 3pm
+Posted by: @bob_jones on Twitter
+Author: Jane Doe (jdoe)
+Message from mike_wilson yesterday
+Submitted by user: sarah.connor
+$ INSTRUCTIONS=&quot;Extract just the username from each line, one per line, nothing else&quot;
+$ llm &quot;$INSTRUCTIONS&quot; &lt; users.txt
+john.doe
+alice_smith
+bob_jones
+jdoe
+mike_wilson
+sarah.connor
+</code></pre>
+<p>注意这里我们写的是 <code>&quot;$INSTRUCTIONS&quot;</code>，也就是带引号的形式，因为这个变量里包含空格；而 <code>&lt; users.txt</code> 则是把文件内容重定向到标准输入（stdin）。</p>
+<p><strong>AI shell</strong>：像 <a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" rel="noopener nofollow">Claude Code</a> 这样的工具，可以看作是一层“元 shell（meta-shell）”，它接收英文指令，再把它们转换成 shell 操作、文件编辑和更复杂的多步骤任务。</p>
+<h2 id="终端模拟器">终端模拟器</h2>
+<p>除了自定义 shell 本身，你也值得花点时间认真挑选一下 <strong>终端模拟器（terminal emulator）</strong> 以及它的配置。
+终端模拟器是一个图形界面程序，它提供了你运行 shell 时看到的那层文本界面。
+市面上的终端模拟器有很多。</p>
+<p>考虑到你可能会在终端里花上几百甚至几千个小时，认真挑选终端模拟器是值得的。你可能想调整的方面包括：</p>
+<ul>
+<li>字体选择</li>
+<li>配色方案</li>
+<li>键盘快捷键</li>
+<li>标签页 / 分栏支持</li>
+<li>回滚缓冲区配置</li>
+<li>性能（一些较新的终端，比如 <a href="https://github.com/alacritty/alacritty" target="_blank" rel="noopener nofollow">Alacritty</a> 或 <a href="https://ghostty.org/" target="_blank" rel="noopener nofollow">Ghostty</a>，支持 GPU 加速）。</li>
+</ul>
+<h2 id="练习">练习</h2>
+<h3 id="参数与-globs">参数与 Globs</h3>
+<ol>
+<li><p>你可能见过像 <code>cmd --flag -- --notaflag</code> 这样的命令。这里的 <code>--</code> 是一个特殊参数，它告诉程序后面不要再继续解析选项（flag）了。也就是说，<code>--</code> 后面的所有内容都会被当作位置参数（positional argument）。这有什么用？试着运行 <code>touch -- -myfile</code>，然后在不使用 <code>--</code> 的情况下把它删掉。</p>
+</li>
+<li><p>阅读 <a href="https://www.man7.org/linux/man-pages/man1/ls.1.html" target="_blank" rel="noopener nofollow"><code>man ls</code></a>，写出一个 <code>ls</code> 命令，让它按下面的方式列出文件：</p>
+<ul>
+<li>包含所有文件，包括隐藏文件</li>
+<li>文件大小以易读格式显示（例如 <code>454M</code>，而不是 <code>454279954</code>）</li>
+<li>按最近修改时间排序</li>
+<li>输出带颜色</li>
+</ul>
+<p>示例输出大概像这样：</p>
+<pre><code>-rw-r--r--   1 user group 1.1M Jan 14 09:53 baz
+drwxr-xr-x   5 user group  160 Jan 14 09:53 .
+-rw-r--r--   1 user group  514 Jan 14 06:42 bar
+-rw-r--r--   1 user group 106M Jan 13 12:12 foo
+drwx------+ 47 user group 1.5K Jan 12 18:08 ..
+</code></pre>
+</li>
+<li><p>进程替换 <code>&lt;(command)</code> 可以让你把一个命令的输出当成文件来用。试着配合 <code>diff</code> 和进程替换，比较 <code>printenv</code> 与 <code>export</code> 的输出。它们为什么不一样？（提示：可以试试 <code>diff &lt;(printenv | sort) &lt;(export | sort)</code>）</p>
+</li>
+</ol>
+<h3>环境变量</h3>
+<ol>
+<li>写两个 bash 函数 <code>marco</code> 和 <code>polo</code>，行为如下：每次执行 <code>marco</code> 时，都要以某种方式保存当前工作目录；之后无论你切到哪个目录，只要执行 <code>polo</code>，它都应该把你 <code>cd</code> 回执行 <code>marco</code> 时所在的目录。为了方便调试，你可以把代码写进 <code>marco.sh</code>，然后通过执行 <code>source marco.sh</code> 把这些定义重新加载到当前 shell。</li>
+</ol>
+<h3>返回码</h3>
+<ol>
+<li><p>假设你有一个很少失败的命令。为了调试它，你需要把它的输出保存下来，但等到一次失败运行可能会很耗时。写一个 bash 脚本，不断运行下面这个脚本直到它失败为止，并把标准输出和标准错误分别保存到文件里，最后把结果打印出来。如果你还能顺便报告它运行了多少次才失败，就加分。</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+
+n=$(( RANDOM % 100 ))
+
+if [[ n -eq 42 ]]; then
+   echo &quot;Something went wrong&quot;
+   &gt;&amp;2 echo &quot;The error was using magic numbers&quot;
+   exit 1
+fi
+
+echo &quot;Everything went according to plan&quot;
+</code></pre>
+</li>
+</ol>
+<h3 id="信号与任务控制">信号与任务控制</h3>
+<ol>
+<li><p>在终端里启动一个 <code>sleep 10000</code> 任务，用 <code>Ctrl-Z</code> 把它挂起，再用 <code>bg</code> 让它继续在后台运行。然后使用 <a href="https://www.man7.org/linux/man-pages/man1/pgrep.1.html" target="_blank" rel="noopener nofollow"><code>pgrep</code></a> 找到它的 pid，再用 <a href="https://man7.org/linux/man-pages/man1/pgrep.1.html" target="_blank" rel="noopener nofollow"><code>pkill</code></a> 把它杀掉，整个过程都不要手动输入这个 pid。（提示：试试 <code>-af</code> 参数）</p>
+</li>
+<li><p>假设你不想在某个进程完成之前启动另一个进程，你会怎么做？在这个练习里，限制条件始终是 <code>sleep 60 &amp;</code>。一种实现方式是使用 <a href="https://www.man7.org/linux/man-pages/man1/wait.1p.html" target="_blank" rel="noopener nofollow"><code>wait</code></a> 命令。试着启动这个 <code>sleep</code>，然后让一个 <code>ls</code> 等到后台进程结束后再执行。</p>
+<p>不过，如果我们是在另一个 bash 会话里启动的，这个策略就失效了，因为 <code>wait</code> 只对当前 shell 的子进程有效。讲义里还没提到的一点是：<code>kill</code> 命令成功时退出状态为 0，失败时则非 0。<code>kill -0</code> 不会真的发送信号，但如果进程不存在，它会返回非 0。写一个叫 <code>pidwait</code> 的 bash 函数，接收一个 pid，并一直等待到该进程结束。你应该用 <code>sleep</code> 来避免空转浪费 CPU。</p>
+</li>
+</ol>
+<h3 id="文件与权限">文件与权限</h3>
+<ol>
+<li>（进阶）写一个命令或脚本，递归找出某个目录中最近修改过的文件。更一般一点，你能不能按“最近修改时间”列出所有文件？</li>
+</ol>
+<h3>终端复用器</h3>
+<ol>
+<li>跟着这篇 <code>tmux</code> <a href="https://www.hamvocke.com/blog/a-quick-and-easy-guide-to-tmux/" target="_blank" rel="noopener nofollow">教程</a> 先上手，然后再按照 <a href="https://www.hamvocke.com/blog/a-guide-to-customizing-your-tmux-conf/" target="_blank" rel="noopener nofollow">这些步骤</a> 学习一些基础定制。</li>
+</ol>
+<h3 id="aliases-与-dotfiles">Aliases 与 Dotfiles</h3>
+<ol>
+<li><p>创建一个 alias <code>dc</code>，让你把 <code>cd</code> 打错时也能正常工作。</p>
+</li>
+<li><p>运行 <code>history | awk '{$1=&quot;&quot;;print substr($0,2)}' | sort | uniq -c | sort -n | tail -n 10</code>，找出你最常用的 10 条命令，并考虑给它们写更短的 alias。注意：这条命令适用于 Bash；如果你用的是 ZSH，把 <code>history</code> 换成 <code>history 1</code>。</p>
+</li>
+<li><p>为你的 dotfiles 建一个目录，并把它纳入版本控制。</p>
+</li>
+<li><p>至少为一个程序加入配置，比如你的 shell，并做一些定制（刚开始时，哪怕只是通过设置 <code>$PS1</code> 来调整 shell prompt 也可以）。</p>
+</li>
+<li><p>配置一种方法，让你能在新机器上快速、自动地安装 dotfiles。这可以简单到只是写一个 shell 脚本，对每个文件执行 <code>ln -s</code>；也可以使用一个 <a href="https://dotfiles.github.io/utilities/" target="_blank" rel="noopener nofollow">专门的工具</a>。</p>
+</li>
+<li><p>在一台全新的虚拟机上测试你的安装脚本。</p>
+</li>
+<li><p>把你当前所有工具的配置都迁移到 dotfiles 仓库里。</p>
+</li>
+<li><p>把你的 dotfiles 发布到 GitHub。</p>
+</li>
+</ol>
+<h3 id="远程机器ssh">远程机器（SSH）</h3>
+<p>为了完成下面这些练习，请安装一台 Linux 虚拟机（或者直接使用一台现成的）。如果你不熟悉虚拟机，可以先看看<a href="https://hibbard.eu/install-ubuntu-virtual-box/" target="_blank" rel="noopener nofollow">这篇</a>安装教程。</p>
+<ol>
+<li><p>进入 <code>~/.ssh/</code>，检查你是否已经有一对 SSH 密钥。如果没有，就用 <code>ssh-keygen -a 100 -t ed25519</code> 生成一对。建议给密钥设置密码，并配合 <code>ssh-agent</code> 使用，更多信息见<a href="https://www.ssh.com/ssh/agent" target="_blank" rel="noopener nofollow">这里</a>。</p>
+</li>
+<li><p>编辑 <code>.ssh/config</code>，加入下面这样的配置项：</p>
+<pre><code class="language-bash">Host vm
+    User username_goes_here
+    HostName ip_goes_here
+    IdentityFile ~/.ssh/id_ed25519
+    LocalForward 9999 localhost:8888
+</code></pre>
+</li>
+<li><p>使用 <code>ssh-copy-id vm</code> 把你的 SSH 公钥复制到服务器上。</p>
+</li>
+<li><p>在虚拟机里执行 <code>python -m http.server 8888</code> 启动一个 Web 服务器。然后在你自己的机器上访问 <code>http://localhost:9999</code>，确认自己能访问虚拟机里的这个服务。</p>
+</li>
+<li><p>运行 <code>sudo vim /etc/ssh/sshd_config</code> 编辑 SSH 服务端配置，把 <code>PasswordAuthentication</code> 改成禁用密码认证，再把 <code>PermitRootLogin</code> 改成禁用 root 登录。然后执行 <code>sudo service sshd restart</code> 重启 <code>ssh</code> 服务，再试着重新 SSH 登录。</p>
+</li>
+<li><p>（挑战）在虚拟机里安装 <a href="https://mosh.org/" target="_blank" rel="noopener nofollow"><code>mosh</code></a>，并建立连接。然后断开服务器/虚拟机的网卡。<code>mosh</code> 能不能正确恢复连接？</p>
+</li>
+<li><p>（挑战）查一下 <code>ssh</code> 里的 <code>-N</code> 和 <code>-f</code> 参数分别是什么意思，然后写出一条能够实现后台端口转发的命令。</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2026-course-shell.html">← 课程概览 + Shell 入门</a><a href="2026-development-environment.html">开发环境与工具 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

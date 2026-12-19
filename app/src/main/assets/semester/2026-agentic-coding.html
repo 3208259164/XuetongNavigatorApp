@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>智能体编程 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="智能体编程：编程智能体是具有工具访问能力的对话式 AI 模型，可以读写文件、搜索网页、执行 Shell 命令等。它们可以运行在 IDE 中，也可以作为独立的命令行或 GUI 工…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="智能体编程 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="智能体编程：编程智能体是具有工具访问能力的对话式 AI 模型，可以读写文件、搜索网页、执行 Shell 命令等。它们可以运行在 IDE 中，也可以作为独立的命令行或 GUI 工…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-agentic-coding.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-agentic-coding.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">8 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">智能体编程</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=sTdz6PZoAnw" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html" class="cur">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>编程智能体是具有工具访问能力的对话式 AI 模型，可以读写文件、搜索网页、执行 Shell 命令等。它们可以运行在 IDE 中，也可以作为独立的命令行或 GUI 工具使用。编程智能体高度自主且功能强大，能支持广泛的应用场景。</p>
+<p>本节在<a href="2026-development-environment.html">开发环境与工具</a>中 AI 辅助开发内容的基础上展开。作为快速演示，继续使用<a href="2026-development-environment.html#ai-powered-development">AI 辅助开发</a>一节的示例：</p>
+<pre><code class="language-python">from urllib.request import urlopen
+
+def download_contents(url: str) -&gt; str:
+    with urlopen(url) as response:
+        return response.read().decode('utf-8')
+
+def extract(content: str) -&gt; list[str]:
+    import re
+    pattern = r'\[.*?\]\((.*?)\)'
+    return re.findall(pattern, content)
+
+print(extract(download_contents(&quot;https://raw.githubusercontent.com/missing-semester/missing-semester/refs/heads/master/_2026/development-environment.md&quot;)))
+</code></pre>
+<p>我们可以尝试向编程智能体发出以下任务：</p>
+<pre><code>将这段代码改写为一个正规的命令行程序，使用 argparse 进行参数解析。添加类型注解，并确保程序通过类型检查。
+</code></pre>
+<p>智能体会先阅读文件理解代码，然后进行编辑，最后调用类型检查器确保类型注解正确。如果犯了导致类型检查失败的错误，它很可能会自动迭代修正——不过这个任务很简单，不太会出现这种情况。由于编程智能体可以访问可能有害的工具，默认情况下智能体框架会提示用户确认工具调用。</p>
+<blockquote>
+<p>如果编程智能体犯了错——比如 <code>mypy</code> 可执行文件就在 <code>$PATH</code> 里，但智能体却尝试用 <code>python -m mypy</code>——你可以通过文字反馈帮它纠正方向。</p>
+</blockquote>
+<p>编程智能体支持多轮交互，你可以通过与智能体的来回对话不断迭代。如果智能体走错了方向，你甚至可以中断它。一个有用的心智模型是把它当作管理一个实习生：实习生做那些繁琐的工作，但需要你的指导，偶尔也会做错事需要纠正。</p>
+<blockquote>
+<p>为了获得更直观的演示，你可以作为后续任务让智能体运行生成的脚本。观察输出结果，然后尝试让它做些修改（例如，要求它只保留绝对 URL）。</p>
+</blockquote>
+<h2 id="ai-模型和智能体的工作原理">AI 模型和智能体的工作原理</h2>
+<p>全面解释现代<a href="https://en.wikipedia.org/wiki/Large_language_model" target="_blank" rel="noopener nofollow">大语言模型 (LLM)</a>及智能体框架等基础设施的内部原理超出了本课程范围。但对一些关键概念建立高层次的理解，有助于有效地<em>使用</em>这项前沿技术并理解其局限。</p>
+<p>LLM 可以被看作是对给定提示字符串（输入）的补全字符串（输出）概率分布进行建模。LLM 推理（即向对话聊天应用提交查询时发生的事情）会从这个概率分布中<em>采样</em>。LLM 具有固定的<em>上下文窗口</em>，即输入和输出字符串的最大长度。</p>
+<p>对话聊天和编程智能体等 AI 工具都建立在这个基础原语之上。对于多轮交互，聊天应用和智能体使用回合标记，每次有新的用户提示时将整个对话历史作为提示字符串提供，每次用户提示调用一次 LLM 推理。对于工具调用智能体，框架会将特定的 LLM 输出解释为工具调用请求，并把工具调用的结果反馈给模型作为提示字符串的一部分（因此每次工具调用/响应都会再次运行 LLM 推理）。工具调用智能体的核心概念可以用 <a href="https://www.mihaileric.com/The-Emperor-Has-No-Clothes/" target="_blank" rel="noopener nofollow">200 行代码实现</a>。</p>
+<h3 id="隐私">隐私</h3>
+<p>大多数 AI 编程工具在默认配置下会将大量数据发送到云端。有时框架在本地运行而 LLM 推理在云端；有时更多软件也在云端运行（比如服务提供商可能会获取你的整个代码库副本以及你与 AI 工具的所有交互记录）。</p>
+<p>目前已经有一些不错的开源 AI 编程工具和开源 LLM（但还不及专有模型），不过就目前而言，受硬件限制，大多数用户在本地运行最前沿的开源 LLM 还不现实。</p>
+<h2 id="应用场景">应用场景</h2>
+<p>编程智能体在各种各样的任务中都能发挥作用。以下是一些示例：</p>
+<ul>
+<li><p><strong>实现新功能。</strong> 就像上面的示例，你可以要求智能体实现一个功能。如何给出好的规范说明，目前与其说是科学不如说是艺术——你希望输入足够描述性，让智能体能按你的意图执行（至少方向正确，便于你迭代改进），但又不要过于详细以至于你自己做了太多工作。测试驱动开发特别有效：写测试（或让智能体帮你写），审核测试确保它们捕获了你想要的内容，然后让智能体实现功能。模型在持续改进，所以你需要不断更新对模型能力的判断。</p>
+<blockquote>
+<p>我们使用 Claude Code <a href="https://github.com/missing-semester/missing-semester/pull/345" target="_blank" rel="noopener nofollow">实现</a>了这些 Tufte 风格的旁注。</p>
+</blockquote>
+</li>
+<li><p><strong>修复错误。</strong> 如果你有来自编译器、Linter、类型检查器或测试的错误，可以让智能体来修复它们，例如使用&quot;修复 mypy 的问题&quot;这样的提示。当你能让编程模型进入反馈循环时，它们特别有效，因此尽量设置好环境，使模型能直接运行失败的检查，这样它就可以自主迭代。如果这不切实际，你可以手动给模型提供反馈。</p>
+<blockquote>
+<p>在 missing-semester 仓库的 <a href="https://github.com/missing-semester/missing-semester/commit/f552b5523462b22b8893a8404d2110c4e59613dd" target="_blank" rel="noopener nofollow">f552b55</a> 提交中，我们让 Claude Code 审查 agentic coding 讲座的拼写和语法问题，然后要求它修复，结果提交在 <a href="https://github.com/missing-semester/missing-semester/commit/f1e1c417adba6b4149f7eef91ff5624de40dc637" target="_blank" rel="noopener nofollow">f1e1c41</a> 中。</p>
+</blockquote>
+</li>
+<li><p><strong>重构代码。</strong> 你可以用智能体以各种方式重构代码，从简单任务如重命名方法（这类重构也受<a href="2026-development-environment.html#code-intelligence-and-language-servers">代码智能</a>支持）到更复杂的任务如把功能拆分到独立模块中。</p>
+<blockquote>
+<p>我们使用 Claude Code 将 agentic coding <a href="https://github.com/missing-semester/missing-semester/pull/344" target="_blank" rel="noopener nofollow">拆分</a>成了独立的课程。</p>
+</blockquote>
+</li>
+<li><p><strong>代码审查。</strong> 你可以让智能体审查代码。可以给它基本指导，比如&quot;审查我尚未提交的最新更改&quot;。如果你想审查一个 Pull Request，且智能体支持网页抓取或安装了 <a href="https://cli.github.com/" target="_blank" rel="noopener nofollow">GitHub CLI</a> 等命令行工具，甚至可以要求智能体&quot;审查这个 Pull Request {链接}&quot;，它会从那里接管一切。</p>
+</li>
+<li><p><strong>理解代码。</strong> 你可以向编程智能体询问关于代码库的问题，这对于新成员入职特别有帮助。</p>
+</li>
+<li><p><strong>作为 Shell 使用。</strong> 你可以要求智能体使用特定工具完成任务，从而用自然语言调用 Shell 命令，比如&quot;用 find 查找所有超过 30 天的文件&quot;或&quot;用 mogrify 把所有 jpg 缩小到 50%&quot;。</p>
+</li>
+<li><p><strong>氛围编程（Vibe coding）。</strong> 智能体已经足够强大，你甚至可以不写一行代码就实现某些应用。</p>
+<blockquote>
+<p><a href="https://github.com/cleanlab/office-presence-dashboard" target="_blank" rel="noopener nofollow">这里有一个例子</a>，是讲师之一通过氛围编程完成的实际项目。</p>
+</blockquote>
+</li>
+</ul>
+<h2 id="高级智能体">高级智能体</h2>
+<p>这里简要概述编程智能体的一些更高级使用模式和功能。</p>
+<ul>
+<li><strong>可复用提示词。</strong> 创建可复用的提示词或模板。比如你可以编写一个详细的提示词来以特定方式审查代码，并保存为可复用提示词。<blockquote>
+<p>智能体工具发展迅速。在某些工具中，作为独立功能的可复用提示词已被弃用。比如在 Codex 和 Claude Code 中，它们已被 <a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener nofollow">Skills</a><a href="https://developers.openai.com/codex/custom-prompts" target="_blank" rel="noopener nofollow">涵盖</a>。</p>
+</blockquote>
+</li>
+<li><strong>并行智能体。</strong> 编程智能体可能很慢：发出提示后它可能在一个问题上工作几十分钟。你可以同时运行多个智能体实例，处理同一任务（LLM 有随机性，多次运行同一任务取最佳方案可能有帮助）或不同任务（比如同时实现两个互不重叠的功能）。为防止不同智能体的更改互相干扰，可以使用 <a href="https://git-scm.com/docs/git-worktree" target="_blank" rel="noopener nofollow">git worktrees</a>，我们在<a href="2026-version-control.html">版本控制</a>一讲中有介绍。</li>
+<li><strong>MCP。</strong> MCP 全称 <em>Model Context Protocol</em>（模型上下文协议），是一个开放协议，用于将编程智能体与工具连接。比如这个 <a href="https://github.com/makenotion/notion-mcp-server" target="_blank" rel="noopener nofollow">Notion MCP 服务器</a>可以让智能体读写 Notion 文档，实现&quot;读取 {Notion 文档} 中链接的规范，在 Notion 中起草实现计划，然后实现原型&quot;这样的用例。发现 MCP 可以使用 <a href="https://www.pulsemcp.com/servers" target="_blank" rel="noopener nofollow">Pulse</a> 和 <a href="https://glama.ai/mcp/servers" target="_blank" rel="noopener nofollow">Glama</a> 等目录。</li>
+<li><strong>上下文管理。</strong> 正如<a href="#ai-模型和智能体的工作原理">上文</a>提到的，编程智能体底层的 LLM 上下文窗口有限。有效使用编程智能体需要善于管理上下文。要确保智能体能访问所需信息，但要避免不必要的上下文，防止溢出上下文窗口或降低模型性能（随着上下文增大，即使没有溢出，性能也往往会下降）。智能体框架会自动提供并在一定程度上管理上下文，但很多控制权仍留给用户。<ul>
+<li><p><strong>清空上下文窗口。</strong> 最基本的控制方式——编程智能体支持清空上下文窗口（开始新对话），对不相关的查询你应该这样做。</p>
+</li>
+<li><p><strong>回退对话。</strong> 一些编程智能体支持撤销对话历史中的步骤。有时与其发后续消息引导智能体改变方向，不如用&quot;撤销&quot;来更有效地管理上下文。</p>
+</li>
+<li><p><strong>压缩（Compaction）。</strong> 为实现无限制长度的对话，编程智能体支持上下文<em>压缩</em>：如果对话历史过长，会自动调用 LLM 总结前半部分对话，用摘要替换。一些智能体允许用户在需要时手动触发压缩。</p>
+</li>
+<li><p><strong>llms.txt。</strong> <code>/llms.txt</code> 文件是一个提议的<a href="https://llmstxt.org/" target="_blank" rel="noopener nofollow">标准</a>，用于存放供 LLM 推理时使用的文档。产品（如 <a href="https://cursor.com/llms.txt" target="_blank" rel="noopener nofollow">cursor.com/llms.txt</a>）、库（如 <a href="https://ai.pydantic.dev/llms.txt" target="_blank" rel="noopener nofollow">ai.pydantic.dev/llms.txt</a>）和 API（如 <a href="https://apify.com/llms.txt" target="_blank" rel="noopener nofollow">apify.com/llms.txt</a>）可能有 <code>llms.txt</code> 文件，对开发很有帮助。这类文档每 Token 的信息密度更高，比让智能体抓取 HTML 页面更高效地利用上下文。当智能体对你正在使用的依赖没有内置知识时（比如它在 LLM 知识截止日期之后发布），外部文档就特别有用。</p>
+</li>
+<li><p><strong>AGENTS.md。</strong> 大多数编程智能体支持 <a href="https://agents.md/" target="_blank" rel="noopener nofollow">AGENTS.md</a> 或类似文件（如 Claude Code 查找 <code>CLAUDE.md</code>）作为说明文件。智能体启动时会将 <code>AGENTS.md</code> 全部内容预填充到上下文中。你可以用它为智能体提供跨会话的通用建议（比如指示它在修改代码后始终运行类型检查器，解释如何运行单元测试，或提供智能体可以浏览的第三方文档链接）。一些智能体可以自动生成此文件（如 Claude Code 中的 <code>/init</code> 命令）。参见<a href="https://github.com/pydantic/pydantic-ai/blob/main/CLAUDE.md" target="_blank" rel="noopener nofollow">这里</a>了解实际示例。</p>
+</li>
+<li><p><strong>Skills（技能）。</strong> <code>AGENTS.md</code> 的内容总是会完整加载到智能体上下文中。<em>Skills</em> 增加了一层间接性来避免上下文膨胀：你可以为智能体提供一系列 Skills 及其描述，智能体按需&quot;打开&quot;某个 Skill（加载到上下文中）。</p>
+</li>
+<li><p><strong>子智能体（Subagents）。</strong> 一些编程智能体允许你定义子智能体，即用于特定任务工作流的智能体。顶层智能体可以调用子智能体完成特定任务，这样顶层智能体和子智能体都能更有效地管理上下文。顶层智能体的上下文不会被子智能体看到的所有内容膨胀，子智能体也只获取其任务所需的上下文。举个例子，一些编程智能体把网页研究实现为子智能体：顶层智能体向子智能体提出查询，子智能体运行网页搜索、检索网页、进行分析，然后把答案返回给顶层智能体。这样顶层智能体的上下文不会被所有检索到的网页内容膨胀，子智能体的上下文也不包含顶层智能体对话历史的其余部分。</p>
+</li>
+</ul>
+</li>
+</ul>
+<p>对于很多需要编写提示词的高级功能（如 Skills 或子智能体），你可以用 LLM 来帮忙入门。一些编程智能体甚至内置了这种支持。比如 Claude Code 可以从简短提示词生成子智能体（调用 <code>/agents</code> 并创建新智能体）。试试用以下提示词创建一个子智能体：</p>
+<pre><code>一个 Python 代码检查智能体，使用 `mypy` 和 `ruff` 对自上次 git 提交以来修改过的所有文件进行类型检查、Lint 检查和格式检查。
+</code></pre>
+<p>然后，你可以让顶层智能体通过类似&quot;使用代码检查子智能体&quot;的消息来显式调用子智能体。你甚至可以让顶层智能体在适当的时候自动调用子智能体，例如，在修改任何 Python 文件之后。</p>
+<h2 id="注意事项">注意事项</h2>
+<p>AI 工具可能会犯错。它们建立在 LLM 之上，而 LLM 只是概率性的下一词预测模型，并不像人类那样具有智能。请审查 AI 输出的正确性和安全性。有时验证代码可能比自己写更困难；对于关键代码，请考虑手动编写。AI 可能会钻牛角尖并试图误导你；注意调试死循环。不要把 AI 当拐杖，警惕过度依赖或理解浮于表面。仍有大量编程任务是 AI 目前无法完成的。计算思维依然有价值。</p>
+<h2 id="推荐软件">推荐软件</h2>
+<p>许多 IDE/AI 编程扩展都包含编程智能体（参见<a href="2026-development-environment.html">开发环境</a>一讲的推荐）。其他流行的编程智能体包括 Anthropic 的 <a href="https://www.claude.com/product/claude-code" target="_blank" rel="noopener nofollow">Claude Code</a>、OpenAI 的 <a href="https://openai.com/codex/" target="_blank" rel="noopener nofollow">Codex</a>，以及开源的 <a href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener nofollow">opencode</a>。</p>
+<h2 id="练习">练习</h2>
+<ol>
+<li>把同一编程任务分别用手动编码、AI 自动补全、内联聊天和智能体各做一次，比较体验差异。最佳选择是你正在开发的项目中的一个小功能。如果没有合适的，可以考虑在 GitHub 上做&quot;good first issue&quot;类型的任务，或者做 <a href="https://adventofcode.com/" target="_blank" rel="noopener nofollow">Advent of Code</a> 或 <a href="https://leetcode.com/" target="_blank" rel="noopener nofollow">LeetCode</a> 上的题目。</li>
+<li>用 AI 编程智能体浏览一个陌生的代码库。最好在调试或为你在意的项目添加新功能的背景下进行。如果想不出合适的，可以试试用 AI 智能体理解 <a href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener nofollow">opencode</a> 中安全相关功能的工作原理。</li>
+<li>从零开始氛围编程一个小应用。不要手动编写一行代码。</li>
+<li>为你选择的编程智能体创建并测试一个 <code>AGENTS.md</code>（或等效文件，如 <code>CLAUDE.md</code>）、一个 Skill（如 <a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener nofollow">Claude Code 的 Skill</a> 或 <a href="https://developers.openai.com/codex/skills/" target="_blank" rel="noopener nofollow">Codex 的 Skill</a>），以及一个子智能体（如 <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener nofollow">Claude Code 的子智能体</a>）。思考什么情况下会选择用其中某一种而不是另一种。注意，你选的智能体可能不支持其中某些功能；可以跳过或换一个支持的智能体试试。</li>
+<li>用编程智能体完成与<a href="2026-code-quality.html">代码质量</a>一讲中 Markdown 无序列表正则表达式练习相同的目标。它是通过直接编辑文件来完成的吗？智能体直接编辑文件有什么缺点和局限？想办法提示智能体不通过直接编辑文件来完成。提示：让智能体使用<a href="2026-course-shell.html">第一讲</a>中提到的某个命令行工具。</li>
+<li>大多数编程智能体都支持某种&quot;YOLO 模式&quot;（例如，在 Claude Code 中是 <code>--dangerously-skip-permissions</code>）。直接使用此模式并不安全，但在虚拟机或容器等隔离环境中运行编程智能体然后启用自主操作可能是可以接受的。在你的机器上搭建这样的环境。<a href="https://code.claude.com/docs/en/devcontainer" target="_blank" rel="noopener nofollow">Claude Code devcontainers</a> 或 <a href="https://docs.docker.com/ai/sandboxes/agents/claude-code/" target="_blank" rel="noopener nofollow">Docker Sandboxes / Claude Code</a> 等文档可能会派上用场。搭建方式不止一种。</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2026-shipping-code.html">← Packaging and Shipping Code</a><a href="2026-beyond-code.html">不止于代码 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

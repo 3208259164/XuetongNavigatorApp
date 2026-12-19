@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>国外云服务器自搭梯子示例 | 这本书能让你连接互联网 | 学通资源导航</title>
+<meta name="description" content="国外云服务器自搭梯子示例：国内直接访问境外网站必然受限制，原因在于国内对境外流量进行了严格控制。但国内到台湾之间是互通的。 也就是可以买一台最便宜的台湾服务器作为中转当做跳板。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="国外云服务器自搭梯子示例 | 这本书能让你连接互联网 | 学通资源导航">
+<meta property="og:description" content="国外云服务器自搭梯子示例：国内直接访问境外网站必然受限制，原因在于国内对境外流量进行了严格控制。但国内到台湾之间是互通的。 也就是可以买一台最便宜的台湾服务器作为中转当做跳板。">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/fq/fkca-ss-server.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/fq/fkca-ss-server.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>这本书能让你连接互联网</h1>
+  <span class="cnt">10 / 88 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">国外云服务器自搭梯子示例</h1>
+  <div class="meta">这本书能让你连接互联网（网络代理与 VPN 应用详解）· 方法论 · <a href="https://hoochanlon.github.io/fq-book/" target="_blank" rel="noopener nofollow">原书在线阅读</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">关于本书</div>
+<a href="index.html">前言</a>
+<div class="tg">阅读须知</div>
+<a href="look-4gfw.html">4GFW</a>
+<a href="look-notice.html">注意事项</a>
+<a href="look-nsfw.html">隐私防护</a>
+<div class="tg">快速开始</div>
+<a href="qintro-quickstart.html">快速入手</a>
+<div class="tg">方法论</div>
+<a href="method-get-method.html">获取梯子上网的方式</a>
+<a href="fkca-esim.html">获取国外手机号码</a>
+<a href="fkca-mastercard.html">开通虚拟信用卡摸索历程</a>
+<a href="fkca-apple-ssr.html">美区ID购买小火箭</a>
+<a href="fkca-ss-server.html" class="cur">国外云服务器自搭梯子示例</a>
+<a href="fkca-fxxkcxxxa.html">通过代理IP结合指纹浏览器上网</a>
+<a href="fkca-ipdodo-gemini.html">无法使用Gemini（ipdodo）</a>
+<a href="fkca-gcdyshigoushizazhong.html">手机开屏摇一摇广告原罪！</a>
+<a href="fkca-gougong.html">离岸爱国、数字侨居、脱钩与双重封锁</a>
+<a href="fkca-gougongnuchubuzhoushan.html">跨国阶层跃升中的零容错接力与资本特权</a>
+<div class="tg">DNS、Hosts</div>
+<a href="dns-hosts-dnscrypt.html">DNSCrypt</a>
+<a href="dns-hosts-dns.html">DNS</a>
+<a href="dns-hosts-hosts.html">hosts</a>
+<div class="tg">浏览应用</div>
+<a href="browse-chrome.html">chrome</a>
+<a href="browse-opera.html">opera</a>
+<a href="browse-tor-firefox.html">tor（firefox）</a>
+<a href="browse-puffin.html">puffin</a>
+<a href="browse-zeronet.html">zeronet</a>
+<div class="tg">VPN软件</div>
+<a href="vpn-betternet.html">Betternet</a>
+<a href="vpn-classical-vpn.html">典型VPN概览</a>
+<a href="vpn-wireguard.html">wireguard</a>
+<div class="tg">代理工具</div>
+<a href="proxy-ss-ssr.html">SS/SSR</a>
+<a href="proxy-v2ray.html">v2ray</a>
+<a href="proxy-proxifier.html">proxifier</a>
+<a href="proxy-privoxy.html">privoxy</a>
+<a href="proxy-ssh-tunnel.html">SSH-Tunnel</a>
+<a href="fkca-qx-gourideguochanapp.html">Quantumult X</a>
+<div class="tg">使用网站</div>
+<a href="web-searchtools.html">搜索站点</a>
+<a href="web-web-archive.html">网页时光机</a>
+<a href="web-use-blog.html">利用个人博客及视频平台</a>
+<a href="web-web-proxy.html">网页代理的使用</a>
+<a href="web-ss-4-heroku.html">heroku搭建ss服务器</a>
+<a href="web-v2ray-4-heroku.html">heroku搭建v2ray服务器</a>
+<a href="web-heroku-deploy.html">heroku搭建ss分享站点</a>
+<div class="tg">ipfs专题</div>
+<a href="ipfs-ipfs.html">ipfs</a>
+<a href="ipfs-ipfs-use-naive.html">ipfs简单使用</a>
+<a href="ipfs-belief.html">对去中心化网络的信仰</a>
+<a href="ipfs-why.html">为什么说去中心化很重要</a>
+<div class="tg">特别篇</div>
+<a href="fkca-apn.html">不止于APN</a>
+<a href="fkca-tag.html">最後のTag</a>
+<div class="tg">科学普及</div>
+<a href="abc-connection.html">软件互联协议</a>
+<a href="abc-4dns.html">DNS劫持与污染</a>
+<a href="abc-dc_zhenshu.html">数字证书攻防概述</a>
+<a href="abc-web-proxy-x.html">代理上网准入检测实验</a>
+<a href="abc-4vpn.html">VPN隧道协议</a>
+<a href="abc-1190000011485579.html">科学上网原理</a>
+<a href="abc-gfw.html">GFW原理和封锁技术</a>
+<a href="abc-meek.html">meek网桥的技术原理</a>
+<a href="abc-3vm.html">VMware的3种网络模式</a>
+<a href="abc-4nat.html">nat类型科普以及提升方法</a>
+<a href="abc-proxy-s-x.html">浅析正向、反向、透明代理</a>
+<a href="abc-darkweb.html">深网和暗网的区别及基础扫盲</a>
+<a href="abc-pure.html">为什么纯净IP这么重要？</a>
+<a href="abc-p7255364.html">集群、分布式、负载均衡区别</a>
+<a href="a123-rst-syscall.html">为什么翻了墙，也无法访问某网站？</a>
+<div class="tg">仅作了解</div>
+<a href="cnnic-no-chn.html">accesser</a>
+<a href="only-goagent.html">goagent</a>
+<a href="only-gatherproxy.html">gatherproxy</a>
+<a href="only-qtgate.html">CoNET</a>
+<a href="only-brook.html">brook</a>
+<a href="only-reqrypt.html">reqrypt</a>
+<a href="only-barbatunnel.html">barbaTunnel</a>
+<div class="tg">细节补充</div>
+<a href="append-ss1130.html">ss#1130</a>
+<a href="append-caoliu.html">难封锁的草榴</a>
+<a href="fkca-qx-ban-ad.html">Quantumult X 去广告基础原理</a>
+<a href="append-guochan-sharuan.html">简谈杀毒软件</a>
+<a href="append-android.html">谈谈手机的选择及使用</a>
+<a href="append-block-ip.html">关于封锁IP的认为</a>
+<a href="append-tcw.html">对于校园网的解读</a>
+<a href="append-game.html">论及游戏的看法</a>
+<a href="append-4zeronet.html">对零网的简要补充说明</a>
+<a href="append-vm.html">宿主机使用VM的代理</a>
+<a href="append-ss-relay.html">SS二级（前置）代理设置</a>
+<a href="append-srvurl.html">ss、ssr、v2ray链接解析</a>
+<a href="append-win7-wifi.html">用Win7，电脑就是路由器</a>
+<a href="fkca-jianzhan.html">初次搭建网站多次失败后的成功记录</a>
+<a href="doub-wkcjzpyd-2.html">关于目前 GFW(墙) 的封锁方式TCP封锁(阻断)猜想</a>
+<a href="doub-6t3mypbm-5.html">浅谈HTTP劫持、DNS污染的影响及解决办法</a>
+<div class="tg">此书后记</div>
+<a href="postscript.html">后记</a>
+<div class="tg">参考文献</div>
+<a href="reference-literature.html">文献列表</a>
+<div class="tg">补充章节</div>
+<a href="append-none-vps.html">不写VPS搭建的原因</a>
+<a href="doub-init_doub.html">逗比 toyodoub</a>
+<a href="fkca-myself-gemini.html">无法使用Gemini的问题（个人自用方案）</a>
+</div></details>
+  <article class="art">
+<p>国内直接访问境外网站必然受限制，原因在于国内对境外流量进行了严格控制。但国内到台湾之间是互通的。 也就是可以买一台最便宜的台湾服务器作为中转当做跳板。不得不说，这个免费梯子真厉害：<a href="https://github.com/Pawdroid/Free-servers" target="_blank" rel="noopener nofollow">Pawdroid/Free-servers</a></p>
+<h2>在服务器上安装Shadowsocks服务端</h2>
+<h3>选型安装shadowsocks-libev</h3>
+<p>推荐使用官方维护的 shadowsocks-libev，因为简单、稳定、性能好。</p>
+<p>更新软件源和安装shadowsocks-libev</p>
+<pre><code class="language-bash">sudo apt update
+sudo apt install shadowsocks-libev
+</code></pre>
+<h3>配置 Shadowsocks 服务</h3>
+<p>配置文件默认放在 <code>/etc/shadowsocks-libev/config.json</code> 修改配置 <code>vi /etc/shadowsocks-libev/config.json</code></p>
+<p>修改如下：</p>
+<pre><code class="language-json">{
+    &quot;server&quot;: &quot;0.0.0.0&quot;,
+    &quot;mode&quot;: &quot;tcp_and_udp&quot;,
+    &quot;server_port&quot;: 8488,
+    &quot;local_port&quot;: 1080,
+    &quot;password&quot;: &quot;your-password&quot;,
+    &quot;timeout&quot;: 86400,
+    &quot;method&quot;: &quot;chacha20-ietf-poly1305&quot;
+}
+</code></pre>
+<p>参数简单解释：</p>
+<ul>
+<li>​<code>server</code>​: <code>0.0.0.0</code>​ 表示监听所有网卡。</li>
+<li>​<code>server_port</code>​: 自定义你需要开启的端口。</li>
+<li><code>local_port</code>: 本地默认代理端口。</li>
+<li>​<code>method</code>​: 可选 <code>chacha20-ietf-poly1305</code>​、<code>aes-256-gcm</code>​ 等。</li>
+</ul>
+<p>端口配置参考：</p>
+<ul>
+<li>知名端口 (Well-known ports)：从 0 到 1023，这些端口号通常被操作系统和系统级应用程序使用，如 HTTP (80)、HTTPS (443)、FTP (21) 等。</li>
+<li>注册端口 (Registered ports)：从 1024 到 49151，这些端口号是为特定应用程序或服务保留的，并且可以由应用程序开发者注册使用。</li>
+<li>动态/私有端口 (Dynamic/Private ports)：从 49152 到 65535，这些端口通常用于客户端和服务端之间的动态连接，如 NAT (网络地址转换) 和临时端口。</li>
+</ul>
+<h3>服务端启动</h3>
+<ol>
+<li>启动服务 <code>sudo systemctl restart shadowsocks-libev.service</code></li>
+<li>检查状态 <code>sudo systemctl status shadowsocks-libev.service</code></li>
+<li>防火墙放行端口 <code>ufw allow 8848</code></li>
+<li>配置开机自动启动：<code>sudo systemctl enable shadowsocks-libev.service</code></li>
+</ol>
+<p><code>ss -tulpn | grep ss-server</code> 在服务器上检查端口是否在监听，正常会显示 <code>ss-server</code>​ 在监听配置好的端口。</p>
+<h2>在你自己的电脑上安装 clash 并配置</h2>
+<p>clash 下载地址：<a href="https://www.clashverge.dev/index.html" target="_blank" rel="noopener nofollow">https://www.clashverge.dev/index.html</a></p>
+<h3>关键配置展示解读</h3>
+<pre><code class="language-yaml">## 本地从哪里走代理
+port: 7890
+socks-port: 7891
+redir-port: 7892
+allow-lan: false
+mode: Rule
+log-level: info
+external-controller: 127.0.0.1:9090
+
+...
+
+## 代理
+proxies:
+  - name: &quot;海外服务器IP地址&quot;
+    type: ss
+    server: 海外服务器IP地址
+    port: 8848
+    cipher: chacha20-ietf-poly1305
+    password: &quot;你的密码&quot;
+    udp: false
+
+## 节点
+proxy-groups:
+  - name: CroLAX
+    type: select
+    proxies:
+      - &quot;海外服务器IP地址&quot;
+      - &quot;DIRECT&quot;
+</code></pre>
+<p>客户端配置链接参考：</p>
+<ul>
+<li>Windows：<a href="https://www.clashforwindows.net" target="_blank" rel="noopener nofollow">Clash for Windows</a></li>
+<li>Mac：<a href="https://clashverge.net" target="_blank" rel="noopener nofollow">Clash Verge</a></li>
+<li>Android：<a href="https://clashforandroid.org/clash-for-android-download" target="_blank" rel="noopener nofollow">Clash for Android</a></li>
+<li>iOS：<a href="https://apps.apple.com/us/app/shadowrocket/id932747118" target="_blank" rel="noopener nofollow">Shadowrocket</a></li>
+</ul>
+<h3>在订阅-&gt; 新建 修改 Clash 配置。</h3>
+<p>clash 完整配置模板如下，复制粘贴，修改如上“关键配置解读”的proxies和proxy-groups部分即可。</p>
+<p>更详细的配置见：<a href="https://github.com/HenryChiao/mihomo_yamls" target="_blank" rel="noopener nofollow">https://github.com/HenryChiao/mihomo_yamls</a></p>
+<pre><code class="language-yml">port: 7890
+socks-port: 7891
+redir-port: 7892
+allow-lan: false
+mode: Rule
+log-level: info
+external-controller: 127.0.0.1:9090
+secret: &quot;&quot;
+cfw-bypass:
+  - localhost
+  - 127.*
+  - 10.*
+  - 172.16.*
+  - 172.17.*
+  - 172.18.*
+  - 172.19.*
+  - 172.20.*
+  - 172.21.*
+  - 172.22.*
+  - 172.23.*
+  - 172.24.*
+  - 172.25.*
+  - 172.26.*
+  - 172.27.*
+  - 172.28.*
+  - 172.29.*
+  - 172.30.*
+  - 172.31.*
+  - 192.168.*
+  - &lt;local&gt;
+cfw-latency-timeout: 3000
+proxies:
+  - name: &quot;海外服务器IP地址&quot;
+    type: ss
+    server: 海外服务器IP地址
+    port: 8848
+    cipher: chacha20-ietf-poly1305
+    password: &quot;你的密码&quot;
+    udp: false
+proxy-groups:
+  - name: CroLAX
+    type: select
+    proxies:
+      - &quot;海外服务器IP地址&quot;
+      - &quot;DIRECT&quot;
+rules:
+  - DOMAIN,hls.itunes.apple.com,CroLAX
+  - DOMAIN,itunes.apple.com,CroLAX
+  - DOMAIN,itunes.com,CroLAX
+  - DOMAIN-SUFFIX,icloud.com,DIRECT
+  - DOMAIN-SUFFIX,icloud-content.com,DIRECT
+  - DOMAIN-SUFFIX,me.com,DIRECT
+  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
+  - DOMAIN-SUFFIX,aaplimg.com,DIRECT
+  - DOMAIN-SUFFIX,cdn-apple.com,DIRECT
+  - DOMAIN-SUFFIX,apple.com,DIRECT
+  ## 国内网站
+  - DOMAIN-SUFFIX,akadns.net,DIRECT
+  - DOMAIN-SUFFIX,akamaized.net,DIRECT
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - DOMAIN-KEYWORD,-cn,DIRECT
+  - DOMAIN-SUFFIX,126.com,DIRECT
+  - DOMAIN-SUFFIX,126.net,DIRECT
+  - DOMAIN-SUFFIX,127.net,DIRECT
+  - DOMAIN-SUFFIX,163.com,DIRECT
+  - DOMAIN-SUFFIX,360buyimg.com,DIRECT
+  - DOMAIN-SUFFIX,36kr.com,DIRECT
+  - DOMAIN-SUFFIX,acfun.tv,DIRECT
+  - DOMAIN-SUFFIX,air-matters.com,DIRECT
+  - DOMAIN-SUFFIX,aixifan.com,DIRECT
+  - DOMAIN-KEYWORD,alicdn,DIRECT
+  - DOMAIN-KEYWORD,alipay,DIRECT
+  - DOMAIN-KEYWORD,taobao,DIRECT
+  - DOMAIN-SUFFIX,amap.com,DIRECT
+  - DOMAIN-SUFFIX,autonavi.com,DIRECT
+  - DOMAIN-KEYWORD,baidu,DIRECT
+  - DOMAIN-SUFFIX,bdimg.com,DIRECT
+  - DOMAIN-SUFFIX,bdstatic.com,DIRECT
+  - DOMAIN-SUFFIX,bilibili.com,DIRECT
+  - DOMAIN-SUFFIX,caiyunapp.com,DIRECT
+  - DOMAIN-SUFFIX,clouddn.com,DIRECT
+  - DOMAIN-SUFFIX,cnbeta.com,DIRECT
+  - DOMAIN-SUFFIX,cnbetacdn.com,DIRECT
+  - DOMAIN-SUFFIX,cootekservice.com,DIRECT
+  - DOMAIN-SUFFIX,csdn.net,DIRECT
+  - DOMAIN-SUFFIX,ctrip.com,DIRECT
+  - DOMAIN-SUFFIX,dgtle.com,DIRECT
+  - DOMAIN-SUFFIX,dianping.com,DIRECT
+  - DOMAIN-SUFFIX,douban.com,DIRECT
+  - DOMAIN-SUFFIX,doubanio.com,DIRECT
+  - DOMAIN-SUFFIX,duokan.com,DIRECT
+  - DOMAIN-SUFFIX,easou.com,DIRECT
+  - DOMAIN-SUFFIX,ele.me,DIRECT
+  - DOMAIN-SUFFIX,feng.com,DIRECT
+  - DOMAIN-SUFFIX,fir.im,DIRECT
+  - DOMAIN-SUFFIX,frdic.com,DIRECT
+  - DOMAIN-SUFFIX,g-cores.com,DIRECT
+  - DOMAIN-SUFFIX,godic.net,DIRECT
+  - DOMAIN-SUFFIX,gtimg.com,DIRECT
+  - DOMAIN-SUFFIX,hongxiu.com,DIRECT
+  - DOMAIN-SUFFIX,hxcdn.net,DIRECT
+  - DOMAIN-SUFFIX,iciba.com,DIRECT
+  - DOMAIN-SUFFIX,ifeng.com,DIRECT
+  - DOMAIN-SUFFIX,ifengimg.com,DIRECT
+  - DOMAIN-SUFFIX,ipip.net,DIRECT
+  - DOMAIN-SUFFIX,iqiyi.com,DIRECT
+  - DOMAIN-SUFFIX,jd.com,DIRECT
+  - DOMAIN-SUFFIX,jianshu.com,DIRECT
+  - DOMAIN-SUFFIX,knewone.com,DIRECT
+  - DOMAIN-SUFFIX,le.com,DIRECT
+  - DOMAIN-SUFFIX,lecloud.com,DIRECT
+  - DOMAIN-SUFFIX,lemicp.com,DIRECT
+  - DOMAIN-SUFFIX,licdn.com,DIRECT
+  - DOMAIN-SUFFIX,luoo.net,DIRECT
+  - DOMAIN-SUFFIX,meituan.com,DIRECT
+  - DOMAIN-SUFFIX,meituan.net,DIRECT
+  - DOMAIN-SUFFIX,mi.com,DIRECT
+  - DOMAIN-SUFFIX,miaopai.com,DIRECT
+  - DOMAIN-SUFFIX,microsoft.com,DIRECT
+  - DOMAIN-SUFFIX,microsoftonline.com,DIRECT
+  - DOMAIN-SUFFIX,miui.com,DIRECT
+  - DOMAIN-SUFFIX,miwifi.com,DIRECT
+  - DOMAIN-SUFFIX,mob.com,DIRECT
+  - DOMAIN-SUFFIX,netease.com,DIRECT
+  - DOMAIN-SUFFIX,office.com,DIRECT
+  - DOMAIN-KEYWORD,officecdn,DIRECT
+  - DOMAIN-SUFFIX,office365.com,DIRECT
+  - DOMAIN-SUFFIX,oschina.net,DIRECT
+  - DOMAIN-SUFFIX,ppsimg.com,DIRECT
+  - DOMAIN-SUFFIX,pstatp.com,DIRECT
+  - DOMAIN-SUFFIX,qcloud.com,DIRECT
+  - DOMAIN-SUFFIX,qdaily.com,DIRECT
+  - DOMAIN-SUFFIX,qdmm.com,DIRECT
+  - DOMAIN-SUFFIX,qhimg.com,DIRECT
+  - DOMAIN-SUFFIX,qhres.com,DIRECT
+  - DOMAIN-SUFFIX,qidian.com,DIRECT
+  - DOMAIN-SUFFIX,qihucdn.com,DIRECT
+  - DOMAIN-SUFFIX,qiniu.com,DIRECT
+  - DOMAIN-SUFFIX,qiniucdn.com,DIRECT
+  - DOMAIN-SUFFIX,qiyipic.com,DIRECT
+  - DOMAIN-SUFFIX,qq.com,DIRECT
+  - DOMAIN-SUFFIX,qqurl.com,DIRECT
+  - DOMAIN-SUFFIX,rarbg.to,DIRECT
+  - DOMAIN-SUFFIX,ruguoapp.com,DIRECT
+  - DOMAIN-SUFFIX,segmentfault.com,DIRECT
+  - DOMAIN-SUFFIX,sinaapp.com,DIRECT
+  - DOMAIN-SUFFIX,smzdm.com,DIRECT
+  - DOMAIN-SUFFIX,sogou.com,DIRECT
+  - DOMAIN-SUFFIX,sogoucdn.com,DIRECT
+  - DOMAIN-SUFFIX,sohu.com,DIRECT
+  - DOMAIN-SUFFIX,soku.com,DIRECT
+  - DOMAIN-SUFFIX,speedtest.net,DIRECT
+  - DOMAIN-SUFFIX,sspai.com,DIRECT
+  - DOMAIN-SUFFIX,suning.com,DIRECT
+  - DOMAIN-SUFFIX,taobao.com,DIRECT
+  - DOMAIN-SUFFIX,tencent.com,DIRECT
+  - DOMAIN-SUFFIX,tenpay.com,DIRECT
+  - DOMAIN-SUFFIX,tianyancha.com,DIRECT
+  - DOMAIN-SUFFIX,tmall.com,DIRECT
+  - DOMAIN-SUFFIX,tudou.com,DIRECT
+  - DOMAIN-SUFFIX,umetrip.com,DIRECT
+  - DOMAIN-SUFFIX,upaiyun.com,DIRECT
+  - DOMAIN-SUFFIX,upyun.com,DIRECT
+  - DOMAIN-SUFFIX,veryzhun.com,DIRECT
+  - DOMAIN-SUFFIX,weather.com,DIRECT
+  - DOMAIN-SUFFIX,weibo.com,DIRECT
+  - DOMAIN-SUFFIX,xiami.com,DIRECT
+  - DOMAIN-SUFFIX,xiami.net,DIRECT
+  - DOMAIN-SUFFIX,xiaomicp.com,DIRECT
+  - DOMAIN-SUFFIX,ximalaya.com,DIRECT
+  - DOMAIN-SUFFIX,xmcdn.com,DIRECT
+  - DOMAIN-SUFFIX,xunlei.com,DIRECT
+  - DOMAIN-SUFFIX,yhd.com,DIRECT
+  - DOMAIN-SUFFIX,yihaodianimg.com,DIRECT
+  - DOMAIN-SUFFIX,yinxiang.com,DIRECT
+  - DOMAIN-SUFFIX,ykimg.com,DIRECT
+  - DOMAIN-SUFFIX,youdao.com,DIRECT
+  - DOMAIN-SUFFIX,youku.com,DIRECT
+  - DOMAIN-SUFFIX,zealer.com,DIRECT
+  - DOMAIN-SUFFIX,zhihu.com,DIRECT
+  - DOMAIN-SUFFIX,zhimg.com,DIRECT
+  - DOMAIN-SUFFIX,zimuzu.tv,DIRECT
+  - DOMAIN-KEYWORD,netflix,CroLAX
+  - DOMAIN-KEYWORD,nflx,CroLAX
+  ## 抗 DNS 污染
+  - DOMAIN-KEYWORD,amazon,CroLAX
+  - DOMAIN-KEYWORD,google,CroLAX
+  - DOMAIN-KEYWORD,gmail,CroLAX
+  - DOMAIN-KEYWORD,youtube,CroLAX
+  - DOMAIN-KEYWORD,facebook,CroLAX
+  - DOMAIN-SUFFIX,fb.me,CroLAX
+  - DOMAIN-SUFFIX,fbcdn.net,CroLAX
+  - DOMAIN-KEYWORD,twitter,CroLAX
+  - DOMAIN-KEYWORD,instagram,CroLAX
+  - DOMAIN-KEYWORD,dropbox,CroLAX
+  - DOMAIN-SUFFIX,twimg.com,CroLAX
+  - DOMAIN-KEYWORD,blogspot,CroLAX
+  - DOMAIN-SUFFIX,youtu.be,CroLAX
+  - DOMAIN-KEYWORD,whatsapp,CroLAX
+  - DOMAIN-KEYWORD,googleapis,CroLAX
+## Clubhouse
+  - DOMAIN-SUFFIX,clubhouse.com,CroLAX
+  - DOMAIN-SUFFIX,clubhouseapi.com,CroLAX
+  - DOMAIN-SUFFIX,joinclubhouse.com,CroLAX
+  - DOMAIN-SUFFIX,clubhouseprod.s3.amazonaws.com,CroLAX
+  - DOMAIN-SUFFIX,clubhouse.pubnub.com,CroLAX
+
+  - DOMAIN-SUFFIX, ap-oversea-tls.agora.io, DIRECT
+  - DOMAIN-SUFFIX, ap-oversea.agora.io, DIRECT
+  - DOMAIN-SUFFIX, ap-oversea2.agora.io, DIRECT
+  - DOMAIN-SUFFIX, report-oversea.agora.io, DIRECT
+  - IP-CIDR, 3.0.163.78/32, DIRECT
+  - IP-CIDR, 13.230.60.35/32, DIRECT
+  - IP-CIDR, 23.248.191.103/32, DIRECT
+  - IP-CIDR, 23.248.191.105/32, DIRECT
+  - IP-CIDR, 23.98.43.152/32, DIRECT
+  - IP-CIDR, 35.178.208.187/32, DIRECT
+  - IP-CIDR, 45.40.48.11/32, DIRECT
+  - IP-CIDR, 45.255.124.98/32, DIRECT
+  - IP-CIDR, 45.255.124.100/32, DIRECT
+  - IP-CIDR, 45.255.124.101/32, DIRECT
+  - IP-CIDR, 45.255.124.104/32, DIRECT
+  - IP-CIDR, 45.255.124.105/32, DIRECT
+  - IP-CIDR, 45.255.124.107/32, DIRECT
+  - IP-CIDR, 45.255.124.108/32, DIRECT
+  - IP-CIDR, 45.255.124.109/32, DIRECT
+  - IP-CIDR, 45.255.124.135/32, DIRECT
+  - IP-CIDR, 50.17.126.121/32, DIRECT
+  - IP-CIDR, 52.52.84.170/32, DIRECT
+  - IP-CIDR, 52.58.56.244/32, DIRECT
+  - IP-CIDR, 52.194.158.59/32, DIRECT
+  - IP-CIDR, 52.221.46.208/32, DIRECT
+  - IP-CIDR, 54.178.26.110/32, DIRECT
+  - IP-CIDR, 69.28.51.148/32, DIRECT
+  - IP-CIDR, 103.59.49.10/32, DIRECT
+  - IP-CIDR, 103.65.41.166/32, DIRECT
+  - IP-CIDR, 103.65.41.169/32, DIRECT
+  - IP-CIDR, 103.98.18.181/32, DIRECT
+  - IP-CIDR, 103.98.18.183/32, DIRECT
+  - IP-CIDR, 103.98.18.184/32, DIRECT
+  - IP-CIDR, 103.98.18.189/32, DIRECT
+  - IP-CIDR, 120.227.115.126/32, DIRECT
+  - IP-CIDR, 122.10.255.165/32, DIRECT
+  - IP-CIDR, 128.1.87.196/32, DIRECT
+  - IP-CIDR, 129.227.71.203/32, DIRECT
+  - IP-CIDR, 129.227.115.130/32, DIRECT
+  - IP-CIDR, 148.153.126.146/32, DIRECT
+  - IP-CIDR, 148.153.172.73/32, DIRECT
+  - IP-CIDR, 148.153.172.74/32, DIRECT
+  - IP-CIDR, 148.153.172.75/32, DIRECT
+  - IP-CIDR, 148.153.172.76/32, DIRECT
+  - IP-CIDR, 148.153.172.77/32, DIRECT
+  - IP-CIDR, 164.52.0.244/32, DIRECT
+  - IP-CIDR, 164.52.6.19/32, DIRECT
+  - IP-CIDR, 164.52.6.21/32, DIRECT
+  - IP-CIDR, 164.52.6.23/32, DIRECT
+  - IP-CIDR, 164.52.6.24/32, DIRECT
+  - IP-CIDR, 164.52.6.25/32, DIRECT
+  - IP-CIDR, 164.52.32.57/32, DIRECT
+  - IP-CIDR, 164.52.32.59/32, DIRECT
+  - IP-CIDR, 164.52.32.60/32, DIRECT
+  - IP-CIDR, 164.52.36.228/32, DIRECT
+  - IP-CIDR, 164.52.36.232/32, DIRECT
+  - IP-CIDR, 164.52.36.238/32, DIRECT
+  - IP-CIDR, 164.52.36.243/32, DIRECT
+  - IP-CIDR, 164.52.36.245/32, DIRECT
+  - IP-CIDR, 164.52.36.254/32, DIRECT
+  - IP-CIDR, 164.52.102.35/32, DIRECT
+  - IP-CIDR, 164.52.102.66/32, DIRECT
+  - IP-CIDR, 164.52.102.67/32, DIRECT
+  - IP-CIDR, 164.52.102.68/32, DIRECT
+  - IP-CIDR, 164.52.102.69/32, DIRECT
+  - IP-CIDR, 164.52.102.70/32, DIRECT
+  - IP-CIDR, 164.52.102.75/32, DIRECT
+  - IP-CIDR, 164.52.102.76/32, DIRECT
+  - IP-CIDR, 164.52.102.77/32, DIRECT
+  - IP-CIDR, 164.52.102.91/32, DIRECT
+  - IP-CIDR, 164.52.124.102/32, DIRECT
+  - IP-CIDR, 199.190.44.36/32, DIRECT
+  - IP-CIDR, 199.190.44.37/32, DIRECT
+  - IP-CIDR, 202.181.136.106/32, DIRECT
+  - IP-CIDR, 202.226.25.162/32, DIRECT
+  - IP-CIDR, 202.226.25.166/32, DIRECT
+  - IP-CIDR, 202.226.25.171/32, DIRECT
+  - IP-CIDR, 202.226.25.195/32, DIRECT
+  - IP-CIDR, 202.226.25.198/32, DIRECT
+  - IP-CIDR, 129.227.57.143/32, DIRECT
+  - IP-CIDR, 129.227.234.70/32, DIRECT
+  - IP-CIDR, 129.227.234.82/32, DIRECT
+  - IP-CIDR, 129.227.234.119/32, DIRECT
+  - IP-CIDR, 129.227.71.144/32, DIRECT
+  - IP-CIDR, 129.227.57.132/32, DIRECT
+  - IP-CIDR, 129.227.57.134/32, DIRECT
+  - IP-CIDR, 129.227.57.145/32, DIRECT
+  - IP-CIDR, 129.227.71.141/32, DIRECT
+  - IP-CIDR, 129.227.234.83/32, DIRECT
+  - IP-CIDR, 129.227.71.142/32, DIRECT
+  - IP-CIDR, 129.227.71.132/32, DIRECT
+  - IP-CIDR, 129.227.71.133/32, DIRECT
+  - IP-CIDR, 129.227.71.134/32, DIRECT
+  - IP-CIDR, 129.227.234.67/32, DIRECT
+  - IP-CIDR, 129.227.234.110/32, DIRECT
+  - IP-CIDR, 129.227.234.112/32, DIRECT
+  - IP-CIDR, 129.227.234.124/32, DIRECT
+  - IP-CIDR, 129.227.71.140/32, DIRECT
+  - IP-CIDR, 129.227.71.130/32, DIRECT
+  - IP-CIDR, 129.227.71.131/32, DIRECT
+  - IP-CIDR, 129.227.71.143/32, DIRECT
+  - IP-CIDR, 129.227.156.17/32, DIRECT
+  - IP-CIDR, 129.227.57.137/32, DIRECT
+  - IP-CIDR, 129.227.156.20/32, DIRECT
+  ## 国外网站
+  - DOMAIN-SUFFIX,openai.com,CroLAX
+  - DOMAIN-SUFFIX,9to5mac.com,CroLAX
+  - DOMAIN-SUFFIX,abpchina.org,CroLAX
+  - DOMAIN-SUFFIX,adblockplus.org,CroLAX
+  - DOMAIN-SUFFIX,adobe.com,CroLAX
+  - DOMAIN-SUFFIX,alfredapp.com,CroLAX
+  - DOMAIN-SUFFIX,amplitude.com,CroLAX
+  - DOMAIN-SUFFIX,ampproject.org,CroLAX
+  - DOMAIN-SUFFIX,android.com,CroLAX
+  - DOMAIN-SUFFIX,angularjs.org,CroLAX
+  - DOMAIN-SUFFIX,aolcdn.com,CroLAX
+  - DOMAIN-SUFFIX,apkpure.com,CroLAX
+  - DOMAIN-SUFFIX,appledaily.com,CroLAX
+  - DOMAIN-SUFFIX,appshopper.com,CroLAX
+  - DOMAIN-SUFFIX,appspot.com,CroLAX
+  - DOMAIN-SUFFIX,arcgis.com,CroLAX
+  - DOMAIN-SUFFIX,archive.org,CroLAX
+  - DOMAIN-SUFFIX,armorgames.com,CroLAX
+  - DOMAIN-SUFFIX,aspnetcdn.com,CroLAX
+  - DOMAIN-SUFFIX,att.com,CroLAX
+  - DOMAIN-SUFFIX,awsstatic.com,CroLAX
+  - DOMAIN-SUFFIX,azureedge.net,CroLAX
+  - DOMAIN-SUFFIX,azurewebsites.net,CroLAX
+  - DOMAIN-SUFFIX,bing.com,CroLAX
+  - DOMAIN-SUFFIX,bintray.com,CroLAX
+  - DOMAIN-SUFFIX,bit.com,CroLAX
+  - DOMAIN-SUFFIX,bit.ly,CroLAX
+  - DOMAIN-SUFFIX,bitbucket.org,CroLAX
+  - DOMAIN-SUFFIX,bjango.com,CroLAX
+  - DOMAIN-SUFFIX,bkrtx.com,CroLAX
+  - DOMAIN-SUFFIX,blog.com,CroLAX
+  - DOMAIN-SUFFIX,blogcdn.com,CroLAX
+  - DOMAIN-SUFFIX,blogger.com,CroLAX
+  - DOMAIN-SUFFIX,blogsmithmedia.com,CroLAX
+  - DOMAIN-SUFFIX,blogspot.com,CroLAX
+  - DOMAIN-SUFFIX,blogspot.hk,CroLAX
+  - DOMAIN-SUFFIX,bloomberg.com,CroLAX
+  - DOMAIN-SUFFIX,box.com,CroLAX
+  - DOMAIN-SUFFIX,box.net,CroLAX
+  - DOMAIN-SUFFIX,cachefly.net,CroLAX
+  - DOMAIN-SUFFIX,chromium.org,CroLAX
+  - DOMAIN-SUFFIX,cl.ly,CroLAX
+  - DOMAIN-SUFFIX,cloudflare.com,CroLAX
+  - DOMAIN-SUFFIX,cloudfront.net,CroLAX
+  - DOMAIN-SUFFIX,cloudmagic.com,CroLAX
+  - DOMAIN-SUFFIX,cmail19.com,CroLAX
+  - DOMAIN-SUFFIX,cnet.com,CroLAX
+  - DOMAIN-SUFFIX,cocoapods.org,CroLAX
+  - DOMAIN-SUFFIX,comodoca.com,CroLAX
+  - DOMAIN-SUFFIX,crashlytics.com,CroLAX
+  - DOMAIN-SUFFIX,culturedcode.com,CroLAX
+  - DOMAIN-SUFFIX,d.pr,CroLAX
+  - DOMAIN-SUFFIX,danilo.to,CroLAX
+  - DOMAIN-SUFFIX,dayone.me,CroLAX
+  - DOMAIN-SUFFIX,db.tt,CroLAX
+  - DOMAIN-SUFFIX,deskconnect.com,CroLAX
+  - DOMAIN-SUFFIX,disq.us,CroLAX
+  - DOMAIN-SUFFIX,disqus.com,CroLAX
+  - DOMAIN-SUFFIX,disquscdn.com,CroLAX
+  - DOMAIN-SUFFIX,dnsimple.com,CroLAX
+  - DOMAIN-SUFFIX,docker.com,CroLAX
+  - DOMAIN-SUFFIX,dribbble.com,CroLAX
+  - DOMAIN-SUFFIX,droplr.com,CroLAX
+  - DOMAIN-SUFFIX,duckduckgo.com,CroLAX
+  - DOMAIN-SUFFIX,dueapp.com,CroLAX
+  - DOMAIN-SUFFIX,dytt8.net,CroLAX
+  - DOMAIN-SUFFIX,edgecastcdn.net,CroLAX
+  - DOMAIN-SUFFIX,edgekey.net,CroLAX
+  - DOMAIN-SUFFIX,edgesuite.net,CroLAX
+  - DOMAIN-SUFFIX,engadget.com,CroLAX
+  - DOMAIN-SUFFIX,entrust.net,CroLAX
+  - DOMAIN-SUFFIX,eurekavpt.com,CroLAX
+  - DOMAIN-SUFFIX,evernote.com,CroLAX
+  - DOMAIN-SUFFIX,fabric.io,CroLAX
+  - DOMAIN-SUFFIX,fast.com,CroLAX
+  - DOMAIN-SUFFIX,fastly.net,CroLAX
+  - DOMAIN-SUFFIX,fc2.com,CroLAX
+  - DOMAIN-SUFFIX,feedburner.com,CroLAX
+  - DOMAIN-SUFFIX,feedly.com,CroLAX
+  - DOMAIN-SUFFIX,feedsportal.com,CroLAX
+  - DOMAIN-SUFFIX,fiftythree.com,CroLAX
+  - DOMAIN-SUFFIX,firebaseio.com,CroLAX
+  - DOMAIN-SUFFIX,flexibits.com,CroLAX
+  - DOMAIN-SUFFIX,flickr.com,CroLAX
+  - DOMAIN-SUFFIX,flipboard.com,CroLAX
+  - DOMAIN-SUFFIX,g.co,CroLAX
+  - DOMAIN-SUFFIX,gabia.net,CroLAX
+  - DOMAIN-SUFFIX,geni.us,CroLAX
+  - DOMAIN-SUFFIX,gfx.ms,CroLAX
+  - DOMAIN-SUFFIX,ggpht.com,CroLAX
+  - DOMAIN-SUFFIX,ghostnoteapp.com,CroLAX
+  - DOMAIN-SUFFIX,git.io,CroLAX
+  - DOMAIN-KEYWORD,github,CroLAX
+  - DOMAIN-KEYWORD,linkedin,CroLAX
+  - DOMAIN-SUFFIX,globalsign.com,CroLAX
+  - DOMAIN-SUFFIX,gmodules.com,CroLAX
+  - DOMAIN-SUFFIX,godaddy.com,CroLAX
+  - DOMAIN-SUFFIX,golang.org,CroLAX
+  - DOMAIN-SUFFIX,gongm.in,CroLAX
+  - DOMAIN-SUFFIX,goo.gl,CroLAX
+  - DOMAIN-SUFFIX,goodreaders.com,CroLAX
+  - DOMAIN-SUFFIX,goodreads.com,CroLAX
+  - DOMAIN-SUFFIX,gravatar.com,CroLAX
+  - DOMAIN-SUFFIX,gstatic.com,CroLAX
+  - DOMAIN-SUFFIX,gvt0.com,CroLAX
+  - DOMAIN-SUFFIX,hockeyapp.net,CroLAX
+  - DOMAIN-SUFFIX,hotmail.com,CroLAX
+  - DOMAIN-SUFFIX,icons8.com,CroLAX
+  - DOMAIN-SUFFIX,ift.tt,CroLAX
+  - DOMAIN-SUFFIX,ifttt.com,CroLAX
+  - DOMAIN-SUFFIX,iherb.com,CroLAX
+  - DOMAIN-SUFFIX,imageshack.us,CroLAX
+  - DOMAIN-SUFFIX,img.ly,CroLAX
+  - DOMAIN-SUFFIX,imgur.com,CroLAX
+  - DOMAIN-SUFFIX,imore.com,CroLAX
+  - DOMAIN-SUFFIX,instapaper.com,CroLAX
+  - DOMAIN-SUFFIX,ipn.li,CroLAX
+  - DOMAIN-SUFFIX,is.gd,CroLAX
+  - DOMAIN-SUFFIX,issuu.com,CroLAX
+  - DOMAIN-SUFFIX,itgonglun.com,CroLAX
+  - DOMAIN-SUFFIX,itun.es,CroLAX
+  - DOMAIN-SUFFIX,ixquick.com,CroLAX
+  - DOMAIN-SUFFIX,j.mp,CroLAX
+  - DOMAIN-SUFFIX,js.revsci.net,CroLAX
+  - DOMAIN-SUFFIX,jshint.com,CroLAX
+  - DOMAIN-SUFFIX,jtvnw.net,CroLAX
+  - DOMAIN-SUFFIX,justgetflux.com,CroLAX
+  - DOMAIN-SUFFIX,kat.cr,CroLAX
+  - DOMAIN-SUFFIX,klip.me,CroLAX
+  - DOMAIN-SUFFIX,libsyn.com,CroLAX
+  - DOMAIN-SUFFIX,linode.com,CroLAX
+  - DOMAIN-SUFFIX,lithium.com,CroLAX
+  - DOMAIN-SUFFIX,littlehj.com,CroLAX
+  - DOMAIN-SUFFIX,live.com,CroLAX
+  - DOMAIN-SUFFIX,live.net,CroLAX
+  - DOMAIN-SUFFIX,livefilestore.com,CroLAX
+  - DOMAIN-SUFFIX,llnwd.net,CroLAX
+  - DOMAIN-SUFFIX,macid.co,CroLAX
+  - DOMAIN-SUFFIX,macromedia.com,CroLAX
+  - DOMAIN-SUFFIX,macrumors.com,CroLAX
+  - DOMAIN-SUFFIX,mashable.com,CroLAX
+  - DOMAIN-SUFFIX,mathjax.org,CroLAX
+  - DOMAIN-SUFFIX,medium.com,CroLAX
+  - DOMAIN-SUFFIX,mega.co.nz,CroLAX
+  - DOMAIN-SUFFIX,mega.nz,CroLAX
+  - DOMAIN-SUFFIX,megaupload.com,CroLAX
+  - DOMAIN-SUFFIX,microsofttranslator.com,CroLAX
+  - DOMAIN-SUFFIX,mindnode.com,CroLAX
+  - DOMAIN-SUFFIX,mobile01.com,CroLAX
+  - DOMAIN-SUFFIX,modmyi.com,CroLAX
+  - DOMAIN-SUFFIX,msedge.net,CroLAX
+  - DOMAIN-SUFFIX,myfontastic.com,CroLAX
+  - DOMAIN-SUFFIX,name.com,CroLAX
+  - DOMAIN-SUFFIX,nextmedia.com,CroLAX
+  - DOMAIN-SUFFIX,nsstatic.net,CroLAX
+  - DOMAIN-SUFFIX,nssurge.com,CroLAX
+  - DOMAIN-SUFFIX,nyt.com,CroLAX
+  - DOMAIN-SUFFIX,nytimes.com,CroLAX
+  - DOMAIN-SUFFIX,omnigroup.com,CroLAX
+  - DOMAIN-SUFFIX,onedrive.com,CroLAX
+  - DOMAIN-SUFFIX,onenote.com,CroLAX
+  - DOMAIN-SUFFIX,ooyala.com,CroLAX
+  - DOMAIN-SUFFIX,openvpn.net,CroLAX
+  - DOMAIN-SUFFIX,openwrt.org,CroLAX
+  - DOMAIN-SUFFIX,orkut.com,CroLAX
+  - DOMAIN-SUFFIX,osxdaily.com,CroLAX
+  - DOMAIN-SUFFIX,outlook.com,CroLAX
+  - DOMAIN-SUFFIX,ow.ly,CroLAX
+  - DOMAIN-SUFFIX,paddleapi.com,CroLAX
+  - DOMAIN-SUFFIX,parallels.com,CroLAX
+  - DOMAIN-SUFFIX,parse.com,CroLAX
+  - DOMAIN-SUFFIX,pdfexpert.com,CroLAX
+  - DOMAIN-SUFFIX,periscope.tv,CroLAX
+  - DOMAIN-SUFFIX,pinboard.in,CroLAX
+  - DOMAIN-SUFFIX,pinterest.com,CroLAX
+  - DOMAIN-SUFFIX,pixelmator.com,CroLAX
+  - DOMAIN-SUFFIX,pixiv.net,CroLAX
+  - DOMAIN-SUFFIX,playpcesor.com,CroLAX
+  - DOMAIN-SUFFIX,playstation.com,CroLAX
+  - DOMAIN-SUFFIX,playstation.com.hk,CroLAX
+  - DOMAIN-SUFFIX,playstation.net,CroLAX
+  - DOMAIN-SUFFIX,playstationnetwork.com,CroLAX
+  - DOMAIN-SUFFIX,pushwoosh.com,CroLAX
+  - DOMAIN-SUFFIX,rime.im,CroLAX
+  - DOMAIN-SUFFIX,servebom.com,CroLAX
+  - DOMAIN-SUFFIX,sfx.ms,CroLAX
+  - DOMAIN-SUFFIX,shadowsocks.org,CroLAX
+  - DOMAIN-SUFFIX,sharethis.com,CroLAX
+  - DOMAIN-SUFFIX,shazam.com,CroLAX
+  - DOMAIN-SUFFIX,skype.com,CroLAX
+  - DOMAIN-SUFFIX,smartdnsProxy.com,CroLAX
+  - DOMAIN-SUFFIX,smartmailcloud.com,CroLAX
+  - DOMAIN-SUFFIX,sndcdn.com,CroLAX
+  - DOMAIN-SUFFIX,sony.com,CroLAX
+  - DOMAIN-SUFFIX,soundcloud.com,CroLAX
+  - DOMAIN-SUFFIX,sourceforge.net,CroLAX
+  - DOMAIN-SUFFIX,spotify.com,CroLAX
+  - DOMAIN-SUFFIX,squarespace.com,CroLAX
+  - DOMAIN-SUFFIX,sstatic.net,CroLAX
+  - DOMAIN-SUFFIX,st.luluku.pw,CroLAX
+  - DOMAIN-SUFFIX,stackoverflow.com,CroLAX
+  - DOMAIN-SUFFIX,startpage.com,CroLAX
+  - DOMAIN-SUFFIX,staticflickr.com,CroLAX
+  - DOMAIN-SUFFIX,steamcommunity.com,CroLAX
+  - DOMAIN-SUFFIX,symauth.com,CroLAX
+  - DOMAIN-SUFFIX,symcb.com,CroLAX
+  - DOMAIN-SUFFIX,symcd.com,CroLAX
+  - DOMAIN-SUFFIX,tapbots.com,CroLAX
+  - DOMAIN-SUFFIX,tapbots.net,CroLAX
+  - DOMAIN-SUFFIX,tdesktop.com,CroLAX
+  - DOMAIN-SUFFIX,techcrunch.com,CroLAX
+  - DOMAIN-SUFFIX,techsmith.com,CroLAX
+  - DOMAIN-SUFFIX,thepiratebay.org,CroLAX
+  - DOMAIN-SUFFIX,theverge.com,CroLAX
+  - DOMAIN-SUFFIX,time.com,CroLAX
+  - DOMAIN-SUFFIX,timeinc.net,CroLAX
+  - DOMAIN-SUFFIX,tiny.cc,CroLAX
+  - DOMAIN-SUFFIX,tinypic.com,CroLAX
+  - DOMAIN-SUFFIX,tmblr.co,CroLAX
+  - DOMAIN-SUFFIX,todoist.com,CroLAX
+  - DOMAIN-SUFFIX,trello.com,CroLAX
+  - DOMAIN-SUFFIX,trustasiassl.com,CroLAX
+  - DOMAIN-SUFFIX,tumblr.co,CroLAX
+  - DOMAIN-SUFFIX,tumblr.com,CroLAX
+  - DOMAIN-SUFFIX,tweetdeck.com,CroLAX
+  - DOMAIN-SUFFIX,tweetmarker.net,CroLAX
+  - DOMAIN-SUFFIX,twitch.tv,CroLAX
+  - DOMAIN-SUFFIX,txmblr.com,CroLAX
+  - DOMAIN-SUFFIX,typekit.net,CroLAX
+  - DOMAIN-SUFFIX,ubertags.com,CroLAX
+  - DOMAIN-SUFFIX,ublock.org,CroLAX
+  - DOMAIN-SUFFIX,ubnt.com,CroLAX
+  - DOMAIN-SUFFIX,ulyssesapp.com,CroLAX
+  - DOMAIN-SUFFIX,urchin.com,CroLAX
+  - DOMAIN-SUFFIX,usertrust.com,CroLAX
+  - DOMAIN-SUFFIX,v.gd,CroLAX
+  - DOMAIN-SUFFIX,vimeo.com,CroLAX
+  - DOMAIN-SUFFIX,vimeocdn.com,CroLAX
+  - DOMAIN-SUFFIX,vine.co,CroLAX
+  - DOMAIN-SUFFIX,vivaldi.com,CroLAX
+  - DOMAIN-SUFFIX,vox-cdn.com,CroLAX
+  - DOMAIN-SUFFIX,vsco.co,CroLAX
+  - DOMAIN-SUFFIX,vultr.com,CroLAX
+  - DOMAIN-SUFFIX,w.org,CroLAX
+  - DOMAIN-SUFFIX,w3schools.com,CroLAX
+  - DOMAIN-SUFFIX,webtype.com,CroLAX
+  - DOMAIN-SUFFIX,wikiwand.com,CroLAX
+  - DOMAIN-SUFFIX,wikileaks.org,CroLAX
+  - DOMAIN-SUFFIX,wikimedia.org,CroLAX
+  - DOMAIN-SUFFIX,wikipedia.com,CroLAX
+  - DOMAIN-SUFFIX,wikipedia.org,CroLAX
+  - DOMAIN-SUFFIX,windows.com,CroLAX
+  - DOMAIN-SUFFIX,windows.net,CroLAX
+  - DOMAIN-SUFFIX,wire.com,CroLAX
+  - DOMAIN-SUFFIX,wordpress.com,CroLAX
+  - DOMAIN-SUFFIX,workflowy.com,CroLAX
+  - DOMAIN-SUFFIX,wp.com,CroLAX
+  - DOMAIN-SUFFIX,wsj.com,CroLAX
+  - DOMAIN-SUFFIX,wsj.net,CroLAX
+  - DOMAIN-SUFFIX,xda-developers.com,CroLAX
+  - DOMAIN-SUFFIX,xeeno.com,CroLAX
+  - DOMAIN-SUFFIX,xiti.com,CroLAX
+  - DOMAIN-SUFFIX,yahoo.com,CroLAX
+  - DOMAIN-SUFFIX,yimg.com,CroLAX
+  - DOMAIN-SUFFIX,ying.com,CroLAX
+  - DOMAIN-SUFFIX,yoyo.org,CroLAX
+  - DOMAIN-SUFFIX,ytimg.com,CroLAX
+  - DOMAIN-SUFFIX,telegram.me,CroLAX
+  - DOMAIN-SUFFIX,v2ex.com,CroLAX
+  - DOMAIN-SUFFIX,poe.com,CroLAX
+  - DOMAIN-SUFFIX,poecdn.net,CroLAX
+  - DOMAIN-SUFFIX,quoracdn.net,CroLAX
+  - IP-CIDR,91.108.4.0/22,CroLAX
+  - IP-CIDR,91.108.8.0/22,CroLAX
+  - IP-CIDR,91.108.56.0/22,CroLAX
+  - IP-CIDR,109.239.140.0/24,CroLAX
+  - IP-CIDR,149.154.160.0/20,CroLAX
+  - IP-CIDR,127.0.0.0/8,DIRECT
+  - IP-CIDR,172.16.0.0/12,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT
+  - IP-CIDR,17.0.0.0/8,DIRECT
+  - IP-CIDR,100.64.0.0/10,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,CroLAX
+</code></pre>
+<h2>效果</h2>
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/QNfg6xHj/Pix-Pin-2025-11-30-20-04-25.png" alt=" " /></p>
+
+  </article>
+  <div class="rel"><a href="index.html">目录</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn">
+    <a href="fkca-apple-ssr.html">← 美区ID购买小火箭</a><a href="fkca-fxxkcxxxa.html">通过代理IP结合指纹浏览器上网 →</a>
+  </div>
+  <div class="foot">原文出自《这本书能让你连接互联网》（github.com/hoochanlon/fq-book），按原文搬运，图片为原文外链。</div>
+</div>
+</body>
+</html>

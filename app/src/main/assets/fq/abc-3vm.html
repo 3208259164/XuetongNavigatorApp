@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>VMware的3种网络模式 | 这本书能让你连接互联网 | 学通资源导航</title>
+<meta name="description" content="VMware的3种网络模式：原文：根本区别在哪里 VMware的3种网络模式 作者：孙鹏 桥接模式 桥接网络是指本地物理网卡和虚拟网卡通过VMnet0虚拟交换机进行桥接，物理网">
+<meta property="og:type" content="article">
+<meta property="og:title" content="VMware的3种网络模式 | 这本书能让你连接互联网 | 学通资源导航">
+<meta property="og:description" content="VMware的3种网络模式：原文：根本区别在哪里 VMware的3种网络模式 作者：孙鹏 桥接模式 桥接网络是指本地物理网卡和虚拟网卡通过VMnet0虚拟交换机进行桥接，物理网">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/fq/abc-3vm.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/fq/abc-3vm.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>这本书能让你连接互联网</h1>
+  <span class="cnt">54 / 88 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">VMware的3种网络模式</h1>
+  <div class="meta">这本书能让你连接互联网（网络代理与 VPN 应用详解）· 科学普及 · <a href="https://hoochanlon.github.io/fq-book/" target="_blank" rel="noopener nofollow">原书在线阅读</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">关于本书</div>
+<a href="index.html">前言</a>
+<div class="tg">阅读须知</div>
+<a href="look-4gfw.html">4GFW</a>
+<a href="look-notice.html">注意事项</a>
+<a href="look-nsfw.html">隐私防护</a>
+<div class="tg">快速开始</div>
+<a href="qintro-quickstart.html">快速入手</a>
+<div class="tg">方法论</div>
+<a href="method-get-method.html">获取梯子上网的方式</a>
+<a href="fkca-esim.html">获取国外手机号码</a>
+<a href="fkca-mastercard.html">开通虚拟信用卡摸索历程</a>
+<a href="fkca-apple-ssr.html">美区ID购买小火箭</a>
+<a href="fkca-ss-server.html">国外云服务器自搭梯子示例</a>
+<a href="fkca-fxxkcxxxa.html">通过代理IP结合指纹浏览器上网</a>
+<a href="fkca-ipdodo-gemini.html">无法使用Gemini（ipdodo）</a>
+<a href="fkca-gcdyshigoushizazhong.html">手机开屏摇一摇广告原罪！</a>
+<a href="fkca-gougong.html">离岸爱国、数字侨居、脱钩与双重封锁</a>
+<a href="fkca-gougongnuchubuzhoushan.html">跨国阶层跃升中的零容错接力与资本特权</a>
+<div class="tg">DNS、Hosts</div>
+<a href="dns-hosts-dnscrypt.html">DNSCrypt</a>
+<a href="dns-hosts-dns.html">DNS</a>
+<a href="dns-hosts-hosts.html">hosts</a>
+<div class="tg">浏览应用</div>
+<a href="browse-chrome.html">chrome</a>
+<a href="browse-opera.html">opera</a>
+<a href="browse-tor-firefox.html">tor（firefox）</a>
+<a href="browse-puffin.html">puffin</a>
+<a href="browse-zeronet.html">zeronet</a>
+<div class="tg">VPN软件</div>
+<a href="vpn-betternet.html">Betternet</a>
+<a href="vpn-classical-vpn.html">典型VPN概览</a>
+<a href="vpn-wireguard.html">wireguard</a>
+<div class="tg">代理工具</div>
+<a href="proxy-ss-ssr.html">SS/SSR</a>
+<a href="proxy-v2ray.html">v2ray</a>
+<a href="proxy-proxifier.html">proxifier</a>
+<a href="proxy-privoxy.html">privoxy</a>
+<a href="proxy-ssh-tunnel.html">SSH-Tunnel</a>
+<a href="fkca-qx-gourideguochanapp.html">Quantumult X</a>
+<div class="tg">使用网站</div>
+<a href="web-searchtools.html">搜索站点</a>
+<a href="web-web-archive.html">网页时光机</a>
+<a href="web-use-blog.html">利用个人博客及视频平台</a>
+<a href="web-web-proxy.html">网页代理的使用</a>
+<a href="web-ss-4-heroku.html">heroku搭建ss服务器</a>
+<a href="web-v2ray-4-heroku.html">heroku搭建v2ray服务器</a>
+<a href="web-heroku-deploy.html">heroku搭建ss分享站点</a>
+<div class="tg">ipfs专题</div>
+<a href="ipfs-ipfs.html">ipfs</a>
+<a href="ipfs-ipfs-use-naive.html">ipfs简单使用</a>
+<a href="ipfs-belief.html">对去中心化网络的信仰</a>
+<a href="ipfs-why.html">为什么说去中心化很重要</a>
+<div class="tg">特别篇</div>
+<a href="fkca-apn.html">不止于APN</a>
+<a href="fkca-tag.html">最後のTag</a>
+<div class="tg">科学普及</div>
+<a href="abc-connection.html">软件互联协议</a>
+<a href="abc-4dns.html">DNS劫持与污染</a>
+<a href="abc-dc_zhenshu.html">数字证书攻防概述</a>
+<a href="abc-web-proxy-x.html">代理上网准入检测实验</a>
+<a href="abc-4vpn.html">VPN隧道协议</a>
+<a href="abc-1190000011485579.html">科学上网原理</a>
+<a href="abc-gfw.html">GFW原理和封锁技术</a>
+<a href="abc-meek.html">meek网桥的技术原理</a>
+<a href="abc-3vm.html" class="cur">VMware的3种网络模式</a>
+<a href="abc-4nat.html">nat类型科普以及提升方法</a>
+<a href="abc-proxy-s-x.html">浅析正向、反向、透明代理</a>
+<a href="abc-darkweb.html">深网和暗网的区别及基础扫盲</a>
+<a href="abc-pure.html">为什么纯净IP这么重要？</a>
+<a href="abc-p7255364.html">集群、分布式、负载均衡区别</a>
+<a href="a123-rst-syscall.html">为什么翻了墙，也无法访问某网站？</a>
+<div class="tg">仅作了解</div>
+<a href="cnnic-no-chn.html">accesser</a>
+<a href="only-goagent.html">goagent</a>
+<a href="only-gatherproxy.html">gatherproxy</a>
+<a href="only-qtgate.html">CoNET</a>
+<a href="only-brook.html">brook</a>
+<a href="only-reqrypt.html">reqrypt</a>
+<a href="only-barbatunnel.html">barbaTunnel</a>
+<div class="tg">细节补充</div>
+<a href="append-ss1130.html">ss#1130</a>
+<a href="append-caoliu.html">难封锁的草榴</a>
+<a href="fkca-qx-ban-ad.html">Quantumult X 去广告基础原理</a>
+<a href="append-guochan-sharuan.html">简谈杀毒软件</a>
+<a href="append-android.html">谈谈手机的选择及使用</a>
+<a href="append-block-ip.html">关于封锁IP的认为</a>
+<a href="append-tcw.html">对于校园网的解读</a>
+<a href="append-game.html">论及游戏的看法</a>
+<a href="append-4zeronet.html">对零网的简要补充说明</a>
+<a href="append-vm.html">宿主机使用VM的代理</a>
+<a href="append-ss-relay.html">SS二级（前置）代理设置</a>
+<a href="append-srvurl.html">ss、ssr、v2ray链接解析</a>
+<a href="append-win7-wifi.html">用Win7，电脑就是路由器</a>
+<a href="fkca-jianzhan.html">初次搭建网站多次失败后的成功记录</a>
+<a href="doub-wkcjzpyd-2.html">关于目前 GFW(墙) 的封锁方式TCP封锁(阻断)猜想</a>
+<a href="doub-6t3mypbm-5.html">浅谈HTTP劫持、DNS污染的影响及解决办法</a>
+<div class="tg">此书后记</div>
+<a href="postscript.html">后记</a>
+<div class="tg">参考文献</div>
+<a href="reference-literature.html">文献列表</a>
+<div class="tg">补充章节</div>
+<a href="append-none-vps.html">不写VPS搭建的原因</a>
+<a href="doub-init_doub.html">逗比 toyodoub</a>
+<a href="fkca-myself-gemini.html">无法使用Gemini的问题（个人自用方案）</a>
+</div></details>
+  <article class="art">
+<blockquote>
+<p>原文：<a href="http://net.zol.com.cn/115/1158058.html" target="_blank" rel="noopener nofollow">根本区别在哪里 VMware的3种网络模式</a> 作者：孙鹏</p>
+</blockquote>
+<h2>桥接模式</h2>
+<p>桥接网络是指本地物理网卡和虚拟网卡通过VMnet0虚拟交换机进行桥接，物理网卡和虚拟网卡在拓扑图上处于同等地位（虚拟网卡既不是Adepter VMnet1也不是Adepter VMnet8）。</p>
+<p>桥接网络拓扑图</p>
+<!-- ![](https://ipfs.io/ipfs/QmaM994hn7RC2gT8qd3ubxqrTiURzsUrhYCwu2JJc68ERN?3.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/D0m3YyN6/2018-05-13-161016.png" alt="" /></p>
+<p>那么物理网卡和虚拟网卡就相当于处于同一个网段，虚拟交换机就相当于一台现实网络中的交换机。所以两个网卡的IP地址也要设置为同一网段。</p>
+<p>物理网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/QmTksR6g9wBZptxJzXcVspXtzUppUFfSj9d5W2k74iGWv8?3.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/zBccvwdw/2018-05-13-161401.png" alt="" /></p>
+<p>虚拟网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/QmemKU954PgTQaBQ4jg3Wa8A7tk74wAAHf4XLEpMiqg1ZW?4.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/ZRHyxVk3/2018-05-13-161708.png" alt="" /></p>
+<p>我们看到，物理网卡和虚拟网卡的IP地址处于同一个网段，子网掩码、网关、DNS等参数都相同。两个网卡在拓扑结构中是相对独立的。</p>
+<p>ping结果</p>
+<!-- ![](https://ipfs.io/ipfs/QmcwWPpLZXN7yU5KmPgA9pJNV3gPefNH3ot87GjDQxZUUp?3.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/Gpr2gGxj/2018-05-13-161826.png" alt="" /></p>
+<p>我们在192.168.15.111上ping192.168.15.96，结果显示两个网卡能够互相通信。如果在网络中存在DHCP服务器，那么虚拟网卡同样可以从DHCP服务器上获取IP地址。所以桥接网络模式是VMware虚拟机中最简单直接的模式。安装虚拟机时它为默认选项。</p>
+<h2>NAT模式</h2>
+<p>在NAT网络中，会用到VMware Network Adepter VMnet8虚拟网卡，主机上的VMware Network Adepter VMnet8虚拟网卡被直接连接到VMnet8虚拟交换机上与虚拟网卡进行通信。</p>
+<p>NAT网络模式拓扑图</p>
+<!-- ![](https://ipfs.io/ipfs/QmT4kUS8cMC7g9VoZMmro4rf3vjRc84f6MagkYuZQcmY3u?2.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/zvjZBHgq/2018-05-13-162012.png" alt="" /></p>
+<p>VMware Network Adepter VMnet8虚拟网卡的作用仅限于和VMnet8网段进行通信，它不给VMnet8网段提供路由功能，所以虚拟机虚拟一个NAT服务器，使虚拟网卡可以连接到Internet。在这种情况下，我们就可以使用端口映射功能，让访问主机80端口的请求映射到虚拟机的80端口上。</p>
+<p>VMware Network Adepter VMnet8虚拟网卡的IP地址是在安装VMware时由系统指定生成的，我们不要修改这个数值，否则会使主机和虚拟机无法通信。</p>
+<p>NAT虚拟网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/Qmd2KUrSiviXCv34mUha2dfV7MzSbGi9foPm5yiKK7ATF1?4.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/63JDffV9/2018-05-13-162216.png" alt="" /></p>
+<p>物理网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/QmXWg73AiRBuE5i2auxwPicmfYUwsnFd4GhbH1qGuhhDxi?3.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/sXLGL1XD/2018-05-13-162302.png" alt="" /></p>
+<p>虚拟出来的网段和NAT模式虚拟网卡的网段是一样的，都为192.168.111.X，包括NAT服务器的IP地址也是这个网段。在安装VMware之后同样会生成一个虚拟DHCP服务器，为NAT服务器分配IP地址。</p>
+<p>当主机和虚拟机进行通信的时候就会调用VMware Network Adepter VMnet8虚拟网卡，因为他们都在一个网段，所以通信就不成问题了。</p>
+<p>实际上，VMware Network Adepter VMnet8虚拟网卡的作用就是为主机和虚拟机的通信提供一个接口，即使主机的物理网卡被关闭，虚拟机仍然可以连接到Internet，但是主机和虚拟机之间就不能互访了。</p>
+<h2>仅主机模式</h2>
+<p>在Host-Only模式下，虚拟网络是一个全封闭的网络，它唯一能够访问的就是主机。其实Host-Only网络和NAT网络很相似，不同的地方就是Host-Only网络没有NAT服务，所以虚拟网络不能连接到Internet。主机和虚拟机之间的通信是通过VMware Network Adepter VMnet1虚拟网卡来实现的。</p>
+<p>host-only模式拓扑图</p>
+<!-- ![](https://ipfs.io/ipfs/QmdsKse5xP3BRDMy7dGQPWmGNcCrFF9RVYtgyYzPVPqoE9?1.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/0yvnnXFX/2018-05-13-162359.png" alt="" /></p>
+<p>同NAT一样，VMware Network Adepter VMnet1虚拟网卡的IP地址也是VMware系统指定的，同时生成的虚拟DHCP服务器和虚拟网卡的IP地址位于同一网段，但和物理网卡的IP地址不在同一网段。</p>
+<p>Host-Only虚拟网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/QmeBhyZXNcraRFGp2evnAK74NRSYNpgKgeo2g5M26mG63g?2.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/8zwRHphs/2018-05-13-162504.png" alt="" /></p>
+<p>物理网卡IP地址</p>
+<!-- ![](https://ipfs.io/ipfs/QmUn6ZwscVPmigSNfxABezVX8A3Qeekqt7Ss4pDGYKGrR7?0.png) -->
+
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/LXjhxDrv/2018-05-13-162617.png" alt="" /></p>
+<p>Host-Only的宗旨就是建立一个与外界隔绝的内部网络，来提高内网的安全性。这个功能或许对普通用户来说没有多大意义，但大型服务商会常常利用这个功能。如果你想为VMnet1网段提供路由功能，那就需要使用RRAS，而不能使用XP或2000的ICS，因为ICS会把内网的IP地址改为192.168.0.1，但虚拟机是不会给VMnet1虚拟网卡分配这个地址的，那么主机和虚拟机之间就不能通信了。</p>
+<h2>综述</h2>
+<p>在VMware的3中网络模式中，NAT模式是最简单的，基本不需要手动配置IP地址等相关参数。至于桥接模式则需要额外的IP地址，如果是在内网环境中还很容易，如果是ADSL宽带就比较麻烦，ISP一般是不会大方地多提供一个公网IP的。</p>
+
+  </article>
+  <div class="rel"><a href="index.html">目录</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn">
+    <a href="abc-meek.html">← meek网桥的技术原理</a><a href="abc-4nat.html">nat类型科普以及提升方法 →</a>
+  </div>
+  <div class="foot">原文出自《这本书能让你连接互联网》（github.com/hoochanlon/fq-book），按原文搬运，图片为原文外链。</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>调试及性能分析 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="调试及性能分析：代码不能完全按照您的想法运行，它只能完全按照您的写法运行，这是编程界的一条金科玉律。 让您的写法符合您的想法是非常困难的。在这节课中，我们会传授给您一些非常有用…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="调试及性能分析 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="调试及性能分析：代码不能完全按照您的想法运行，它只能完全按照您的写法运行，这是编程界的一条金科玉律。 让您的写法符合您的想法是非常困难的。在这节课中，我们会传授给您一些非常有用…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2020-debugging-profiling.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2020-debugging-profiling.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">17 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">调试及性能分析</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=l812pUnKxME" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/missing-notes-and-solutions/2020/solutions/debugging-profiling-solution" target="_blank" rel="noopener nofollow">习题解答</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html" class="cur">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>代码不能完全按照您的想法运行，它只能完全按照您的写法运行，这是编程界的一条金科玉律。</p>
+<p>让您的写法符合您的想法是非常困难的。在这节课中，我们会传授给您一些非常有用技术，帮您处理代码中的 bug 和程序性能问题。</p>
+<h2 id="调试代码">调试代码</h2>
+<h3 id="打印调试法与日志">打印调试法与日志</h3>
+<p>&quot;最有效的 debug 工具就是细致的分析，配合恰当位置的打印语句&quot; — Brian Kernighan, <em>Unix 新手入门</em>。</p>
+<p>调试代码的第一种方法往往是在您发现问题的地方添加一些打印语句，然后不断重复此过程直到您获取了足够的信息并找到问题的根本原因。</p>
+<p>另外一个方法是使用日志，而不是临时添加打印语句。日志较普通的打印语句有如下的一些优势：</p>
+<ul>
+<li>您可以将日志写入文件、socket 或者甚至是发送到远端服务器而不仅仅是标准输出；</li>
+<li>日志可以支持严重等级（例如 INFO, DEBUG, WARN, ERROR 等），这使您可以根据需要过滤日志；</li>
+<li>对于新发现的问题，很可能您的日志中已经包含了可以帮助您定位问题的足够的信息。</li>
+</ul>
+<p><a href="files/logger.py">这里</a> 是一个包含日志的例程序：</p>
+<pre><code class="language-bash">$ python logger.py
+## Raw output as with just prints
+$ python logger.py log
+## Log formatted output
+$ python logger.py log ERROR
+## Print only ERROR levels and above
+$ python logger.py color
+## Color formatted output
+</code></pre>
+<p>有很多技巧可以使日志的可读性变得更好，我最喜欢的一个是技巧是对其进行着色。到目前为止，您应该已经知道，以彩色文本显示终端信息时可读性更好。但是应该如何设置呢？</p>
+<p><code>ls</code> 和 <code>grep</code> 这样的程序会使用 <a href="https://en.wikipedia.org/wiki/ANSI_escape_code" target="_blank" rel="noopener nofollow">ANSI escape codes</a>，它是一系列的特殊字符，可以使您的 shell 改变输出结果的颜色。例如，执行 <code>echo -e &quot;\e[38;2;255;0;0mThis is red\e[0m&quot;</code> 会打印红色的字符串：<code>This is red</code> 。只要您的终端支持 <a href="https://gist.github.com/XVilka/8346728#terminals--true-color" target="_blank" rel="noopener nofollow">真彩色</a>。如果您的终端不支持真彩色（例如 MacOS 的 Terminal.app），您可以使用支持更加广泛的 16 色，例如：&quot;\e[31; 1mThis is red\e[0m &quot;。</p>
+<p>下面这个脚本向您展示了如何在终端中打印多种颜色（只要您的终端支持真彩色）</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+for R in $(seq 0 20 255); do
+    for G in $(seq 0 20 255); do
+        for B in $(seq 0 20 255); do
+            printf &quot;\e[38;2;${R};${G};${B}m█\e[0m&quot;;
+        done
+    done
+done
+</code></pre>
+<h3 id="第三方日志系统">第三方日志系统</h3>
+<p>如果您正在构建大型软件系统，您很可能会使用到一些依赖，有些依赖会作为程序单独运行。如 Web 服务器、数据库或消息代理都是此类常见的第三方依赖。</p>
+<p>和这些系统交互的时候，阅读它们的日志是非常必要的，因为仅靠客户端侧的错误信息可能并不足以定位问题。</p>
+<p>幸运的是，大多数的程序都会将日志保存在您的系统中的某个地方。对于 UNIX 系统来说，程序的日志通常存放在 <code>/var/log</code>。例如， <a href="https://www.nginx.com/" target="_blank" rel="noopener nofollow">NGINX</a> web 服务器就将其日志存放于 <code>/var/log/nginx</code>。</p>
+<p>目前，系统开始使用 <strong>system log</strong>，您所有的日志都会保存在这里。大多数（但不是全部的）Linux 系统都会使用 <code>systemd</code>，这是一个系统守护进程，它会控制您系统中的很多东西，例如哪些服务应该启动并运行。<code>systemd</code> 会将日志以某种特殊格式存放于 <code>/var/log/journal</code>，您可以使用 <a href="http://man7.org/linux/man-pages/man1/journalctl.1.html" target="_blank" rel="noopener nofollow"><code>journalctl</code></a> 命令显示这些消息。</p>
+<p>类似地，在 macOS 系统中，除了有一个 <code>/var/log/system.log</code> 之外，越来越多的工具开始使用用 <a href="https://www.manpagez.com/man/1/log/" target="_blank" rel="noopener nofollow"><code>log show</code></a> 显示的系统日志。</p>
+<p>对于大多数的 UNIX 系统，您也可以使用 <a href="http://man7.org/linux/man-pages/man1/dmesg.1.html" target="_blank" rel="noopener nofollow"><code>dmesg</code></a> 命令来读取内核的日志。</p>
+<p>如果您希望将日志加入到系统日志中，您可以使用 <a href="http://man7.org/linux/man-pages/man1/logger.1.html" target="_blank" rel="noopener nofollow"><code>logger</code></a> 这个 shell 程序。下面这个例子显示了如何使用 <code>logger</code> 并且如何找到能够将其存入系统日志的条目。</p>
+<p>不仅如此，大多数的编程语言也提供写系统日志的方法。</p>
+<pre><code class="language-bash">logger &quot;Hello Logs&quot;
+## On macOS
+log show --last 1m | grep Hello
+## On Linux
+journalctl --since &quot;1m ago&quot; | grep Hello
+</code></pre>
+<p>正如我们在数据整理那节课上看到的那样，日志的内容可以非常的多，我们需要对其进行处理和过滤才能得到我们想要的信息。</p>
+<p>如果您发现您需要对 <code>journalctl</code> 和 <code>log show</code> 的结果进行大量的过滤，那么此时可以考虑使用它们自带的选项对其结果先过滤一遍再输出。还有一些像 <a href="http://lnav.org/" target="_blank" rel="noopener nofollow"><code>lnav</code></a> 这样的工具，它为日志文件提供了更好的展现和浏览方式。</p>
+<h3 id="调试器">调试器</h3>
+<p>当通过打印已经不能满足您的调试需求时，您应该使用调试器。</p>
+<p>调试器是一种可以允许我们和正在执行的程序进行交互的程序，它可以做到：</p>
+<ul>
+<li>当到达某一行时将程序暂停；</li>
+<li>一次一条指令地逐步执行程序；</li>
+<li>程序崩溃后查看变量的值；</li>
+<li>满足特定条件时暂停程序；</li>
+<li>其他高级功能。</li>
+</ul>
+<p>很多编程语言都有自己的调试器。Python 的调试器是 <a href="https://docs.python.org/3/library/pdb.html" target="_blank" rel="noopener nofollow"><code>pdb</code></a>.</p>
+<p>下面对 <code>pdb</code> 支持的命令进行简单的介绍：</p>
+<ul>
+<li><strong>l</strong>(ist) - 显示当前行周围的 11 行，或接着上次显示的，继续往下显示 11 行；</li>
+<li><strong>s</strong>(tep) - 执行当前行，并在第一个可能的时机停止（通常指步入函数）；</li>
+<li><strong>n</strong>(ext) - 继续执行，直到到达当前函数的下一行或函数返回（通常指步过函数）；</li>
+<li><strong>b</strong>(reak) - 设置断点（基于传入的参数）；</li>
+<li><strong>p</strong>(rint) - 在当前上下文对表达式求值并打印结果。还有一个 <strong>pp</strong> 命令，它使用 <a href="https://docs.python.org/3/library/pprint.html" target="_blank" rel="noopener nofollow"><code>pprint</code></a> 打印；</li>
+<li><strong>r</strong>(eturn) - 执行到当前函数返回；</li>
+<li><strong>q</strong>(uit) - 退出调试器。</li>
+</ul>
+<p>让我们使用 <code>pdb</code> 来修复下面的 Python 代码（参考讲座视频）</p>
+<pre><code class="language-python">def bubble_sort(arr):
+    n = len(arr)
+    for i in range(n):
+        for j in range(n):
+            if arr[j] &gt; arr[j+1]:
+                arr[j] = arr[j+1]
+                arr[j+1] = arr[j]
+    return arr
+
+print(bubble_sort([4, 2, 1, 8, 7, 6]))
+</code></pre>
+<p>注意，因为 Python 是一种解释型语言，所以我们可以使用 <code>pdb</code> shell 来执行命令和指令。<a href="https://pypi.org/project/ipdb/" target="_blank" rel="noopener nofollow"><code>ipdb</code></a> 是 <code>pdb</code> 的增强版，它使用 <a href="https://ipython.org" target="_blank" rel="noopener nofollow"><code>IPython</code></a> 作为 REPL 并开启了 tab 补全、语法高亮、更好的回溯和更好的内省，同时保留了与 <code>pdb</code> 模块相同的接口。</p>
+<p>对于更底层的编程语言，您可能需要了解一下 <a href="https://www.gnu.org/software/gdb/" target="_blank" rel="noopener nofollow"><code>gdb</code></a>（及其改进版 <a href="https://github.com/pwndbg/pwndbg" target="_blank" rel="noopener nofollow"><code>pwndbg</code></a>）和 <a href="https://lldb.llvm.org/" target="_blank" rel="noopener nofollow"><code>lldb</code></a>。</p>
+<p>它们针对类 C 语言的调试进行了优化，但也允许您探索几乎任何进程并获取其当前的机器状态，例如：寄存器、栈、程序计数器等。</p>
+<h3 id="专门工具">专门工具</h3>
+<p>即使您需要调试的程序是一个二进制的黑盒程序，仍然有一些工具可以帮助到您。当您的程序需要执行一些只有操作系统内核才能完成的操作时，它需要使用 <a href="https://en.wikipedia.org/wiki/System_call" target="_blank" rel="noopener nofollow">系统调用</a>。有一些命令可以帮助您追踪您的程序执行的系统调用。在 Linux 中可以使用 <a href="http://man7.org/linux/man-pages/man1/strace.1.html" target="_blank" rel="noopener nofollow"><code>strace</code></a> ，在 macOS 和 BSD 中可以使用 <a href="http://dtrace.org/blogs/about/" target="_blank" rel="noopener nofollow"><code>dtrace</code></a>。<code>dtrace</code> 用起来可能有些别扭，因为它使用的是它自有的 <code>D</code> 语言，但是我们可以使用一个叫做 <a href="https://www.manpagez.com/man/1/dtruss/" target="_blank" rel="noopener nofollow"><code>dtruss</code></a> 的封装使其具有和 <code>strace</code> (更多信息参考 <a href="https://8thlight.com/blog/colin-jones/2015/11/06/dtrace-even-better-than-strace-for-osx.html" target="_blank" rel="noopener nofollow">这里</a>)类似的接口</p>
+<p>下面的例子展现来如何使用 <code>strace</code> 或 <code>dtruss</code> 来显示在 <code>ls</code> 执行时追踪 <a href="http://man7.org/linux/man-pages/man2/stat.2.html" target="_blank" rel="noopener nofollow"><code>stat</code></a> 系统调用的结果。若需要深入了解 <code>strace</code>，<a href="https://blogs.oracle.com/linux/strace-the-sysadmins-microscope-v2" target="_blank" rel="noopener nofollow">这篇文章</a> 值得一读。</p>
+<pre><code class="language-bash">## On Linux
+sudo strace -e lstat ls -l &gt; /dev/null
+## On macOS
+sudo dtruss -t lstat64_extended ls -l &gt; /dev/null
+</code></pre>
+<p>有些情况下，我们需要查看网络数据包才能定位问题。像 <a href="http://man7.org/linux/man-pages/man1/tcpdump.1.html" target="_blank" rel="noopener nofollow"><code>tcpdump</code></a> 和 <a href="https://www.wireshark.org/" target="_blank" rel="noopener nofollow">Wireshark</a> 这样的网络数据包分析工具可以帮助您获取网络数据包的内容并基于不同的条件进行过滤。</p>
+<p>对于 web 开发， Chrome/Firefox 的开发者工具非常方便，功能也很强大：</p>
+<ul>
+<li>源码 -查看任意站点的 HTML/CSS/JS 源码；</li>
+<li>实时修改 HTML, CSS, JS 代码 - 修改网站的内容、样式和行为用于测试（由此可见网页截图是不可信的）；</li>
+<li>Javascript shell - 在 JS REPL 中执行命令；</li>
+<li>网络 - 分析请求的时间线；</li>
+<li>存储 - 查看 Cookies 和本地应用存储。</li>
+</ul>
+<h3 id="静态分析">静态分析</h3>
+<p>有些问题是您不需要执行代码就能发现的。例如，仔细观察一段代码，您就能发现某个循环变量覆盖了某个已经存在的变量或函数名；或是有个变量在被读取之前并没有被定义。
+这种情况下 <a href="https://en.wikipedia.org/wiki/Static_program_analysis" target="_blank" rel="noopener nofollow">静态分析</a> 工具就可以帮我们找到问题。静态分析会将程序的源码作为输入然后基于规则对其进行分析并对代码的正确性进行推理。</p>
+<p>下面这段 Python 代码中存在几个问题。 首先，我们的循环变量 <code>foo</code> 覆盖了之前定义的函数 <code>foo</code>。最后一行，我们还把 <code>bar</code> 错写成了 <code>baz</code>，因此当程序完成 <code>sleep</code>  (一分钟)后，执行到这一行的时候便会崩溃。</p>
+<pre><code class="language-python">import time
+
+def foo():
+    return 42
+
+for foo in range(5):
+    print(foo)
+bar = 1
+bar *= 0.2
+time.sleep(60)
+print(baz)
+</code></pre>
+<p>静态分析工具可以发现此类的问题。当我们使用 <a href="https://pypi.org/project/pyflakes" target="_blank" rel="noopener nofollow"><code>pyflakes</code></a> 分析代码的时候，我们会得到与这两处 bug 相关的错误信息。<a href="http://mypy-lang.org/" target="_blank" rel="noopener nofollow"><code>mypy</code></a> 则是另外一个工具，它可以对代码进行类型检查。这里，<code>mypy</code> 会经过我们 <code>bar</code> 起初是一个 <code>int</code> ，然后变成了 <code>float</code>。这些问题都可以在不运行代码的情况下被发现。</p>
+<pre><code class="language-bash">$ pyflakes foobar.py
+foobar.py:6: redefinition of unused 'foo' from line 3
+foobar.py:11: undefined name 'baz'
+
+$ mypy foobar.py
+foobar.py:6: error: Incompatible types in assignment (expression has type &quot;int&quot;, variable has type &quot;Callable[[], Any]&quot;)
+foobar.py:9: error: Incompatible types in assignment (expression has type &quot;float&quot;, variable has type &quot;int&quot;)
+foobar.py:11: error: Name 'baz' is not defined
+Found 3 errors in 1 file (checked 1 source file)
+</code></pre>
+<p>在 shell 工具那一节课的时候，我们介绍了 <a href="https://www.shellcheck.net/" target="_blank" rel="noopener nofollow"><code>shellcheck</code></a>，这是一个类似的工具，但它是应用于 shell 脚本的。</p>
+<p>多数编辑器和 IDE 都支持在编辑器界面内直接显示这些工具的输出结果，并高亮标出警告和错误的位置。这通常被称为<strong>代码检查（code linting）</strong>，它也可以用来展示其他类型的问题，例如代码风格违规或不安全的代码结构。</p>
+<p>在 vim 中，插件 <a href="https://vimawesome.com/plugin/ale" target="_blank" rel="noopener nofollow"><code>ale</code></a> 或 <a href="https://vimawesome.com/plugin/syntastic" target="_blank" rel="noopener nofollow"><code>syntastic</code></a> 可以帮助您做同样的事情。
+在 Python 中， <a href="https://www.pylint.org" target="_blank" rel="noopener nofollow"><code>pylint</code></a> 和 <a href="https://pypi.org/project/pep8/" target="_blank" rel="noopener nofollow"><code>pep8</code></a> 是风格检查工具的典型例子，而 <a href="https://pypi.org/project/bandit/" target="_blank" rel="noopener nofollow"><code>bandit</code></a> 则是设计用来发现常见安全漏洞的工具。对于其它语言，人们已经整理了非常详尽的静态分析工具列表，例如 <a href="https://github.com/mre/awesome-static-analysis" target="_blank" rel="noopener nofollow">Awesome Static Analysis</a>（您可能想去看看其中的 <em>Writing</em> 一节）。代码检查工具 (linters) 则可以参考 <a href="https://github.com/caramelomartins/awesome-linters" target="_blank" rel="noopener nofollow">Awesome Linters</a>。</p>
+<p>与风格检查相辅相成的是<strong>代码格式化工具（code formatters）</strong>，例如 Python 的 <a href="https://github.com/psf/black" target="_blank" rel="noopener nofollow"><code>black</code></a>、Go 语言的 <code>gofmt</code>、Rust 的 <code>rustfmt</code> 以及 JavaScript、HTML 和 CSS 的 <a href="https://prettier.io/" target="_blank" rel="noopener nofollow"><code>prettier</code></a>。这些工具会自动格式化您的代码，使其符合该编程语言通用的风格规范。虽然您可能不太情愿将代码风格的控制权交给工具，但标准化的代码格式不仅有助于他人阅读您的代码，也能让您更轻松地阅读他人（同样经过格式化）的代码。</p>
+<h2 id="性能分析-profiling">性能分析 (Profiling)</h2>
+<p>即使你的代码在功能上完全符合预期，但如果它在运行过程中耗尽了所有的 CPU 或内存资源，那也未必合格。算法课程通常会教授大 O 表示法，却很少教你如何找到程序中的热点 (hot spots)。鉴于<a href="http://wiki.c2.com/?PrematureOptimization" target="_blank" rel="noopener nofollow">过早优化是万恶之源</a>，您应该了解一下性能分析器 (profilers) 和监控工具。它们会帮助您找到程序中最耗时、最耗资源的部分，从而让您能够集中精力优化这些特定的部分。</p>
+<h3 id="计时">计时</h3>
+<p>与调试类似，多数情况下，只需打印代码从一处运行到另一处的时间，即可发现问题。下面是一个使用 Python <a href="https://docs.python.org/3/library/time.html" target="_blank" rel="noopener nofollow"><code>time</code></a> 模块的例子：</p>
+<pre><code class="language-python">import time, random
+n = random.randint(1, 10) * 100
+
+## 获取当前时间 
+start = time.time()
+
+## 做些工作
+print(&quot;Sleeping for {} ms&quot;.format(n))
+time.sleep(n/1000)
+
+## 比较当前时间和起始时间
+print(time.time() - start)
+
+## 输出
+## Sleeping for 500 ms
+## 0.5713930130004883
+</code></pre>
+<p>不过，墙上时间（wall clock time）也可能会有误导性，因为计算机可能同时在运行其他进程，或者在等待某些事件发生。工具通常会区分实际时间、用户时间和系统时间。通常用户时间加系统时间代表了您的进程在 CPU 上实际消耗了多少时间（更详细的解释可以参考 <a href="https://stackoverflow.com/questions/556405/what-do-real-user-and-sys-mean-in-the-output-of-time1" target="_blank" rel="noopener nofollow">这篇文章</a>）。</p>
+<ul>
+<li>真实时间 <em>Real</em> - 程序从开始到结束流逝的墙上时间，包括其他进程使用的时间以及阻塞（例如等待 I/O 或网络）的时间</li>
+<li>用户时间 <em>User</em> - CPU 执行用户态代码所花费的时间</li>
+<li>系统时间 <em>Sys</em> - CPU 执行内核态代码所花费的时间</li>
+</ul>
+<p>例如，试着写一个执行 HTTP 请求的命令，并在命令前加上 <a href="http://man7.org/linux/man-pages/man1/time.1.html" target="_blank" rel="noopener nofollow"><code>time</code></a>。网络不好的情况下您可能会看到下面的输出结果。请求花费了 2 秒多才完成，但是进程仅花费了 15 毫秒的 CPU 用户时间和 12 毫秒的 CPU 内核时间。</p>
+<pre><code class="language-bash">$ time curl https://missing.csail.mit.edu &amp;&gt; /dev/null
+real    0m2.561s
+user    0m0.015s
+sys     0m0.012s
+</code></pre>
+<h3 id="性能分析工具profilers">性能分析工具（profilers）</h3>
+<h4 id="cpu">CPU</h4>
+<p>大多数情况下，当人们提及性能分析工具的时候，通常指的是 CPU 性能分析工具。
+CPU 性能分析工具有两种： 追踪分析器（<em>tracing</em>）及采样分析器（<em>sampling</em>）。
+追踪分析器 会记录程序的每一次函数调用，而采样分析器则只会周期性的监测（通常为每毫秒）您的程序并记录程序堆栈。它们使用这些记录来生成统计信息，显示程序在哪些事情上花费了最多的时间。如果您希望了解更多相关信息，可以参考 <a href="https://jvns.ca/blog/2017/12/17/how-do-ruby---python-profilers-work-" target="_blank" rel="noopener nofollow">这篇</a> 介绍性的文章。</p>
+<p>大多数的编程语言都有一些基于命令行的分析器，我们可以使用它们来分析代码。它们通常可以集成在 IDE 中，但是本节课我们会专注于这些命令行工具本身。</p>
+<p>在 Python 中，我们使用 <code>cProfile</code> 模块来分析每次函数调用所消耗的时间。 在下面的例子中，我们实现了一个基础的 grep 命令：</p>
+<pre><code class="language-python">#!/usr/bin/env python
+
+import sys, re
+
+def grep(pattern, file):
+    with open(file, 'r') as f:
+        print(file)
+        for i, line in enumerate(f.readlines()):
+            pattern = re.compile(pattern)
+            match = pattern.search(line)
+            if match is not None:
+                print(&quot;{}: {}&quot;.format(i, line), end=&quot;&quot;)
+
+if __name__ == '__main__':
+    times = int(sys.argv[1])
+    pattern = sys.argv[2]
+    for i in range(times):
+        for file in sys.argv[3:]:
+            grep(pattern, file)
+</code></pre>
+<p>我们可以使用下面的命令来对这段代码进行分析。通过它的输出我们可以知道，IO 消耗了大量的时间，编译正则表达式也比较耗费时间。因为正则表达式只需要编译一次，我们可以将其移动到 for 循环外面来改进性能。</p>
+<pre><code>$ python -m cProfile -s tottime grep.py 1000 '^(import|\s*def)[^,]*$' *.py
+
+[omitted program output]
+
+ ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   8000    0.266    0.000    0.292    0.000 {built-in method io.open}
+   8000    0.153    0.000    0.894    0.000 grep.py:5(grep)
+  17000    0.101    0.000    0.101    0.000 {built-in method builtins.print}
+   8000    0.100    0.000    0.129    0.000 {method 'readlines' of '_io._IOBase' objects}
+  93000    0.097    0.000    0.111    0.000 re.py:286(_compile)
+  93000    0.069    0.000    0.069    0.000 {method 'search' of '_sre.SRE_Pattern' objects}
+  93000    0.030    0.000    0.141    0.000 re.py:231(compile)
+  17000    0.019    0.000    0.029    0.000 codecs.py:318(decode)
+      1    0.017    0.017    0.911    0.911 grep.py:3(&lt;module&gt;)
+
+[omitted lines]
+</code></pre>
+<p>关于 Python 的 <code>cProfile</code> 分析器（以及其他一些类似的分析器），需要注意的是它显示的是每次函数调用的时间。看上去可能快到反直觉，尤其是如果您在代码里面使用了第三方的函数库，因为内部函数调用也会被看作函数调用。</p>
+<p>更加符合直觉的显示分析信息的方式是包括每行代码的执行时间，这也是 <em>行分析器</em> 的工作。例如，下面这段 Python 代码会向本课程的网站发起一个请求，然后解析响应返回的页面中的全部 URL：</p>
+<pre><code class="language-python">#!/usr/bin/env python
+import requests
+from bs4 import BeautifulSoup
+
+## 这个装饰器会告诉行分析器 
+## 我们想要分析这个函数
+@profile
+def get_urls():
+    response = requests.get('https://missing.csail.mit.edu')
+    s = BeautifulSoup(response.content, 'lxml')
+    urls = []
+    for url in s.find_all('a'):
+        urls.append(url['href'])
+
+if __name__ == '__main__':
+    get_urls()
+</code></pre>
+<p>如果我们使用 Python 的 <code>cProfile</code> 分析器，我们会得到超过 2500 行的输出结果，即使对其进行排序，我仍然搞不懂时间到底都花在哪了。如果我们使用 <a href="https://github.com/pyutils/line_profiler" target="_blank" rel="noopener nofollow"><code>line_profiler</code></a>，它会基于行来显示时间：</p>
+<pre><code class="language-bash">$ kernprof -l -v a.py
+Wrote profile results to urls.py.lprof
+Timer unit: 1e-06 s
+
+Total time: 0.636188 s
+File: a.py
+Function: get_urls at line 5
+
+Line #  Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+ 5                                           @profile
+ 6                                           def get_urls():
+ 7         1     613909.0 613909.0     96.5      response = requests.get('https://missing.csail.mit.edu')
+ 8         1      21559.0  21559.0      3.4      s = BeautifulSoup(response.content, 'lxml')
+ 9         1          2.0      2.0      0.0      urls = []
+10        25        685.0     27.4      0.1      for url in s.find_all('a'):
+11        24         33.0      1.4      0.0          urls.append(url['href'])
+</code></pre>
+<h4 id="内存">内存</h4>
+<p>像 C 或者 C++ 这样的语言，内存泄漏会导致您的程序在使用完内存后不去释放它。为了应对内存类的 Bug，我们可以使用类似 <a href="https://valgrind.org/" target="_blank" rel="noopener nofollow">Valgrind</a> 这样的工具来检查内存泄漏问题。</p>
+<p>对于 Python 这类具有垃圾回收机制的语言，内存分析器也是很有用的，因为对于某个对象来说，只要有指针还指向它，那它就不会被回收。</p>
+<p>下面这个例子及其输出，展示了 <a href="https://pypi.org/project/memory-profiler/" target="_blank" rel="noopener nofollow">memory-profiler</a> 是如何工作的（注意装饰器和 <code>line-profiler</code> 类似）。</p>
+<pre><code class="language-python">@profile
+def my_func():
+    a = [1] * (10 ** 6)
+    b = [2] * (2 * 10 ** 7)
+    del b
+    return a
+
+if __name__ == '__main__':
+    my_func()
+</code></pre>
+<pre><code class="language-bash">$ python -m memory_profiler example.py
+Line #    Mem usage  Increment   Line Contents
+==============================================
+     3                           @profile
+     4      5.97 MB    0.00 MB   def my_func():
+     5     13.61 MB    7.64 MB       a = [1] * (10 ** 6)
+     6    166.20 MB  152.59 MB       b = [2] * (2 * 10 ** 7)
+     7     13.61 MB -152.59 MB       del b
+     8     13.61 MB    0.00 MB       return a
+</code></pre>
+<h4 id="事件分析">事件分析</h4>
+<p>在我们使用 <code>strace</code> 调试代码的时候，您可能会希望忽略一些特殊的代码并希望在分析时将其当作黑盒处理。<a href="http://man7.org/linux/man-pages/man1/perf.1.html" target="_blank" rel="noopener nofollow"><code>perf</code></a> 命令将 CPU 的区别进行了抽象，它不会报告时间和内存的消耗，而是报告与您的程序相关的系统事件。</p>
+<p>例如，<code>perf</code> 可以报告不佳的缓存局部性（poor cache locality）、大量的页错误（page faults）或活锁（livelocks）。下面是关于常见命令的简介：</p>
+<ul>
+<li><code>perf list</code> - 列出可以被 pref 追踪的事件；</li>
+<li><code>perf stat COMMAND ARG1 ARG2</code> - 收集与某个进程或指令相关的事件；</li>
+<li><code>perf record COMMAND ARG1 ARG2</code> - 记录命令执行的采样信息并将统计数据储存在 <code>perf.data</code> 中；</li>
+<li><code>perf report</code> - 格式化并打印 <code>perf.data</code> 中的数据。</li>
+</ul>
+<h4 id="可视化">可视化</h4>
+<p>使用分析器来分析真实的程序时，由于软件的复杂性，其输出结果中将包含大量的信息。人类是一种视觉动物，非常不善于阅读大量的文字。因此很多工具都提供了可视化分析器输出结果的功能。</p>
+<p>对于采样分析器来说，常见的显示 CPU 分析数据的形式是 <a href="http://www.brendangregg.com/flamegraphs.html" target="_blank" rel="noopener nofollow">火焰图</a>，火焰图会在 Y 轴显示函数调用关系，并在 X 轴显示其耗时的比例。火焰图同时还是可交互的，您可以深入程序的某一具体部分，并查看其栈追踪（您可以尝试点击下面的图片）。</p>
+<p><a href="http://www.brendangregg.com/FlameGraphs/cpu-bash-flamegraph.svg" target="_blank" rel="noopener nofollow"><img loading="lazy" decoding="async" src="http://www.brendangregg.com/FlameGraphs/cpu-bash-flamegraph.svg" alt="FlameGraph" /></a></p>
+<p>调用图和控制流图可以显示子程序之间的关系，它将函数作为节点并把函数调用作为边。将它们和分析器的信息（例如调用次数、耗时等）放在一起使用时，调用图会变得非常有用，它可以帮助我们分析程序的流程。
+在 Python 中您可以使用 <a href="http://pycallgraph.slowchop.com/en/master/" target="_blank" rel="noopener nofollow"><code>pycallgraph</code></a> 来生成这些图片。</p>
+<p><img loading="lazy" decoding="async" src="https://upload.wikimedia.org/wikipedia/commons/2/2f/A_Call_Graph_generated_by_pycallgraph.png" alt="Call Graph" /></p>
+<h3 id="资源监控">资源监控</h3>
+<p>有时候，分析程序性能的第一步是搞清楚它所消耗的资源。程序变慢通常是因为它所需要的资源不够了。例如，没有足够的内存或者网络连接变慢的时候。</p>
+<p>有很多很多的工具可以被用来显示不同的系统资源，例如 CPU 占用、内存使用、网络、磁盘使用等。</p>
+<ul>
+<li><strong>通用监控</strong> - 最流行的工具要数 <a href="https://htop.dev/" target="_blank" rel="noopener nofollow"><code>htop</code></a>, 了，它是 <a href="http://man7.org/linux/man-pages/man1/top.1.html" target="_blank" rel="noopener nofollow"><code>top</code></a> 的改进版。<code>htop</code> 可以显示当前运行进程的多种统计信息。<code>htop</code> 有很多选项和快捷键，常见的有：<code>&lt;F6&gt;</code> 进程排序、 <code>t</code> 显示树状结构和 <code>h</code> 打开或折叠线程。 还可以留意一下 <a href="https://nicolargo.github.io/glances/" target="_blank" rel="noopener nofollow"><code>glances</code></a> ，它的实现类似但是用户界面更好。如果需要合并测量全部的进程， <a href="http://dag.wiee.rs/home-made/dstat/" target="_blank" rel="noopener nofollow"><code>dstat</code></a> 是也是一个非常好用的工具，它可以实时地计算不同子系统资源的度量数据，例如 I/O、网络、 CPU 利用率、上下文切换等等；</li>
+<li><strong>I/O 操作</strong> - <a href="http://man7.org/linux/man-pages/man8/iotop.8.html" target="_blank" rel="noopener nofollow"><code>iotop</code></a> 可以显示实时 I/O 占用信息而且可以非常方便地检查某个进程是否正在执行大量的磁盘读写操作；</li>
+<li><strong>磁盘使用</strong> - <a href="http://man7.org/linux/man-pages/man1/df.1.html" target="_blank" rel="noopener nofollow"><code>df</code></a> 可以显示每个分区的信息，而 <a href="http://man7.org/linux/man-pages/man1/du.1.html" target="_blank" rel="noopener nofollow"><code>du</code></a> 则可以显示当前目录下每个文件的磁盘使用情况（ <strong>d</strong> isk <strong>u</strong> sage）。<code>-h</code> 选项可以使命令以对人类（<strong>h</strong> uman）更加友好的格式显示数据；<a href="https://dev.yorhel.nl/ncdu" target="_blank" rel="noopener nofollow"><code>ncdu</code></a> 是一个交互性更好的 <code>du</code> ，它可以让您在不同目录下导航、删除文件和文件夹；</li>
+<li><strong>内存使用</strong> - <a href="http://man7.org/linux/man-pages/man1/free.1.html" target="_blank" rel="noopener nofollow"><code>free</code></a> 可以显示系统当前空闲的内存。内存也可以使用 <code>htop</code> 这样的工具来显示；</li>
+<li><strong>打开文件</strong> - <a href="http://man7.org/linux/man-pages/man8/lsof.8.html" target="_blank" rel="noopener nofollow"><code>lsof</code></a>  可以列出被进程打开的文件信息。 当我们需要查看某个文件是被哪个进程打开的时候，这个命令非常有用；</li>
+<li><strong>网络连接和配置</strong> - <a href="http://man7.org/linux/man-pages/man8/ss.8.html" target="_blank" rel="noopener nofollow"><code>ss</code></a> 能帮助我们监控网络包的收发情况以及网络接口的显示信息。<code>ss</code> 常见的一个使用场景是找到端口被进程占用的信息。如果要显示路由、网络设备和接口信息，您可以使用 <a href="http://man7.org/linux/man-pages/man8/ip.8.html" target="_blank" rel="noopener nofollow"><code>ip</code></a> 命令。注意，<code>netstat</code> 和 <code>ifconfig</code> 这两个命令已经被前面那些工具所代替了。</li>
+<li><strong>网络使用</strong> -  <a href="https://github.com/raboof/nethogs" target="_blank" rel="noopener nofollow"><code>nethogs</code></a> 和 <a href="http://www.ex-parrot.com/pdw/iftop/" target="_blank" rel="noopener nofollow"><code>iftop</code></a> 是非常好的用于对网络占用进行监控的交互式命令行工具。</li>
+</ul>
+<p>如果您希望测试一下这些工具，您可以使用 <a href="https://linux.die.net/man/1/stress" target="_blank" rel="noopener nofollow"><code>stress</code></a> 命令来为系统人为地增加负载。</p>
+<h4 id="专用工具">专用工具</h4>
+<p>有时候，您只需要对黑盒程序进行基准测试，并依此对软件选择进行评估。
+类似 <a href="https://github.com/sharkdp/hyperfine" target="_blank" rel="noopener nofollow"><code>hyperfine</code></a> 这样的命令行可以帮您快速进行基准测试。例如，我们在 shell 工具和脚本那一节课中我们推荐使用 <code>fd</code> 来代替 <code>find</code>。我们这里可以用 <code>hyperfine</code> 来比较一下它们。</p>
+<p>例如，下面的例子中，我们可以看到 <code>fd</code> 比 <code>find</code> 要快 20 倍。</p>
+<pre><code class="language-bash">$ hyperfine --warmup 3 'fd -e jpg' 'find . -iname &quot;*.jpg&quot;'
+Benchmark #1: fd -e jpg
+  Time (mean ± σ):      51.4 ms ±   2.9 ms    [User: 121.0 ms, System: 160.5 ms]
+  Range (min … max):    44.2 ms …  60.1 ms    56 runs
+
+Benchmark #2: find . -iname &quot;*.jpg&quot;
+  Time (mean ± σ):      1.126 s ±  0.101 s    [User: 141.1 ms, System: 956.1 ms]
+  Range (min … max):    0.975 s …  1.287 s    10 runs
+
+Summary
+  'fd -e jpg' ran
+   21.89 ± 2.33 times faster than 'find . -iname &quot;*.jpg&quot;'
+</code></pre>
+<p>和 debug 一样，浏览器也包含了很多不错的性能分析工具，可以用来分析页面加载，让我们可以搞清楚时间都消耗在什么地方（加载、渲染、脚本等等）。 更多关于 <a href="https://developer.mozilla.org/en-US/docs/Mozilla/Performance/Profiling_with_the_Built-in_Profiler" target="_blank" rel="noopener nofollow">Firefox</a> 和 <a href="https://developers.google.com/web/tools/chrome-devtools/rendering-tools" target="_blank" rel="noopener nofollow">Chrome</a> 的信息可以点击链接。</p>
+<h2 id="课后练习">课后练习</h2>
+<p><a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">习题解答</a></p>
+<h3 id="调试">调试</h3>
+<ol>
+<li><p>使用 Linux 上的 <code>journalctl</code> 或 macOS 上的 <code>log show</code> 命令来获取最近一天中超级用户的登录信息及其所执行的指令。如果找不到相关信息，您可以执行一些无害的命令，例如 <code>sudo ls</code> 然后再次查看。</p>
+</li>
+<li><p>学习 <a href="https://github.com/spiside/pdb-tutorial" target="_blank" rel="noopener nofollow">这份</a> <code>pdb</code> 实践教程并熟悉相关的命令。更深入的信息您可以参考 <a href="https://realpython.com/python-debugging-pdb" target="_blank" rel="noopener nofollow">这份</a> 教程。</p>
+</li>
+<li><p>安装 <a href="https://www.shellcheck.net/" target="_blank" rel="noopener nofollow"><code>shellcheck</code></a> 并尝试对下面的脚本进行检查。这段代码有什么问题吗？请修复相关问题。在您的编辑器中安装一个 linter 插件，这样它就可以自动地显示相关警告信息。</p>
+<pre><code class="language-bash">#!/bin/sh
+## Example: a typical script with several problems
+for f in $(ls *.m3u)
+do
+  grep -qi hq.*mp3 $f \
+    &amp;&amp; echo -e 'Playlist $f contains a HQ file in mp3 format'
+done
+</code></pre>
+</li>
+<li><p>(进阶题) 请阅读 <a href="https://undo.io/resources/reverse-debugging-whitepaper/" target="_blank" rel="noopener nofollow">可逆调试</a> 并尝试创建一个可以工作的例子（使用 <a href="https://rr-project.org/" target="_blank" rel="noopener nofollow"><code>rr</code></a> 或 <a href="https://morepypy.blogspot.com/2016/07/reverse-debugging-for-python.html" target="_blank" rel="noopener nofollow"><code>RevPDB</code></a>）。</p>
+</li>
+</ol>
+<h3 id="性能分析">性能分析</h3>
+<ol>
+<li><p><a href="files/sorts.py">这里</a> 有一些排序算法的实现。请使用 <a href="https://docs.python.org/3/library/profile.html" target="_blank" rel="noopener nofollow"><code>cProfile</code></a> 和 <a href="https://github.com/pyutils/line_profiler" target="_blank" rel="noopener nofollow"><code>line_profiler</code></a> 来比较插入排序和快速排序的性能。两种算法的瓶颈分别在哪里？然后使用 <code>memory_profiler</code> 来检查内存消耗，为什么插入排序更好一些？然后再看看原地排序版本的快排。附加题：使用 <code>perf</code> 来查看不同算法的循环次数及缓存命中及丢失情况。</p>
+</li>
+<li><p>这里有一些用于计算斐波那契数列 Python 代码，它为计算每个数字都定义了一个函数：</p>
+<pre><code class="language-python">#!/usr/bin/env python
+def fib0(): return 0
+
+def fib1(): return 1
+
+s = &quot;&quot;&quot;def fib{}(): return fib{}() + fib{}()&quot;&quot;&quot;
+
+if __name__ == '__main__':
+
+    for n in range(2, 10):
+        exec(s.format(n, n-1, n-2))
+    # from functools import lru_cache
+    # for n in range(10):
+    #     exec(&quot;fib{} = lru_cache(1)(fib{})&quot;.format(n, n))
+    print(eval(&quot;fib9()&quot;))
+</code></pre>
+<p>将代码拷贝到文件中使其变为一个可执行的程序。首先安装 <a href="http://pycallgraph.slowchop.com/en/master/" target="_blank" rel="noopener nofollow"><code>pycallgraph</code></a> 和 <a href="http://graphviz.org/" target="_blank" rel="noopener nofollow"><code>graphviz</code></a>(如果您能够执行 <code>dot</code>, 则说明已经安装了 GraphViz.)。并使用 <code>pycallgraph graphviz -- ./fib.py</code> 来执行代码并查看 <code>pycallgraph.png</code> 这个文件。<code>fib0</code> 被调用了多少次？我们可以通过记忆法来对其进行优化。将注释掉的部分放开，然后重新生成图片。这回每个 <code>fibN</code> 函数被调用了多少次？</p>
+</li>
+<li><p>我们经常会遇到的情况是某个我们希望去监听的端口已经被其他进程占用了。让我们通过进程的 PID 查找相应的进程。首先执行 <code>python -m http.server 4444</code> 启动一个最简单的 web 服务器来监听 <code>4444</code> 端口。在另外一个终端中，执行 <code>lsof | grep LISTEN</code> 打印出所有监听端口的进程及相应的端口。找到对应的 PID 然后使用 <code>kill &lt;PID&gt;</code> 停止该进程。</p>
+</li>
+<li><p>限制进程资源也是一个非常有用的技术。执行 <code>stress -c 3</code> 并使用 <code>htop</code> 对 CPU 消耗进行可视化。现在，执行 <code>taskset --cpu-list 0,2 stress -c 3</code> 并可视化。<code>stress</code> 占用了 3 个 CPU 吗？为什么没有？阅读 <a href="http://man7.org/linux/man-pages/man1/taskset.1.html" target="_blank" rel="noopener nofollow"><code>man taskset</code></a> 来寻找答案。附加题：使用 <a href="http://man7.org/linux/man-pages/man7/cgroups.7.html" target="_blank" rel="noopener nofollow"><code>cgroups</code></a> 来实现相同的操作，限制 <code>stress -m</code> 的内存使用。</p>
+</li>
+<li><p>(进阶题) <code>curl ipinfo.io</code> 命令或执行 HTTP 请求并获取关于您 IP 的信息。打开 <a href="https://www.wireshark.org/" target="_blank" rel="noopener nofollow">Wireshark</a> 并抓取 <code>curl</code> 发起的请求和收到的回复报文。（提示：可以使用 <code>http</code> 进行过滤，只显示 HTTP 报文）</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2020-version-control.html">← 版本控制(Git)</a><a href="2020-metaprogramming.html">元编程 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>数据整理 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="数据整理：您是否曾经有过这样的需求，将某种格式存储的数据转换成另外一种格式? 肯定有过，对吧！ 这也正是我们这节课所要讲授的主要内容。具体来讲，我们需要不断地对数据进行处理，直…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="数据整理 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="数据整理：您是否曾经有过这样的需求，将某种格式存储的数据转换成另外一种格式? 肯定有过，对吧！ 这也正是我们这节课所要讲授的主要内容。具体来讲，我们需要不断地对数据进行处理，直…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2020-data-wrangling.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2020-data-wrangling.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">14 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">数据整理</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=sz_dsktIjt4" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/missing-notes-and-solutions/2020/solutions/data-wrangling-solution" target="_blank" rel="noopener nofollow">习题解答</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html" class="cur">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>您是否曾经有过这样的需求，将某种格式存储的数据转换成另外一种格式? 肯定有过，对吧！
+这也正是我们这节课所要讲授的主要内容。具体来讲，我们需要不断地对数据进行处理，直到得到我们想要的最终结果。</p>
+<p>在之前的课程中，其实我们已经接触到了一些数据整理的基本技术。可以这么说，每当您使用管道运算符的时候，其实就是在进行某种形式的数据整理。</p>
+<p>例如这样一条命令 <code>journalctl | grep -i intel</code>，它会找到所有包含 intel（不区分大小写）的系统日志。您可能并不认为这是数据整理，但是它确实将某种形式的数据（全部系统日志）转换成了另外一种形式的数据（仅包含 intel 的日志）。大多数情况下，数据整理需要您能够明确哪些工具可以被用来达成特定数据整理的目的，并且明白如何组合使用这些工具。</p>
+<p>让我们从头讲起。既然是学习数据整理，那有两样东西自然是必不可少的：用来整理的数据以及相关的应用场景。日志处理通常是一个比较典型的使用场景，因为我们经常需要在日志中查找某些信息，这种情况下通读日志是不现实的。现在，让我们研究一下系统日志，看看哪些用户曾经尝试过登录我们的服务器：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+</code></pre>
+<p>内容太多了。现在让我们把涉及 sshd 的信息过滤出来：</p>
+<pre><code class="language-bash">ssh myserver journalctl | grep sshd
+</code></pre>
+<p>注意，这里我们使用管道将一个远程服务器上的文件传递给本机的 <code>grep</code> 程序！
+<code>ssh</code> 太牛了，下一节课我们会讲授命令行环境，届时我们会详细讨论 <code>ssh</code> 的相关内容。此时我们打印出的内容，仍然比我们需要的要多得多，读起来也非常费劲。我们来改进一下：</p>
+<pre><code class="language-bash">ssh myserver 'journalctl | grep sshd | grep &quot;Disconnected from&quot;' | less
+</code></pre>
+<p>多出来的引号是什么作用呢？这么说吧，我们的日志是一个非常大的文件，把这么大的文件流直接传输到我们本地的电脑上再进行过滤是对流量的一种浪费。因此我们采取另外一种方式，我们先在远端机器上过滤文本内容，然后再将结果传输到本机。 <code>less</code> 为我们创建来一个文件分页器，使我们可以通过翻页的方式浏览较长的文本。为了进一步节省流量，我们甚至可以将当前过滤出的日志保存到文件中，这样后续就不需要再次通过网络访问该文件了：</p>
+<pre><code class="language-console">$ ssh myserver 'journalctl | grep sshd | grep &quot;Disconnected from&quot;' &gt; ssh.log
+$ less ssh.log
+</code></pre>
+<p>过滤结果中仍然包含不少没用的数据。我们有很多办法可以删除这些无用的数据，但是让我们先研究一下 <code>sed</code> 这个非常强大的工具。</p>
+<p><code>sed</code> 是一个基于文本编辑器 <code>ed</code> 构建的 &quot;流编辑器&quot; 。在 <code>sed</code> 中，您基本上是利用一些简短的命令来修改文件，而不是直接操作文件的内容（尽管您也可以选择这样做）。相关的命令非常多，但是最常用的是 <code>s</code>，即 <em>替换</em> 命令，例如我们可以这样写：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed 's/.*Disconnected from //'
+</code></pre>
+<p>上面这段命令中，我们使用了一段简单的 <em>正则表达式</em>。正则表达式是一种非常强大的工具，可以让我们基于某种模式来对字符串进行匹配。<code>s</code> 命令的语法如下：<code>s/REGEX/SUBSTITUTION/</code>, 其中 <code>REGEX</code> 部分是我们需要使用的正则表达式，而 <code>SUBSTITUTION</code> 是用于替换匹配结果的文本。</p>
+<p>（您可能会从我们的 Vim <a href="2020-editors.html#advanced-vim">讲座笔记</a> 中的&quot;搜索和替换&quot;部分认出这种语法！实际上，Vim 使用的搜索和替换语法与 <code>sed</code> 的替换命令相似。学习一个工具通常有助于您更熟练地使用其他工具。）</p>
+<h3 id="正则表达式">正则表达式</h3>
+<p>正则表达式非常常见也非常有用，值得您花些时间去理解它。让我们从这一句正则表达式开始学习： <code>/.*Disconnected from /</code>。正则表达式通常以（尽管并不总是） <code>/</code> 开始和结束。大多数的 ASCII 字符都表示它们本来的含义，但是有一些字符确实具有表示匹配行为的“特殊”含义。不同字符所表示的含义，根据正则表达式的实现方式不同，也会有所变化，这一点确实令人沮丧。常见的模式有：</p>
+<ul>
+<li><code>.</code>  除换行符之外的 &quot;任意单个字符&quot;</li>
+<li><code>*</code> 匹配前面字符零次或多次</li>
+<li><code>+</code> 匹配前面字符一次或多次</li>
+<li><code>[abc]</code> 匹配 <code>a</code>, <code>b</code> 和 <code>c</code> 中的任意一个</li>
+<li><code>(RX1|RX2)</code> 任何能够匹配 <code>RX1</code> 或 <code>RX2</code> 的结果</li>
+<li><code>^</code> 行首</li>
+<li><code>$</code> 行尾</li>
+</ul>
+<p><code>sed</code> 的正则表达式有些时候是比较奇怪的，它需要你在这些模式前添加 <code>\</code> 才能使其具有特殊含义。或者，您也可以添加 <code>-E</code> 选项来支持这些匹配。</p>
+<p>回过头我们再看 <code>/.*Disconnected from /</code>，我们会发现这个正则表达式可以匹配任何以若干任意字符开头，并接着包含 &quot;Disconnected from&quot; 的字符串。这也正是我们所希望的。但是请注意，正则表达式并不容易写对。如果有人将 &quot;Disconnected from&quot; 作为自己的用户名会怎样呢？</p>
+<pre><code>Jan 17 03:13:00 thesquareplanet.com sshd[2631]: Disconnected from invalid user Disconnected from 46.97.239.16 port 55920 [preauth]
+</code></pre>
+<p>正则表达式会如何匹配？<code>*</code> 和 <code>+</code> 在默认情况下是贪婪模式，也就是说，它们会尽可能多的匹配文本。因此对上述字符串的匹配结果如下：</p>
+<pre><code>46.97.239.16 port 55920 [preauth]
+</code></pre>
+<p>这可不是我们想要的结果。对于某些正则表达式的实现来说，您可以给 <code>*</code> 或 <code>+</code> 增加一个 <code>?</code> 后缀使其变成非贪婪模式，但是很可惜 <code>sed</code> 并不支持该后缀。不过，我们可以切换到
+perl 的命令行模式，该模式支持编写这样的正则表达式：</p>
+<pre><code class="language-bash">perl -pe 's/.*?Disconnected from //'
+</code></pre>
+<p>让我们回到 <code>sed</code> 命令并使用它完成后续的任务，毕竟对于这一类任务，<code>sed</code> 是最常见的工具。<code>sed</code> 还可以非常方便的做一些事情，例如打印匹配后的内容，一次调用中进行多次替换搜索等。但是这些内容我们并不会在此进行介绍。<code>sed</code> 本身是一个非常全能的工具，但是在具体功能上往往能找到更好的工具作为替代品。</p>
+<p>好的，我们还需要去掉用户名后面的后缀，应该如何操作呢？</p>
+<p>想要匹配用户名后面的文本，尤其是当这里的用户名可以包含空格时，这个问题变得非常棘手！这里我们需要做的是匹配 <em>一整行</em>：</p>
+<pre><code class="language-bash"> | sed -E 's/.*Disconnected from (invalid |authenticating )?user .* [^ ]+ port [0-9]+( \[preauth\])?$//'
+</code></pre>
+<p>让我们借助正则表达式在线调试工具 <a href="https://regex101.com/r/qqbZqh/2" target="_blank" rel="noopener nofollow">regex debugger</a> 来理解这段表达式。OK，开始的部分和以前是一样的，随后，我们匹配两种类型的“user”（在日志中基于两种前缀区分）。再然后我们匹配属于用户名的所有字符。接着，再匹配任意一个单词（<code>[^ ]+</code> 会匹配任意非空且不包含空格的序列）。紧接着后面匹配单“port”和它后面的一串数字，以及可能存在的后缀 <code>[preauth]</code>，最后再匹配行尾。</p>
+<p>注意，这样做的话，即使用户名是“Disconnected from”，对匹配结果也不会有任何影响，您知道这是为什么吗？</p>
+<p>问题还没有完全解决，日志的内容全部被替换成了空字符串，整个日志的内容因此都被删除了。我们实际上希望能够将用户名 <em>保留</em> 下来。对此，我们可以使用“捕获组（capture groups）”来完成。被圆括号内的正则表达式匹配到的文本，都会被存入一系列以编号区分的捕获组中。捕获组的内容可以在替换字符串时使用（有些正则表达式的引擎甚至支持替换表达式本身），例如 <code>\1</code>、 <code>\2</code>、<code>\3</code> 等等，因此可以使用如下命令：</p>
+<pre><code class="language-bash"> | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+</code></pre>
+<p>想必您已经意识到了，为了完成某种匹配，我们最终可能会写出非常复杂的正则表达式。例如，这里有一篇关于如何匹配电子邮箱地址的文章 <a href="https://www.regular-expressions.info/email.html" target="_blank" rel="noopener nofollow">e-mail address</a>，匹配电子邮箱可一点 <a href="https://emailregex.com/" target="_blank" rel="noopener nofollow">也不简单</a>。网络上还有很多关于如何匹配电子邮箱地址的 <a href="https://stackoverflow.com/questions/201323/how-to-validate-an-email-address-using-a-regular-expression/1917982" target="_blank" rel="noopener nofollow">讨论</a>。人们还为其编写了 <a href="https://fightingforalostcause.net/content/misc/2006/compare-email-regex.php" target="_blank" rel="noopener nofollow">测试用例</a> 及 <a href="https://mathiasbynens.be/demo/url-regex" target="_blank" rel="noopener nofollow">测试矩阵</a>。您甚至可以编写一个用于判断一个数 <a href="https://www.noulakaz.net/2007/03/18/a-regular-expression-to-check-for-prime-numbers/" target="_blank" rel="noopener nofollow">是否为质数</a> 的正则表达式。</p>
+<p>正则表达式是出了名的难以写对，但是它仍然会是您强大的常备工具之一。</p>
+<h3 id="回到数据整理">回到数据整理</h3>
+<p>OK，现在我们有如下表达式：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+</code></pre>
+<p><code>sed</code> 还可以做很多各种各样有趣的事情，例如文本注入：(使用 <code>i</code> 命令)，打印特定的行 (使用 <code>p</code> 命令)，基于索引选择特定行等等。详情请见 <code>man sed</code>!</p>
+<p>现在，我们已经得到了一个包含用户名的列表，列表中的用户都曾经尝试过登录我们的系统。但这还不够，让我们过滤出那些最常出现的用户：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+ | sort | uniq -c
+</code></pre>
+<p><code>sort</code> 会对其输入数据进行排序。<code>uniq -c</code> 会把连续出现的行折叠为一行并使用出现次数作为前缀。我们希望按照出现次数排序，过滤出最常出现的用户名：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+ | sort | uniq -c
+ | sort -nk1,1 | tail -n10
+</code></pre>
+<p><code>sort -n</code> 会按照数字顺序对输入进行排序（默认情况下是按照字典序排序
+<code>-k1,1</code> 则表示“仅基于以空格分割的第一列进行排序”。<code>,n</code> 部分表示“仅排序到第 n 个部分”，默认情况是到行尾。就本例来说，针对整个行进行排序也没有任何问题，我们这里主要是为了学习这一用法！</p>
+<p>如果我们希望得到登录次数最少的用户，我们可以使用 <code>head</code> 来代替 <code>tail</code>。或者使用 <code>sort -r</code> 来进行倒序排序。</p>
+<p>相当不错。但我们只想获取用户名，而且不要一行一个地显示。</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+ | sort | uniq -c
+ | sort -nk1,1 | tail -n10
+ | awk '{print $2}' | paste -sd,
+</code></pre>
+<p>如果您使用的是 MacOS：注意这个命令并不能配合 MacOS 系统默认的 BSD <code>paste</code> 使用。参考 <a href="https://missing-semester-cn.github.io/2020/course-shell/" target="_blank" rel="noopener nofollow">课程概览与 shell</a> 的习题内容获取更多相关信息。</p>
+<p>我们可以利用 <code>paste</code> 命令来合并行(<code>-s</code>)，并指定一个分隔符进行分割 (<code>-d</code>)，那 <code>awk</code> 的作用又是什么呢？</p>
+<h3 id="awk----另外一种编辑器">awk -- 另外一种编辑器</h3>
+<p><code>awk</code> 其实是一种编程语言，只不过它碰巧非常善于处理文本。关于 <code>awk</code> 可以介绍的内容太多了，限于篇幅，这里我们仅介绍一些基础知识。</p>
+<p>首先， <code>{print $2}</code> 的作用是什么？ <code>awk</code> 程序接受一个模式串（可选）和一个代码块，指定当模式匹配时该做何种操作。我们这里用的是默认的模式串，即匹配所有行。
+在代码块中，<code>$0</code> 表示整行的内容，<code>$1</code> 到 <code>$n</code> 为一行中的 n 个域，域的分割基于 <code>awk</code> 的域分隔符（默认是空格，可以通过 <code>-F</code> 来修改）。在这个例子中，我们的代码意思是：对于每一行文本，打印其第二个部分，也就是用户名。</p>
+<p>让我们康康，还有什么炫酷的操作可以做。让我们统计有多少用户名以 <code>c</code> 开头，<code>e</code> 结尾，并且仅尝试过一次登录的用户。</p>
+<pre><code class="language-bash"> | awk '$1 == 1 &amp;&amp; $2 ~ /^c[^ ]*e$/ { print $2 }' | wc -l
+</code></pre>
+<p>让我们好好分析一下。首先，注意这次我们为 <code>awk</code> 指定了一个匹配模式串（也就是 <code>{...}</code> 前面的那部分内容）。该匹配要求文本的第一部分需要等于 1（这部分刚好是 <code>uniq -c</code> 得到的计数值），然后其第二部分必须满足给定的一个正则表达式。代码块中的内容则表示打印用户名。然后我们使用 <code>wc -l</code> 统计输出结果的行数。</p>
+<p>不过，既然 <code>awk</code> 是一种编程语言，那么则可以这样：</p>
+<pre><code class="language-awk">BEGIN { rows = 0 }
+$1 == 1 &amp;&amp; $2 ~ /^c[^ ]*e$/ { rows += $1 }
+END { print rows }
+</code></pre>
+<p><code>BEGIN</code> 也是一种模式，它会匹配输入的开头（ <code>END</code> 则匹配结尾）。然后，对每一行第一个部分进行累加，最后将结果输出。事实上，我们完全可以抛弃 <code>grep</code> 和 <code>sed</code> ，因为 <code>awk</code> 就可以 <a href="https://backreference.org/2010/02/10/idiomatic-awk" target="_blank" rel="noopener nofollow">解决所有问题</a>。至于怎么做，就留给读者们做课后练习吧。</p>
+<h3 id="分析数据">分析数据</h3>
+<p>想做数学计算也是可以的！例如这样，您可以将每行的数字加起来：</p>
+<pre><code class="language-bash"> | paste -sd+ | bc -l
+</code></pre>
+<p>下面这种更加复杂的表达式也可以：</p>
+<pre><code class="language-bash">echo &quot;2*($(data | paste -sd+))&quot; | bc -l
+</code></pre>
+<p>有多种方式获取统计数据。<a href="https://github.com/nferraz/st" target="_blank" rel="noopener nofollow"><code>st</code></a> 干净利落，但如果您已经安装了 <a href="https://www.r-project.org" target="_blank" rel="noopener nofollow">R</a>：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+ | sort | uniq -c
+ | awk '{print $1}' | R --slave -e 'x &lt;- scan(file=&quot;stdin&quot;, quiet=TRUE); summary(x)'
+</code></pre>
+<p>R 也是一种编程语言，它非常适合被用来进行数据分析和 <a href="https://ggplot2.tidyverse.org/" target="_blank" rel="noopener nofollow">绘制图表</a>。这里我们不会讲的特别详细， 您只需要知道 <code>summary</code> 可以打印某个向量的统计结果。我们将输入的一系列数据存放在一个向量后，利用 R 语言就可以得到我们想要的统计数据。</p>
+<p>如果您希望绘制一些简单的图表， <code>gnuplot</code> 可以帮助到您：</p>
+<pre><code class="language-bash">ssh myserver journalctl
+ | grep sshd
+ | grep &quot;Disconnected from&quot;
+ | sed -E 's/.*Disconnected from (invalid |authenticating )?user (.*) [^ ]+ port [0-9]+( \[preauth\])?$/\2/'
+ | sort | uniq -c
+ | sort -nk1,1 | tail -n10
+ | gnuplot -p -e 'set boxwidth 0.5; plot &quot;-&quot; using 1:xtic(2) with boxes'
+</code></pre>
+<h3 id="利用数据整理来确定参数">利用数据整理来确定参数</h3>
+<p>有时候您要利用数据整理技术从一长串列表里找出你所需要安装或移除的东西。我们之前讨论的相关技术配合 <code>xargs</code> 即可实现：</p>
+<pre><code class="language-bash">rustup toolchain list | grep nightly | grep -vE &quot;nightly-x86&quot; | sed 's/-x86.*//' | xargs rustup toolchain uninstall
+</code></pre>
+<h3 id="整理二进制数据">整理二进制数据</h3>
+<p>虽然到目前为止我们的讨论都是基于文本数据，但对于二进制文件其实同样有用。例如我们可以用 ffmpeg 从相机中捕获一张图片，将其转换成灰度图后通过 SSH 将压缩后的文件发送到远端服务器，并在那里解压、存档并显示。</p>
+<pre><code class="language-bash">ffmpeg -loglevel panic -i /dev/video0 -frames 1 -f image2 -
+ | convert - -colorspace gray -
+ | gzip
+ | ssh mymachine 'gzip -d | tee copy.jpg | env DISPLAY=:0 feh -'
+</code></pre>
+<h2 id="课后练习">课后练习</h2>
+<p><a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">习题解答</a></p>
+<ol>
+<li><p>学习一下这篇简短的 <a href="https://regexone.com/" target="_blank" rel="noopener nofollow">交互式正则表达式教程</a>.</p>
+</li>
+<li><p>统计 words 文件 (<code>/usr/share/dict/words</code>) 中包含至少三个 <code>a</code> 且不以 <code>'s</code> 结尾的单词个数。这些单词中，出现频率前三的末尾两个字母是什么？ <code>sed</code> 的 <code>y</code> 命令，或者 <code>tr</code> 程序也许可以帮你解决大小写的问题。共存在多少种词尾两字母组合？还有一个很 有挑战性的问题：哪个组合从未出现过？</p>
+</li>
+<li><p>进行原地替换听上去很有诱惑力，例如：
+<code>sed s/REGEX/SUBSTITUTION/ input.txt &gt; input.txt</code>。但是这并不是一个明智的做法，为什么呢？还是说只有 <code>sed</code> 是这样的? 查看 <code>man sed</code> 来完成这个问题</p>
+</li>
+<li><p>找出您最近十次开机的开机时间平均数、中位数和最长时间。在 Linux 上需要用到 <code>journalctl</code> ，而在 macOS 上使用 <code>log show</code>。找到每次起到开始和结束时的时间戳。在 Linux 上类似这样操作：</p>
+<pre><code>Logs begin at ...
+</code></pre>
+<p>和</p>
+<pre><code>systemd[577]: Startup finished in ...
+</code></pre>
+<p>在 macOS 上, <a href="https://eclecticlight.co/2018/03/21/macos-unified-log-3-finding-your-way/" target="_blank" rel="noopener nofollow">查找</a>:</p>
+<pre><code>=== system boot:
+</code></pre>
+<p>和</p>
+<pre><code>Previous shutdown cause: 5
+</code></pre>
+</li>
+<li><p>查看之前三次重启启动信息中不同的部分(参见 <code>journalctl</code> 的 <code>-b</code> 选项)。将这一任务分为几个步骤，首先获取之前三次启动的启动日志，也许获取启动日志的命令就有合适的选项可以帮助您提取前三次启动的日志，亦或者您可以使用 <code>sed '0,/STRING/d'</code> 来删除 <code>STRING</code> 匹配到的字符串前面的全部内容。然后，过滤掉每次都不相同的部分，例如时间戳。下一步，重复记录输入行并对其计数(可以使用 <code>uniq</code> )。最后，删除所有出现过 3 次的内容（因为这些内容是三次启动日志中的重复部分）。</p>
+</li>
+<li><p>在网上找一个类似 <a href="https://stats.wikimedia.org/EN/TablesWikipediaZZ.htm" target="_blank" rel="noopener nofollow">这个</a> 或者 <a href="https://ucr.fbi.gov/crime-in-the-u.s/2016/crime-in-the-u.s.-2016/topic-pages/tables/table-1" target="_blank" rel="noopener nofollow">这个</a> 的数据集。或者从 <a href="https://www.springboard.com/blog/free-public-data-sets-data-science-project/" target="_blank" rel="noopener nofollow">这里</a> 找一些。使用 <code>curl</code> 获取数据集并提取其中两列数据，如果您想要获取的是 HTML 数据，那么 <a href="https://github.com/EricChiang/pup" target="_blank" rel="noopener nofollow"><code>pup</code></a> 可能会更有帮助。对于 JSON 类型的数据，可以试试 <a href="https://stedolan.github.io/jq/" target="_blank" rel="noopener nofollow"><code>jq</code></a>。请使用一条指令来找出其中一列的最大值和最小值，用另外一条指令计算两列之间差的总和。</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2020-editors.html">← 编辑器 (Vim)</a><a href="2020-command-line.html">命令行环境 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

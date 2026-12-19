@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>课程概览 + Shell 入门 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="课程概览 + Shell 入门：我们是谁？ 本课程由 Anish、Jon 和 Jose 联合讲授。我们都是 MIT 校友，当年还在读书时就创办了这门 MIT IAP 课程。如有…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="课程概览 + Shell 入门 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="课程概览 + Shell 入门：我们是谁？ 本课程由 Anish、Jon 和 Jose 联合讲授。我们都是 MIT 校友，当年还在读书时就创办了这门 MIT IAP 课程。如有…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-course-shell.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-course-shell.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">2 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">课程概览 + Shell 入门</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=MSgoeuMqUmU" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html" class="cur">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<h2 id="我们是谁">我们是谁？</h2>
+<p>本课程由 <a href="https://anish.io/" target="_blank" rel="noopener nofollow">Anish</a>、<a href="https://thesquareplanet.com/" target="_blank" rel="noopener nofollow">Jon</a> 和 <a href="http://josejg.com/" target="_blank" rel="noopener nofollow">Jose</a> 联合讲授。我们都是 MIT 校友，当年还在读书时就创办了这门 MIT IAP 课程。如有任何问题，欢迎联系我们：<br><a href="mailto:missing-semester@mit.edu">missing-semester@mit.edu</a></p>
+<p>我们不以此课程获得报酬，也不以任何方式将其商业化。所有 <a href="https://missing.csail.mit.edu/" target="_blank" rel="noopener nofollow">课程资料</a> 和 <a href="https://www.youtube.com/@MissingSemester" target="_blank" rel="noopener nofollow">讲座录像</a> 均免费公开。如果你想支持我们，最好的方式就是推荐这门课程。如果你是公司、大学或其他组织，在大规模教学中使用了本课程内容，欢迎邮件告诉我们，我们很希望听到 :)</p>
+<h2 id="课程目的">课程目的</h2>
+<p>作为计算机科学家，我们都知道计算机擅长处理重复性任务。但我们往往忽略了一点：<strong>这个优势同样适用于我们使用计算机本身，而不仅仅是程序执行的计算过程</strong>。我们手头有大量强大的工具，能显著提升工作效率、帮助解决更复杂的问题。可惜的是，大多数人只用到了冰山一角——我们往往只记住几个魔法咒语勉强应付，一旦卡住就盲目地从网上复制粘贴命令。</p>
+<p>本课程致力于 <a href="about.html">解决这个问题</a> 。</p>
+<p>我们想教你如何用好已经熟悉的工具，介绍新工具来丰富你的工具箱，并激发你进一步探索（甚至自己开发）更多工具的热情。这正是我们认为大多数计算机科学课程中缺失的内容。</p>
+<h2 id="课程结构">课程结构</h2>
+<p>本课程是一门免学分课程，包含九场 1 小时的讲座，每场围绕一个 <a href="index.html">特定主题</a> 展开。各讲座之间基本独立，但随着课程推进，我们会假定你已经熟悉前面讲座的内容。我们提供在线讲义，但课堂上可能涵盖讲义中没有的内容（如演示等）。与往年一样，讲座会录制并 <a href="https://www.youtube.com/@MissingSemester" target="_blank" rel="noopener nofollow">在线发布</a>。</p>
+<p>仅用几场 1 小时讲座要涵盖这么多内容，信息密度自然很高。为了让你有时间按自己的节奏消化，每场讲座都附有习题，帮助你掌握核心知识点。我们不设专门的答疑时间，但欢迎你在 <a href="https://ossu.dev/#community" target="_blank" rel="noopener nofollow">OSSU Discord</a> 的 <code>#missing-semester-forum</code> 频道或通过邮件 <a href="mailto:missing-semester@mit.edu">missing-semester@mit.edu</a> 提问。</p>
+<p>由于时间有限，我们无法像正式课程那样详细讲解所有工具。我们会在可能的情况下指引更多资源供你深入探索；如果某个话题特别引起你的兴趣，也随时欢迎联系我们！</p>
+<p>最后，如果你对课程有任何反馈，欢迎邮件告诉我们：<br><a href="mailto:missing-semester@mit.edu">missing-semester@mit.edu</a></p>
+<h2 id="主题一shell">主题一：Shell</h2>
+<h3 id="shell-是什么">Shell 是什么？</h3>
+<p>如今的计算机有多种接收命令的方式：华丽的图形界面、语音输入、AR/VR，以及近期兴起的大语言模型。这些方式在 80% 的场景下都很好用，但它们有一个根本性的局限——你无法点击一个不存在的按钮，也无法发出一条未被编程的语音指令。要充分利用计算机的所有工具，我们需要复古一下，回到一个古老而强大的文本界面：Shell。</p>
+<p>几乎所有你接触到的平台都提供了某种形式的 Shell，其中很多还提供了多个可选 Shell。虽然各 Shell 细节不同，但核心都大同小异：允许你运行程序、向程序传入输入，并以半结构化的方式查看输出。</p>
+<p>要打开 Shell 的<strong>提示符</strong>（即输入命令的地方），首先需要一个<strong>终端</strong>——它是与 Shell 交互的图形界面。你的设备很可能已预装了终端，如果没有也可以安装一个：</p>
+<ul>
+<li><strong>Linux：</strong>按下 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>（适用于大多数发行版），或者在应用菜单中搜索终端（Terminal）。</li>
+<li><strong>Windows：</strong>按下 <kbd>Win</kbd> + <kbd>R</kbd> ，输入 <code>cmd</code> 或 <code>powershell</code> ，然后按下 <kbd>Enter</kbd> 。也可以在开始菜单中搜索终端（Terminal）或命令提示符（Command Prompt）。</li>
+<li><strong>macOS：</strong>按下 <kbd>⌘ Cmd</kbd> + <kbd>Space</kbd> 打开 聚焦（Spotlight），输入终端（Terminal），然后按下 <kbd>Enter</kbd> 。还可以在应用程序→实用工具→终端中找到它。</li>
+</ul>
+<p>在 Linux 和 macOS 上，这通常会打开 Bourne Again Shell，简称 bash。它是最广泛使用的 Shell 之一，语法与许多其他 Shell 类似。在 Windows 上，你可能会看到批处理（batch）或 PowerShell，具体取决于你运行的命令。这些是 Windows 特有的，本课程不会重点涉及，尽管大多数我们教的内容都有对应的实现。你可以考虑使用 <a href="https://learn.microsoft.com/zh-cn/windows/wsl/" target="_blank" rel="noopener nofollow">适用于 Linux 的 Windows 子系统（WSL）</a> 或 Linux 虚拟机。</p>
+<p>还有一些 Shell 在使用体验上对 bash 做了不少改进（例如 fish 和 zsh 是最常见的）。虽然它们很流行（授课教师们都在使用其中之一），但普及程度远不及 bash，而且依赖的许多概念也与 bash 相同，因此本讲不做重点介绍。</p>
+<h3 id="为什么你要关心-shell-">为什么你要关心 Shell ？</h3>
+<p>Shell 不只是比点来点去快得多，它还具备任何单一图形程序都难以企及的表达能力。正如我们将要看到的，Shell 让你能够<strong>以富有创造性的方式组合不同的程序</strong>，从而自动化几乎任何任务。</p>
+<p>熟悉 Shell 还能帮助你在开源世界中畅行无阻（很多安装说明都需要用到 Shell）、为你的项目搭建持续集成（如 <a href="2026-code-quality.html">代码质量</a> 一讲所述），以及在其他程序出错时进行排障。</p>
+<h3 id="在-shell-中导航">在 Shell 中导航</h3>
+<p>当你打开终端时，会看到一个通常长这样子的<strong>提示符</strong>：</p>
+<pre><code class="language-console">missing:~$
+</code></pre>
+<p>这是 Shell 的主要交互界面。它告诉你：你当前在名为 <code>missing</code> 的机器上，当前工作目录（即你所在的位置）是 <code>~</code>，它是 home 目录的简写，在 Linux 上通常对应 <code>/home/用户名</code>（例如 <code>/home/jon</code>）。<br>
+<code>$</code> 表示你当前不是 root 用户（后面会详细讲）。在提示符后输入命令，Shell 会解释并执行它。最基本的命令就是运行一个程序：</p>
+<pre><code class="language-console">missing:~$ date
+Fri 10 Jan 2020 11:49:31 AM EST
+missing:~$
+</code></pre>
+<p>这里我们执行了 <code>date</code> 程序，它会（不出所料地）打印当前日期和时间。随后 Shell 会等待我们输入下一条命令。<br>
+我们也可以带上<strong>参数（<em>argument</em>）</strong>来执行命令：</p>
+<pre><code class="language-console">missing:~$ echo hello
+hello
+</code></pre>
+<p>在这个例子中，我们让 Shell 执行 <code>echo</code> 程序，并传入参数 <code>hello</code>。<code>echo</code> 的功能很简单：把收到的参数原样打印出来。Shell 解析这条命令时，会先按空白字符（空格、Tab 等）把整行拆分成若干部分，第一个单词就是要执行的程序，后面的每个单词都会作为参数传给它。<br>
+如果参数本身包含空格或特殊字符（例如名为My Photos的目录），有两种处理方式：</p>
+<ul>
+<li>用 <code>'</code> 或 <code>&quot;</code> 把整个参数括起来，例如 <code>&quot;My Photos&quot;</code></li>
+<li>只对需要的字符进行转义，用反斜杠 <code>\</code>，例如 <code>My\ Photos</code></li>
+</ul>
+<p>对初学者来说最重要的命令大概是 <code>man</code>，即 manual（手册）的缩写。
+<code>man</code> 可以帮你查询系统中任意命令的详细说明。比如运行 <code>man date</code>，它会告诉你 <code>date</code> 是什么、可以传入哪些参数来改变行为。对大多数命令来说，加上 <code>--help</code> 也能查看简短的帮助信息。</p>
+<blockquote>
+<p>除了 <code>man</code> 之外，我们也推荐安装 <a href="https://tldr.sh/" target="_blank" rel="noopener nofollow"><code>tldr</code></a> ：它会直接在终端里给出常见的命令使用示例，非常方便。此外，大语言模型通常也很擅长解释命令的工作原理，以及应该如何调用命令来实现你想完成的任务。</p>
+</blockquote>
+<p>学会 <code>man</code> 之后，下一个最重要的是 <code>cd</code>（change directory，切换目录）。它实际上是 Shell 的内建命令，而不是独立程序（所以 <code>which cd</code> 会显示 <code>no cd found</code>）。给它传入一个路径，该路径就会成为你的当前工作目录，提示符也会随之变化。</p>
+<pre><code class="language-console">missing:~$ cd /bin
+missing:/bin$ cd /
+missing:/$ cd ~
+missing:~$
+</code></pre>
+<blockquote>
+<p>需要注意的是，Shell 通常自带自动补全功能，所以按下 <kbd>Tab</kbd> 往往能更快地补全路径。</p>
+</blockquote>
+<p>许多命令在未指定路径时，默认作用于当前工作目录。如果不确定自己在哪个目录，可以运行 <code>pwd</code>（print working directory，打印当前工作目录），或者查看 <code>$PWD</code> 环境变量（如 <code>echo $PWD</code>）。两者都会输出当前路径。</p>
+<p>当前工作目录的另一重要作用是让我们能够使用<strong>相对路径</strong>。到目前为止我们看到的都是<strong>绝对路径</strong>：以 <code>/</code> 开头，给出了从文件系统根目录到目标位置的完整路径。
+实际使用中，相对路径更常用。之所以叫相对，是因为它们是相对于当前工作目录来解析的。对于相对路径（即<strong>任何不以 <code>/</code> 开头的路径</strong>），Shell 会先在当前工作目录中查找路径的第一部分，然后逐级向下查找。例如：</p>
+<pre><code class="language-console">missing:~$ cd /
+missing:/$ cd bin
+missing:/bin$
+</code></pre>
+<p>每个目录里还都有两个特殊路径：<code>.</code> 和 <code>..</code> 。
+其中，<code>.</code> 表示当前目录，<code>..</code> 表示父目录。例如：</p>
+<pre><code class="language-console">missing:~$ cd /
+missing:/$ cd bin/../bin/../bin/././../bin/..
+missing:/$
+</code></pre>
+<p>大多数情况下，绝对路径和相对路径可以互换使用；但使用相对路径时，一定要清楚自己当前在哪个目录！</p>
+<blockquote>
+<p>我们建议安装并使用 <a href="https://github.com/ajeetdsouza/zoxide" target="_blank" rel="noopener nofollow"><code>zoxide</code></a> 来加速 <code>cd</code> 操作。它提供的 <code>z</code> 命令会记住你经常访问的路径，让你用更少的输入实现快速跳转。</p>
+</blockquote>
+<h3 id="shell-中有哪些可用的程序">Shell 中有哪些可用的程序？</h3>
+<p>但 Shell 怎么知道去哪找 <code>date</code> 或 <code>echo</code> 这样的程序呢？当 Shell 需要执行命令时，它会查询 <code>$PATH</code> 环境变量。这个变量列出一组目录，Shell 会在这些目录中搜索与命令名匹配的程序：</p>
+<pre><code class="language-console">missing:~$ echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+missing:~$ which echo
+/bin/echo
+missing:~$ /bin/echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+</code></pre>
+<p>运行 <code>echo</code> 时，Shell 识别出需要执行名为 <code>echo</code> 的程序，然后在 <code>$PATH</code> 中以冒号（<code>:</code>）分隔的目录列表里逐个搜索同名文件。找到后就运行它（<strong>前提是该文件是可执行的</strong>，这点稍后详述）。<br>
+可以用 <code>which</code> 查看某个命令实际对应哪个文件。也可以完全绕过 <code>$PATH</code>，<strong>直接给出要执行文件的完整路径</strong>。</p>
+<p>这也说明了一个办法：列出 <code>$PATH</code> 中所有目录的内容，就能知道 Shell 中有哪些程序可用。我们可以把目录路径传给 <code>ls</code> 程序来实现（名称取自list，用于列出文件）：</p>
+<pre><code class="language-console">missing:~$ ls /bin
+</code></pre>
+<blockquote>
+<p>我们建议安装并使用 <a href="https://eza.rocks/" target="_blank" rel="noopener nofollow"><code>eza</code></a>，它是一个更加现代友好的工具，用于替代 <code>ls</code> 。</p>
+</blockquote>
+<p>在大多数计算机上，这会<strong>列出非常多的程序</strong>，但我们只关注其中最重要的几个。先从简单的开始：</p>
+<ul>
+<li><code>cat hello.txt</code>：打印 <code>hello.txt</code> 的全部内容</li>
+<li><code>sort hello.txt</code>：将 <code>hello.txt</code> 的各行按字典序排序后输出</li>
+<li><code>uniq hello.txt</code>：去除 <code>hello.txt</code> 中连续重复的行</li>
+<li><code>head hello.txt</code> 和 <code>tail hello.txt</code>：分别打印 <code>hello.txt</code> 的前几行和后几行</li>
+</ul>
+<blockquote>
+<p>我们建议安装并使用 <a href="https://github.com/sharkdp/bat" target="_blank" rel="noopener nofollow"><code>bat</code></a> 来替代 <code>cat</code>，它支持语法高亮和分页滚动。</p>
+</blockquote>
+<p>还有 <code>grep pattern hello.txt</code>，它会在指定文本文件中查找所有匹配 <code>pattern</code> 的行。这个命令非常实用，值得多花些时间了解，它的功能比你想象的要丰富得多。</p>
+<p>这里的 <code>pattern</code> 实际上是<strong>正则表达式（regular expression）</strong>，可以描述非常复杂的匹配模式——我们会在代码质量一讲中 <a href="2026-code-quality.html#regular-expressions">详细讲解</a> 。</p>
+<p>除了指定单个文件，你也可以指定一个目录作为搜索范围（或者直接不写，默认就是当前目录 <code>.</code> ），并加上 <code>-r</code> 参数让 <code>grep</code> 递归搜索目录里的所有文本文件，输出匹配的行。</p>
+<blockquote>
+<p>如果想要更快、更好用的体验，可以考虑安装 <a href="https://github.com/BurntSushi/ripgrep" target="_blank" rel="noopener nofollow"><code>ripgrep</code></a> 来替代 <code>grep</code> 。它默认就会递归搜索当前工作目录里的文本文件，使用起来更直观，但可移植性稍弱一些。</p>
+</blockquote>
+<p>还有一些实用工具，使用方式稍微复杂一些。先看 <code>sed</code>——一个可编程的文件编辑器。它有自己的小语言，可以自动化地修改文件。最常见的用法是：</p>
+<pre><code class="language-console">missing:~$ sed -i 's/pattern/replacement/g' hello.txt
+</code></pre>
+<p>这条命令会把 <code>hello.txt</code> 中所有的 <code>pattern</code> 替换为 <code>replacement</code> 。具体来说：</p>
+<ul>
+<li><code>-i</code> 参数表示直接修改文件（inline），而不是只在终端输出替换后的内容</li>
+<li><code>s/</code> 是 <code>sed</code> 语法里表示替换的意思</li>
+<li>两个 <code>/</code> 用来分隔匹配模式和替换内容</li>
+<li>结尾的 <code>/g</code> 表示在每一行中<strong>替换所有匹配项</strong>，而不仅仅是第一个</li>
+</ul>
+<blockquote>
+<p>译者注：<br>
+<code>sed</code> 是 stream editor（流编辑器） 的缩写，最早设计用来对输入流中的文本进行自动化处理，而不仅仅是单个文件。<br>
+<code>s/</code> 为什么表示替换：在 <code>sed</code> 的命令语法里，<code>s</code> 就是 substitute（替换） 的首字母，表示把匹配到的内容替换成其他内容。<br>
+<code>/g</code> 为什么表示替换所有匹配项：结尾的 <code>g</code> 是 global（全局） 的意思，表示在每一行中替换所有匹配项，如果没有 <code>g</code> ，<code>sed</code> 只会替换每行的第一个匹配项。</p>
+</blockquote>
+<p>和 <code>grep</code> 一样，这里的 <code>pattern</code> 也是正则表达式，可以描述非常复杂的匹配模式。此外，正则表达式替换还允许 <code>replacement</code> 引用匹配模式中的部分内容，我们稍后会通过例子演示这一点。</p>
+<p>接下来是 <code>find</code>，它可以递归地查找满足特定条件的文件。比如：</p>
+<pre><code class="language-console">missing:~$ find ~/Downloads -type f -name &quot;*.zip&quot; -mtime +30
+</code></pre>
+<p>这会在下载（Downloads）目录中查找所有超过 30 天的 ZIP 文件。</p>
+<pre><code class="language-console">missing:~$ find ~ -type f -size +100M -exec ls -lh {} \;
+</code></pre>
+<p>这会在 home 目录中查找所有大于 100M 的文件并列出它们。注意，<strong><code>-exec</code> 接受一条命令</strong>，命令以 <code>;</code> 结尾（因此需要像转义空格那样对它转义）。<code>find</code> 会把每个匹配文件的路径替换到 <code>{}</code> 的位置。</p>
+<pre><code class="language-console">missing:~$ find . -name &quot;*.py&quot; -exec grep -l &quot;TODO&quot; {} \;
+</code></pre>
+<p>这会在当前工作目录下查找所有包含 TODO （这个大写单词）的 <code>.py</code> 文件。</p>
+<p><code>find</code> 的语法可能有点吓人，但希望这些例子能让你感受到它的实用！</p>
+<blockquote>
+<p>我们建议安装并使用 <a href="https://github.com/sharkdp/fd" target="_blank" rel="noopener nofollow"><code>fd</code></a> 来替代 find，它更加人性化（但可移植性稍弱）。</p>
+</blockquote>
+<p>接下来介绍 <code>awk</code>，它和 <code>sed</code> 一样有自己的小语言。如果说 <code>sed</code> 专门用来编辑文件，那 <code>awk</code> 则专门用来解析文件。
+<code>awk</code> 最常见的用途是处理有规则格式的数据文件（比如 CSV），从每条记录（每一行）中提取你需要的部分：</p>
+<pre><code class="language-console">missing:~$ awk '{print $2}' hello.csv
+</code></pre>
+<p>这条命令会打印 <code>hello.csv</code> 中每一行的第二列（默认以空白字符分隔，空格或制表符都算）。如果你的文件是逗号分隔的（CSV 文件常见格式），可以加上 <code>-F,</code> 参数：</p>
+<pre><code class="language-console">missing:~$ awk -F, '{print $2}' hello.csv
+</code></pre>
+<p>这样就会把每一行按逗号分成列，然后打印第二列。</p>
+<p>除了提取列，<code>awk</code> 还能做很多事——过滤行、计算统计、求和等。具体可以通过习题动手试试。</p>
+<p>将这些工具组合起来，我们可以完成一些很酷的操作，比如：</p>
+<pre><code class="language-console">missing:~$ ssh myserver 'journalctl -u sshd -b-1 | grep &quot;Disconnected from&quot;' \
+  | sed -E 's/.*Disconnected from .* user (.*) [^ ]+ port.*/\1/' \
+  | sort | uniq -c \
+  | sort -nk1,1 | tail -n10 \
+  | awk '{print $2}' | paste -sd,
+postgres,mysql,oracle,dell,ubuntu,inspur,test,admin,user,root
+</code></pre>
+<p>这条命令从远程服务器抓取 SSH 日志（<code>ssh</code> 会在下一讲详细介绍），搜索断开连接的消息，从中提取用户名，最后输出出现次数最多的前 10 个用户名（逗号分隔）。一切都在一条命令里完成！我们把逐步拆解这条命令留作习题。</p>
+<h3 id="shell-语言bash">Shell 语言（bash）</h3>
+<p>前面的例子引入了一个新概念：管道（<code>|</code>）。它可以把一个程序的输出连接到另一个程序的输入。之所以可行，是因为多数命令行程序在未给出 <code>file</code> 参数时，会从标准输入（通常即键盘）读取数据。<code>|</code> 会把前面程序的标准输出（通常打印在终端上的内容）作为后面程序的标准输入。借助这种机制，我们就能<strong>把多个 Shell 程序组合（compose）起来</strong>，这也是 Shell 如此高效的重要原因之一。</p>
+<p>事实上，大多数 Shell（如 bash）本身都实现了一套完整的编程语言，就像 Python 或 Ruby 一样。它有变量、条件判断、循环和函数。你在 Shell 中执行命令时，本质上就是在编写一小段由 Shell 解释执行的代码。今天不会系统讲完 bash，但有几部分你会经常用到：</p>
+<p>先说重定向：<code>&gt; file</code> 把程序的标准输出写入 <code>file</code> 而不是显示在终端，方便后续分析。<code>&gt;&gt; file</code> 追加到 <code>file</code> 而不是覆盖。<code>&lt; file</code> 让程序从 <code>file</code> 读取输入而不是从键盘。</p>
+<blockquote>
+<p>这里正好提一下 <code>tee</code> 程序。<code>tee</code> 会把标准输入原样输出到标准输出（和 <code>cat</code> 一样），但<strong>同时也会把内容写入文件</strong>。所以像 <code>verbose cmd | tee verbose.log | grep CRITICAL</code> 这样的命令，既能把完整的详细日志保存到文件里，又能让终端里只保留筛选后的关键信息，保持终端整洁。</p>
+</blockquote>
+<p>接着是条件语句：<code>if command1; then command2; command3; fi</code> 会先执行 <code>command1</code>，成功则继续执行 <code>command2</code> 和 <code>command3</code>。也可以加 <code>else</code> 分支。最常作为 <code>command1</code> 的是 <code>test</code> 命令，通常简写为 <code>[</code>，可用于判断文件是否存在（<code>test -f file</code> / <code>[ -f file ]</code>）或字符串是否相等（<code>[ &quot;$var&quot; = &quot;string&quot; ]</code>）等条件。bash 还有 <code>[[ ]]</code>，是 test 的一种更安全的内置形式，在引号处理等方面的怪异行为更少。</p>
+<p>bash 还有两种循环：<code>while</code> 和 <code>for</code>。<br>
+<code>while command1; do command2; command3; done</code> 逻辑与前面的 <code>if</code> 类似，不同在于：只要 <code>command1</code> 不报错，就不断重复执行循环体。<br>
+<code>for varname in a b c d; do command; done</code> 会执行 <code>command</code> 四次，每次把 <code>$varname</code> 依次设为 <code>a</code>、<code>b</code>、<code>c</code>、<code>d</code>。<br>
+实际使用中，你往往不需要手动列出这些值，而是用命令替换（command substitution），例如：</p>
+<pre><code class="language-bash">for i in $(seq 1 10); do
+</code></pre>
+<p>这会执行 <code>seq 1 10</code>（输出 1 到 10 的所有整数），然后用该命令的输出替换整个 <code>$()</code>，得到一个循环 10 次的 <code>for</code> 循环。
+在较早的代码中，你可能会看到用反引号（<code>for i in `seq 1 10`; do</code>）做同样的事；但现在应优先使用 <code>$()</code>，因为它支持嵌套。</p>
+<p>虽然你<strong>可以直接在提示符里写很长的 Shell 脚本</strong>，但通常更推荐把它们写进 <code>.sh</code> 文件。例如，下面这个脚本会在循环中不断运行某个程序直到它失败；它只打印失败那次的输出，同时在后台对 CPU 施加压力（这在复现偶尔失败的测试（flaky test）时非常有用）。</p>
+<pre><code class="language-bash">#!/bin/bash
+set -euo pipefail
+
+## Start CPU stress in background
+stress --cpu 8 &amp;
+STRESS_PID=$!
+
+## Setup log file
+LOGFILE=&quot;test_runs_$(date +%s).log&quot;
+echo &quot;Logging to $LOGFILE&quot;
+
+## Run tests until one fails
+RUN=1
+while cargo test my_test &gt; &quot;$LOGFILE&quot; 2&gt;&amp;1; do
+    echo &quot;Run $RUN passed&quot;
+    ((RUN++))
+done
+
+## Cleanup and report
+kill $STRESS_PID
+echo &quot;Test failed on run $RUN&quot;
+echo &quot;Last 20 lines of output:&quot;
+tail -n 20 &quot;$LOGFILE&quot;
+echo &quot;Full log: $LOGFILE&quot;
+</code></pre>
+<p>这段代码包含不少新内容，值得花些时间深入理解，因为对编写实用的 Shell 脚本很有帮助。比如：用后台任务（<code>&amp;</code>）并发运行程序、更复杂的 <a href="https://www.gnu.org/software/bash/manual/html_node/Redirections.html" target="_blank" rel="noopener nofollow">Shell 重定向</a>、以及 <a href="https://www.gnu.org/software/bash/manual/html_node/Arithmetic-Expansion.html" target="_blank" rel="noopener nofollow">算术扩展</a>。</p>
+<p>值得特别看一下这个程序的前两行。<br>
+第一行是解释器指示行（shebang），你在很多脚本文件开头都会看到。
+当以 <code>#!/path</code> 开头的文件被执行时，Shell 会启动 <code>/path</code> 指向的程序，把文件内容作为输入传给它。
+对 Shell 脚本来说，就是把脚本内容交给 bash；但你也可以写 Python 脚本，用 <code>/usr/bin/python</code> 作为 shebang。
+第二行让 bash 以更严格的模式运行，可以避免很多 Shell 脚本中常见的陷阱。<code>set</code> 接受很多参数，简单说：</p>
+<ul>
+<li><code>-e</code> 表示任何命令失败时脚本立即退出</li>
+<li><code>-u</code> 表示使用未定义变量时直接报错，而不是默默当作空字符串</li>
+<li><code>-o pipefail</code> 表示在 <code>|</code> 管道序列中，只要有程序失败，整个脚本也会尽早退出</li>
+</ul>
+<blockquote>
+<p>Shell 编程和其他编程语言一样，是个很深的主题；<br>
+但我们要提醒你：bash 的坑尤其多，多到已经有 <a href="https://tldp.org/LDP/abs/html/gotchas.html" target="_blank" rel="noopener nofollow">不止一个网站</a> 专门整理 <a href="https://mywiki.wooledge.org/BashPitfalls" target="_blank" rel="noopener nofollow">这些问题</a> 。<br>
+我们强烈建议你在写脚本时大量使用 <a href="https://www.shellcheck.net/" target="_blank" rel="noopener nofollow">shellcheck</a> 。<br>
+LLM 在编写和调试 Shell 脚本方面也很有帮助；当脚本对 bash 来说变得过于臃肿（100 行以上）时，它们也很适合把脚本迁移到更正式的编程语言（例如 Python）。</p>
+</blockquote>
+<h2 id="下一步">下一步</h2>
+<p>到这里，你已经对 Shell 有了足够的了解，可以完成一些基础任务了。你应该能在系统中导航、找到需要的文件，并使用大多数程序的基本功能。下一讲会讨论如何借助 Shell 和众多好用的命令行工具来完成并自动化更复杂的任务。</p>
+<h2 id="练习">练习</h2>
+<p>本课程每讲都配有一组练习。有些给出明确任务，有些是开放题，比如试试使用 X 和 Y 工具。我们非常鼓励你亲自上手。</p>
+<p>这些练习暂无标准答案。如果被某个问题卡住了，欢迎在 <a href="https://ossu.dev/#community" target="_blank" rel="noopener nofollow">Discord</a> 的 <code>#missing-semester-forum</code> 发帖，或邮件告诉我们你已经尝试了什么，我们会尽力帮忙。
+这些练习也很适合作为与 LLM 交流的起点，让你以交互方式深入探索。练习的真正价值在于探索答案的过程，而不只是答案本身。我们鼓励你在做题时顺着分支问题继续深挖，多问为什么，而不是只追求最短路径。</p>
+<ol>
+<li><p>本课程要求你使用类 Unix 的 Shell，如 Bash 或 ZSH 。若你在 Linux 或 macOS 上，无需额外设置。若你在 Windows 上，请确认你用的不是 <code>cmd.exe</code> 或 <code>PowerShell</code>；你可以使用 <a href="https://docs.microsoft.com/en-us/windows/wsl/" target="_blank" rel="noopener nofollow">Windows Subsystem for Linux</a> 或 Linux 虚拟机来获得 Unix 风格的命令行工具。要确认当前 Shell 是否合适，可运行 <code>echo $SHELL</code>；若输出类似 <code>/bin/bash</code> 或 <code>/usr/bin/zsh</code> ，就说明没问题。</p>
+</li>
+<li><p><code>ls</code> 的 <code>-l</code> 选项（flag）作用是什么？运行 <code>ls -l /</code> 并观察输出。每一行最前面的 10 个字符分别代表什么？（提示：<code>man ls</code>）</p>
+</li>
+<li><p>在命令 <code>find ~/Downloads -type f -name &quot;*.zip&quot; -mtime +30</code> 中，<code>*.zip</code> 是一个 glob。什么是 glob ？新建一个测试目录并创建一些文件，试试 <code>ls *.txt</code> 、<code>ls file?.txt</code> 、<code>ls {a,b,c}.txt</code> 等模式。参见 Bash 手册中的 <a href="https://www.gnu.org/software/bash/manual/html_node/Pattern-Matching.html" target="_blank" rel="noopener nofollow">Pattern Matching</a> 。</p>
+</li>
+<li><p><code>'单引号'</code>、<code>&quot;双引号&quot;</code> 和 <code>$'ANSI 引号'</code> 有什么区别？写一条命令，输出一个同时包含字面量 <code>$</code> 、<code>!</code> 和换行符的字符串。参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Quoting.html" target="_blank" rel="noopener nofollow">Quoting</a> 。</p>
+</li>
+<li><p>Shell 有三条标准流：stdin（0）、stdout（1）、stderr（2）。运行 <code>ls /nonexistent /tmp</code> ，把 stdout 和 stderr 分别重定向到两个文件。你将如何把两者都重定向到同一个文件？参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Redirections.html" target="_blank" rel="noopener nofollow">Redirections</a> 。</p>
+</li>
+<li><p><code>$?</code> 保存上一条命令的退出状态（0 表示成功）。<code>&amp;&amp;</code> 仅在前一条成功时执行后一条；<code>||</code> 仅在前一条失败时执行后一条。写一个一行命令：仅当 <code>/tmp/mydir</code> 不存在时才创建它。参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html" target="_blank" rel="noopener nofollow">Exit Status</a> 。</p>
+</li>
+<li><p>为什么 <code>cd</code> 必须是 Shell 内建命令，而不能是独立程序？（提示：想想子进程能影响和不能影响父进程的哪些状态。）</p>
+</li>
+<li><p>写一个脚本，接收文件名参数（<code>$1</code>），用 <code>test -f</code> 或 <code>[ -f ... ]</code> 检查该文件是否存在，并根据结果输出不同提示。参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Bash-Conditional-Expressions.html" target="_blank" rel="noopener nofollow">Bash Conditional Expressions</a> 。</p>
+</li>
+<li><p>把上一题完成的脚本保存为文件（如 <code>check.sh</code>）。先运行 <code>./check.sh somefile</code> ，会发生什么？然后执行 <code>chmod +x check.sh</code> 再试一次。为什么这一步是必须的？（提示：比较 <code>chmod</code> 前后的 <code>ls -l check.sh</code> 输出）</p>
+</li>
+<li><p>在脚本的 <code>set</code> 选项（flag）里加入 <code>-x</code> 会发生什么？写个简单脚本试试并观察输出。参见 <a href="https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html" target="_blank" rel="noopener nofollow">The Set Builtin</a> 。</p>
+</li>
+<li><p>写一条命令，把文件复制为带当天日期的备份文件名（例如 <code>notes.txt</code> → <code>notes_2026-01-12.txt</code>）。（提示：<code>$(date +%Y-%m-%d)</code>）参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html" target="_blank" rel="noopener nofollow">Command Substitution</a> 。</p>
+</li>
+<li><p>修改讲义中的复现偶尔才会失败的测试脚本（flaky test），使它能够从命令行参数接收测试命令，而不是在脚本中写死 <code>cargo test my_test</code>。（提示：<code>$1</code> 或 <code>$@</code>）参见 <a href="https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html" target="_blank" rel="noopener nofollow">Special Parameters</a> 。</p>
+</li>
+<li><p>使用管道找出你home 目录中最常见的 5 种文件扩展名。（提示：组合 <code>find</code> 、<code>grep</code> / <code>sed</code> / <code>awk</code>、<code>sort</code>、<code>uniq -c</code> 以及 <code>head</code>）</p>
+</li>
+<li><p><code>xargs</code> 会把 stdin 的每一行转换为命令参数。结合 <code>find</code> 和 <code>xargs</code>（不要用 <code>find -exec</code>），找出目录中所有 <code>.sh</code> 文件，并用 <code>wc -l</code> 统计每个文件行数。加分项：正确处理文件名中的空格。（提示：<code>-print0</code> 和 <code>-0</code>）参见 <code>man xargs</code> 。</p>
+</li>
+<li><p>使用 <code>curl</code> 获取 <a href="https://missing.csail.mit.edu/" target="_blank" rel="noopener nofollow">课程网站</a> 的 HTML，并通过 <code>grep</code> 统计列出了多少讲。（提示：找出每讲课程名称在那份 HTML 中的共性；用 <code>curl -s</code> 关闭进度输出。）</p>
+</li>
+<li><p><a href="https://jqlang.github.io/jq/" target="_blank" rel="noopener nofollow"><code>jq</code></a> 是处理 JSON 的强大工具。用 curl 获取示例数据 <a href="https://microsoftedge.github.io/Demos/json-dummy-data/64KB.json%EF%BC%8C%E5%86%8D%E7%94%A8" target="_blank" rel="noopener nofollow">https://microsoftedge.github.io/Demos/json-dummy-data/64KB.json，再用</a> jq 提取 version 大于 6 的人员姓名。（提示：先 <code>jq</code> . 看结构；再试 <code>jq '.[] | select(...) | .name'</code>）</p>
+</li>
+<li><p><code>awk</code> 可以按列值过滤行并改写输出。例如，<code>awk '$3 ~ /pattern/ {$4=&quot;&quot;; print}'</code> 会只输出第三列匹配 <code>pattern</code> 的行，并省略第四列。请写一个 <code>awk</code> 命令：只输出第二列大于 100 的行，并交换第一列和第三列。可用这条命令测试：<code>printf 'a 50 x\nb 150 y\nc 200 z\n'</code></p>
+</li>
+<li><p>拆解讲义中的 <a href="#shell-语言bash">SSH 日志处理管道</a>：每一步分别做了什么？然后仿照它构建一个管道，从 <code>~/.bash_history</code>（或 <code>~/.zsh_history</code>）中找出你最常使用的 Shell 命令。</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="index.html">← 课程概览</a><a href="2026-command-line-environment.html">命令行环境 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

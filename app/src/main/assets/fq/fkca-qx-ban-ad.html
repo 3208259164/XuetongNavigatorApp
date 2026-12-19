@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>Quantumult X 去广告基础原理 | 这本书能让你连接互联网 | 学通资源导航</title>
+<meta name="description" content="Quantumult X 去广告基础原理：这篇文章用尽量直白的方式解释 Quantumult X（简称 QX）如何去广告、MITM 解密是什么、规则文件里的 reject 和 ">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Quantumult X 去广告基础原理 | 这本书能让你连接互联网 | 学通资源导航">
+<meta property="og:description" content="Quantumult X 去广告基础原理：这篇文章用尽量直白的方式解释 Quantumult X（简称 QX）如何去广告、MITM 解密是什么、规则文件里的 reject 和 ">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/fq/fkca-qx-ban-ad.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/fq/fkca-qx-ban-ad.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>这本书能让你连接互联网</h1>
+  <span class="cnt">70 / 88 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">Quantumult X 去广告基础原理</h1>
+  <div class="meta">这本书能让你连接互联网（网络代理与 VPN 应用详解）· 细节补充 · <a href="https://hoochanlon.github.io/fq-book/" target="_blank" rel="noopener nofollow">原书在线阅读</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">关于本书</div>
+<a href="index.html">前言</a>
+<div class="tg">阅读须知</div>
+<a href="look-4gfw.html">4GFW</a>
+<a href="look-notice.html">注意事项</a>
+<a href="look-nsfw.html">隐私防护</a>
+<div class="tg">快速开始</div>
+<a href="qintro-quickstart.html">快速入手</a>
+<div class="tg">方法论</div>
+<a href="method-get-method.html">获取梯子上网的方式</a>
+<a href="fkca-esim.html">获取国外手机号码</a>
+<a href="fkca-mastercard.html">开通虚拟信用卡摸索历程</a>
+<a href="fkca-apple-ssr.html">美区ID购买小火箭</a>
+<a href="fkca-ss-server.html">国外云服务器自搭梯子示例</a>
+<a href="fkca-fxxkcxxxa.html">通过代理IP结合指纹浏览器上网</a>
+<a href="fkca-ipdodo-gemini.html">无法使用Gemini（ipdodo）</a>
+<a href="fkca-gcdyshigoushizazhong.html">手机开屏摇一摇广告原罪！</a>
+<a href="fkca-gougong.html">离岸爱国、数字侨居、脱钩与双重封锁</a>
+<a href="fkca-gougongnuchubuzhoushan.html">跨国阶层跃升中的零容错接力与资本特权</a>
+<div class="tg">DNS、Hosts</div>
+<a href="dns-hosts-dnscrypt.html">DNSCrypt</a>
+<a href="dns-hosts-dns.html">DNS</a>
+<a href="dns-hosts-hosts.html">hosts</a>
+<div class="tg">浏览应用</div>
+<a href="browse-chrome.html">chrome</a>
+<a href="browse-opera.html">opera</a>
+<a href="browse-tor-firefox.html">tor（firefox）</a>
+<a href="browse-puffin.html">puffin</a>
+<a href="browse-zeronet.html">zeronet</a>
+<div class="tg">VPN软件</div>
+<a href="vpn-betternet.html">Betternet</a>
+<a href="vpn-classical-vpn.html">典型VPN概览</a>
+<a href="vpn-wireguard.html">wireguard</a>
+<div class="tg">代理工具</div>
+<a href="proxy-ss-ssr.html">SS/SSR</a>
+<a href="proxy-v2ray.html">v2ray</a>
+<a href="proxy-proxifier.html">proxifier</a>
+<a href="proxy-privoxy.html">privoxy</a>
+<a href="proxy-ssh-tunnel.html">SSH-Tunnel</a>
+<a href="fkca-qx-gourideguochanapp.html">Quantumult X</a>
+<div class="tg">使用网站</div>
+<a href="web-searchtools.html">搜索站点</a>
+<a href="web-web-archive.html">网页时光机</a>
+<a href="web-use-blog.html">利用个人博客及视频平台</a>
+<a href="web-web-proxy.html">网页代理的使用</a>
+<a href="web-ss-4-heroku.html">heroku搭建ss服务器</a>
+<a href="web-v2ray-4-heroku.html">heroku搭建v2ray服务器</a>
+<a href="web-heroku-deploy.html">heroku搭建ss分享站点</a>
+<div class="tg">ipfs专题</div>
+<a href="ipfs-ipfs.html">ipfs</a>
+<a href="ipfs-ipfs-use-naive.html">ipfs简单使用</a>
+<a href="ipfs-belief.html">对去中心化网络的信仰</a>
+<a href="ipfs-why.html">为什么说去中心化很重要</a>
+<div class="tg">特别篇</div>
+<a href="fkca-apn.html">不止于APN</a>
+<a href="fkca-tag.html">最後のTag</a>
+<div class="tg">科学普及</div>
+<a href="abc-connection.html">软件互联协议</a>
+<a href="abc-4dns.html">DNS劫持与污染</a>
+<a href="abc-dc_zhenshu.html">数字证书攻防概述</a>
+<a href="abc-web-proxy-x.html">代理上网准入检测实验</a>
+<a href="abc-4vpn.html">VPN隧道协议</a>
+<a href="abc-1190000011485579.html">科学上网原理</a>
+<a href="abc-gfw.html">GFW原理和封锁技术</a>
+<a href="abc-meek.html">meek网桥的技术原理</a>
+<a href="abc-3vm.html">VMware的3种网络模式</a>
+<a href="abc-4nat.html">nat类型科普以及提升方法</a>
+<a href="abc-proxy-s-x.html">浅析正向、反向、透明代理</a>
+<a href="abc-darkweb.html">深网和暗网的区别及基础扫盲</a>
+<a href="abc-pure.html">为什么纯净IP这么重要？</a>
+<a href="abc-p7255364.html">集群、分布式、负载均衡区别</a>
+<a href="a123-rst-syscall.html">为什么翻了墙，也无法访问某网站？</a>
+<div class="tg">仅作了解</div>
+<a href="cnnic-no-chn.html">accesser</a>
+<a href="only-goagent.html">goagent</a>
+<a href="only-gatherproxy.html">gatherproxy</a>
+<a href="only-qtgate.html">CoNET</a>
+<a href="only-brook.html">brook</a>
+<a href="only-reqrypt.html">reqrypt</a>
+<a href="only-barbatunnel.html">barbaTunnel</a>
+<div class="tg">细节补充</div>
+<a href="append-ss1130.html">ss#1130</a>
+<a href="append-caoliu.html">难封锁的草榴</a>
+<a href="fkca-qx-ban-ad.html" class="cur">Quantumult X 去广告基础原理</a>
+<a href="append-guochan-sharuan.html">简谈杀毒软件</a>
+<a href="append-android.html">谈谈手机的选择及使用</a>
+<a href="append-block-ip.html">关于封锁IP的认为</a>
+<a href="append-tcw.html">对于校园网的解读</a>
+<a href="append-game.html">论及游戏的看法</a>
+<a href="append-4zeronet.html">对零网的简要补充说明</a>
+<a href="append-vm.html">宿主机使用VM的代理</a>
+<a href="append-ss-relay.html">SS二级（前置）代理设置</a>
+<a href="append-srvurl.html">ss、ssr、v2ray链接解析</a>
+<a href="append-win7-wifi.html">用Win7，电脑就是路由器</a>
+<a href="fkca-jianzhan.html">初次搭建网站多次失败后的成功记录</a>
+<a href="doub-wkcjzpyd-2.html">关于目前 GFW(墙) 的封锁方式TCP封锁(阻断)猜想</a>
+<a href="doub-6t3mypbm-5.html">浅谈HTTP劫持、DNS污染的影响及解决办法</a>
+<div class="tg">此书后记</div>
+<a href="postscript.html">后记</a>
+<div class="tg">参考文献</div>
+<a href="reference-literature.html">文献列表</a>
+<div class="tg">补充章节</div>
+<a href="append-none-vps.html">不写VPS搭建的原因</a>
+<a href="doub-init_doub.html">逗比 toyodoub</a>
+<a href="fkca-myself-gemini.html">无法使用Gemini的问题（个人自用方案）</a>
+</div></details>
+  <article class="art">
+<p>这篇文章用尽量直白的方式解释 Quantumult X（简称 QX）如何去广告、MITM 解密是什么、规则文件里的 <code>reject</code> 和 <code>redirect</code> 怎么看，以及广告规则为什么有时会失效。文中的域名和 URL 都是演示用例；实际规则会因 App 版本和订阅更新而变化。</p>
+<h2>总结前置</h2>
+<p>QX 去广告主要依靠三类操作：拦截独立广告域名、处理独立广告接口、从混合业务数据里移除广告内容。第一种最简单；第二种要匹配正确接口；第三种通常最依赖 MITM 和随 App 变化的脚本。MITM 可以扩大可处理的信息范围，也带来证书与隐私管理责任。规则开着不代表所有广告都能识别，最终效果仍取决于流量是否经过 QX、规则是否匹配、App 是否接受处理后的响应。</p>
+<h2>先记住一句话</h2>
+<p>QX 会让手机的网络请求经过自己的本地处理流程，再按规则决定放行、拒绝或改写。广告如果来自独立广告服务器，通常可以拦掉请求；广告如果和正常内容混在同一份数据里，就要进一步读取并修改响应。读取 HTTPS 内容时，通常需要 MITM。</p>
+<h2>1. 把 QX 想成网络入口的“门卫”</h2>
+<p>App 启动时可能会向服务器请求首页内容、图片、登录信息，也可能请求开屏广告。QX 像门口的检查员，看看请求要去哪个域名、是否命中规则，再决定它能不能通过。有些规则还会在服务器回信后检查内容，把广告数据清理掉再交给 App。</p>
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/gjYcdpDT/quantumultx-simple-(1" alt="" />.png)</p>
+<p>QX 不会自动知道每段内容是不是广告。它依靠规则来识别：规则匹配得上，就能处理；匹配不到，广告就可能照常出现。</p>
+<h2>2. 三种常见广告，以及对应的处理方式</h2>
+<h3>A. 广告有独立域名</h3>
+<p>有些 App 把广告请求发给独立的广告域名，例如 <code>ads.example.com</code>，正常业务则用其他域名。这时可以按域名拒绝连接。好处是简单，不需要读取 HTTPS 正文；风险是规则误杀了也承载正常图片或接口的域名，App 可能缺图或部分功能异常。</p>
+<h3>B. 广告有独立接口，但和业务共用域名</h3>
+<p>有些 App 的广告请求和首页请求都发往同一个域名，只是 URL 路径不同，例如 <code>/startup</code> 用来请求开屏广告，而 <code>/home</code> 用来请求首页数据。此时不能轻易拒绝整个域名，否则首页也可能无法加载。更精确的做法是匹配广告接口，拒绝这条请求，或者给 App 返回一个它能接受的“没有广告”的结果。</p>
+<p>开屏广告常见这种结构：App 请求启动广告接口；规则让它收到空数据、空列表或本地伪造的响应；App 如果允许没有广告，就继续进入首页。具体 App 也可能在本地缓存广告，或把倒计时写在 App 逻辑里，所以规则不一定能完全消除开屏画面。</p>
+<h3>C. 广告混在正常内容里</h3>
+<p>信息流广告可能和普通文章、回答或商品放在同一个 JSON 响应中。此时整条请求不能简单拦掉，否则普通内容也会消失。规则需要读取响应，识别广告卡片，再把相应项目从列表里移除。这类方式依赖 App 接口字段，App 更新后字段一变，脚本就可能失效。</p>
+<p><img loading="lazy" decoding="async" src="https://i.postimg.cc/pXw7nZwS/quantumultx-technical.png" alt="" /></p>
+<h2>3. QX 的配置文件都在管什么</h2>
+<p>配置文件看起来很长，但通常分成几类工作：</p>
+<ul>
+<li><strong>分流规则（Filter）</strong>：按域名、IP 等特征决定请求直连、走代理，或拒绝连接。广告域名列表通常在这里发挥作用。</li>
+<li><strong>重写规则（Rewrite）</strong>：按 URL 匹配请求，拒绝请求、重定向，或修改请求/响应的头部和正文。</li>
+<li><strong>MITM 设置</strong>：决定哪些 HTTPS 域名允许由 QX 解密，以便规则查看 URL 路径或响应正文。</li>
+<li><strong>远程订阅（Remote）</strong>：从外部地址下载并更新分流或重写规则。主配置里常见的是订阅地址、开关、标签和更新间隔，具体匹配细节则在订阅内容里。</li>
+<li><strong>策略组（Policy）</strong>：决定流量走直连还是某个代理节点。它影响请求的网络出口，不等于广告规则本身。</li>
+</ul>
+<p>一些第三方规则需要转换成 QX 能识别的格式，配置中的 <code>resource_parser_url</code> 和 <code>opt-parser</code> 可能承担资源解析工作。是否需要解析取决于订阅文件格式；原生 QX 配置不一定需要解析器。</p>
+<h2>4. 什么是 MITM？它如何解密 HTTPS？</h2>
+<p>HTTPS 可以想成 App 和网站之间的加密信封。正常情况下，App 与网站建立加密连接，传输途中的普通网络设备看不到信封里的内容。启用 MITM 后，QX 在允许处理的域名上分别和 App、网站建立连接：</p>
+<pre><code class="language-text">App  ⇄  Quantumult X  ⇄  真正的网站
+</code></pre>
+<p>大致步骤如下：</p>
+<ol>
+<li>App 发出 HTTPS 请求，请求经过 QX。</li>
+<li>对列入 MITM 范围的域名，QX 向 App 出示一张由 QX 本地根证书签发的证书。</li>
+<li>如果设备已安装并信任 QX 根证书，且 App 接受这张证书，QX 就可以在本地解开这段连接。</li>
+<li>QX 再与真正的网站通信。若重写规则命中，QX 可以读取或修改相应内容，然后把结果交回 App。</li>
+</ol>
+<p>这不代表 QX 会自动解密手机上的所有 HTTPS。是否处理取决于域名是否在 MITM 范围内、证书是否被信任，以及 App 是否接受被替换的证书。采用证书固定（Certificate Pinning）的 App 会额外核对服务器证书，可能因此拒绝连接。QX 官方示例说明，MITM 只处理主机名范围内的 TLS 连接。[1]</p>
+<h3>MITM 相关词语</h3>
+<ul>
+<li><strong>证书 / 根证书</strong>：用于证明通信对象身份的凭证。MITM 需要设备信任 QX 的本地根证书，QX 才能向 App 出示由它签发的目标网站证书。</li>
+<li><strong>hostname（主机名）</strong>：域名，例如 <code>api.example.com</code>。MITM 主机名范围决定哪些 HTTPS 连接可被处理。配置里以 <code>-</code> 开头的名称通常表示排除项。</li>
+<li><strong>SNI</strong>：HTTPS 握手时客户端提供的目标域名信息，常用于在内容尚未解密时识别连接目标。</li>
+<li><strong>证书固定</strong>：App 除了信任系统证书，还要求证书与 App 预设值相符。QX 的证书可能无法通过这种检查。</li>
+<li><strong>QUIC / HTTP/3</strong>：基于 UDP 的传输方式。常见 HTTPS MITM 重写主要处理可被 QX 捕获和解密的 TLS 连接；如果 App 走了不适合该规则的传输路径，规则可能看不到需要的内容。丢弃部分 UDP/QUIC 流量有时会促使 App 改用其他连接方式，但也可能造成卡顿或联网异常，并不保证一定回退成功。</li>
+</ul>
+<h2>5. <code>reject</code> 和 <code>redirect</code> 规则怎么读</h2>
+<p>下面的 <code>example.com</code> 仅为示例，不是你配置中的真实广告域名。</p>
+<h3>按域名拒绝连接</h3>
+<pre><code class="language-ini">[filter_local]
+host, ad.example.com, reject
+</code></pre>
+<p>这条分流规则表示：匹配到 <code>ad.example.com</code> 的请求使用 <code>reject</code> 策略。远程广告规则也可以列出很多待匹配域名，再统一指定拒绝策略。</p>
+<h3>按 URL 拒绝请求</h3>
+<pre><code class="language-ini">[rewrite_local]
+^https?://ad\.example\.com/.* url reject
+</code></pre>
+<p>这是重写规则，按 URL 匹配后拒绝请求。QX 官方示例中，<code>reject</code> 会返回无内容的 404；如果 App 需要成功状态或特定数据格式，也可以考虑其他拒绝响应形式，例如：</p>
+<pre><code class="language-ini">[rewrite_local]
+^https?://api\.example\.com/start url reject-200
+^https?://api\.example\.com/adlist url reject-array
+</code></pre>
+<p>常见形式包括 <code>reject-200</code>（返回 200 空响应）、<code>reject-dict</code>（返回空 JSON 对象 <code>{}</code>）、<code>reject-array</code>（返回空 JSON 数组 <code>[]</code>），以及 <code>reject-img</code>（返回一张 1 像素图片）。用哪一种取决于 App 预期的数据格式；用错了也可能导致报错或页面异常。[1]</p>
+<h3>把请求重定向到另一个 URL</h3>
+<pre><code class="language-ini">[rewrite_local]
+^https?://go\.example\.com/promo url 302 https://www.example.com/home
+</code></pre>
+<p>这表示匹配到旧地址后，QX 返回 302 重定向，让客户端改去访问新 URL。QX 官方配置示例也展示了 <code>307</code> 重定向。[1] <code>reject</code> 是让请求被拒绝或收到指定空响应；<code>302</code> / <code>307</code> 则是告诉客户端去另一个地址。</p>
+<h3>改写服务器响应内容</h3>
+<p>例如服务器返回的 JSON 中有广告列表，规则可把列表改为空数组。下面只展示规则的概念，真实响应字段和格式必须与 App 接口一致：</p>
+<pre><code class="language-ini">[rewrite_local]
+^https?://api\.example\.com/start url response-body &quot;ads&quot;:\[.+\],&quot;next&quot; response-body &quot;ads&quot;:[],&quot;next&quot;
+</code></pre>
+<p>如果是 HTTPS 且需要匹配加密 URL 的具体路径或响应正文，通常还需要相应域名启用 MITM。QX 官方文档展示了响应正文替换及 JavaScript 响应处理示例。[2]</p>
+<p><strong>注意：分流层的拒绝和重写层的拒绝是不同写法。</strong>前者按网络目标决定请求去向；后者按 URL 规则生成拒绝响应。若某个请求需要读取服务器响应再改写，就不能让该请求在建立有效响应之前被直接切断。</p>
+<h2>6. 结合你上传的配置看</h2>
+<p>根据你提供的 <code>QuantumultX.conf</code>：</p>
+<ul>
+<li><code>[filter_remote]</code> 第 263 行加载 Cats-Team 的广告规则，并设置 <code>force-policy=reject</code>。这让规则集中命中的目标走拒绝策略，主要属于按域名或规则匹配拦截。</li>
+<li><code>[rewrite_remote]</code> 第 189 行启用了“墨鱼去开屏2.0”远程订阅。主配置只给出订阅地址，没有写出每个 App 的 URL 和响应处理细节。因此，不能只凭主文件确认某个 App 的开屏是被拒绝、返回空数据，还是以其他方式处理。</li>
+<li><code>[rewrite_remote]</code> 第 191 行启用了知乎净化 JavaScript，并设为 <code>opt-parser=true</code>。这表明它是远程脚本类型资源，具体处理方式要看脚本和解析后的重写规则。</li>
+<li><code>[mitm]</code> 行中设置了 <code>skip_validating_cert = true</code>。这是跳过相关证书验证的配置项，可能降低证书校验保护；不清楚作用范围时，不建议无必要启用。</li>
+<li><code>hostname</code> 行里列出的项目带有 <code>-</code> 排除标记，主配置本身没有在该行列出正向 MITM 域名。远程资源或 QX 的当前生效设置可能影响实际范围，建议在 App 中核对当前 MITM 主机名和证书状态。</li>
+<li>配置还启用了 <code>udp_drop_list = 443, STUN, QUIC</code>。这不是广告识别规则；它会影响相应 UDP 流量，可能促使部分 App 改用其他传输方式，也可能影响淘宝、QQ 等 App 的连接表现。</li>
+</ul>
+<p>远程订阅是会变化的。订阅地址、规则名称和更新时间并不能代替查看当前规则正文。启用第三方规则前，应确认来源可信，并定期检查是否仍适配自己的 App。</p>
+<h2>7. 为什么规则开着，广告还在？</h2>
+<p>可以按下面顺序排查：</p>
+<ol>
+<li><strong>请求有没有经过 QX？</strong>确认 QX 隧道已启用，并检查相关流量是否被配置排除、直连模式或其他设置绕开。</li>
+<li><strong>规则是否启用且更新成功？</strong>确认订阅状态正常；规则过旧或下载失败时，匹配表可能不完整。</li>
+<li><strong>规则属于哪一类？</strong>独立域名广告可尝试域名拦截；独立接口适合 URL 规则；与内容混在一起的广告需要处理响应正文。</li>
+<li><strong>MITM 条件是否满足？</strong>若规则需要查看 HTTPS 路径或正文，核对证书是否受信任、主机名是否在范围内，以及 App 是否使用证书固定。</li>
+<li><strong>是不是传输路径或缓存造成？</strong>QUIC/UDP 可能影响特定改写方式；App 本地缓存也可能让旧广告继续显示。清缓存或重装是否有效，取决于 App 和规则说明。</li>
+<li><strong>接口是否变化？</strong>App 更新可能改变 URL、JSON 字段或广告标记，脚本需要随之更新。某些商业推广也长得像普通内容，规则可能选择保守放行，避免误删正常内容。</li>
+</ol>
+<h2>8. 隐私风险怎么理解</h2>
+<p>MITM 能让 QX 看到被纳入处理范围的 HTTPS 请求和响应，所以相关流量可能包含登录状态、请求参数或个人信息。风险大小取决于 MITM 覆盖范围、规则脚本来源、设备日志和备份管理，以及证书是否妥善保管。</p>
+<p>Quantumult X 的隐私政策称，启用时捕获的数据和配置保存在设备上；开发者不会访问这些数据，除非用户通过分享功能主动分享。[3] 第三方订阅则由各自维护者提供，是否值得信任需要单独判断。远程脚本应按代码和规则看待，启用前应确认来源，不要把证书文件、口令或敏感日志随意分享。</p>
+<p>更稳妥的习惯包括：只对必要域名启用 MITM；不用时关闭相关处理或移除不再需要的证书；谨慎对待跳过证书校验的选项；避免安装来源不明的配置和脚本。</p>
+<h2>9. 新手词汇速查：这些东西如何接力工作</h2>
+<p>词汇放在一起看，就像一条从“规则准备”到“请求处理”的流水线。下面以 App 启动时请求开屏广告为例：</p>
+<pre><code class="language-text">准备规则：
+Remote 远程订阅下载规则
+  → enabled=true 表示启用
+  → update-interval=86400 表示大约每天更新
+
+实际请求：
+App 请求开屏广告
+  → TUN / 本地 VPN 把请求交给 QX
+  → Filter / 分流检查域名和目标
+      ├─ 命中广告域名 + reject：请求在这里被拦下
+      └─ 允许继续：选择 direct 或 Policy 策略组决定网络出口
+  → 如果规则需要查看 HTTPS 路径或正文：MITM 在允许范围内解密
+  → Rewrite / 重写按 URL 匹配并处理请求或响应
+  → QX 把正常或处理后的结果交回 App
+</code></pre>
+<p>这条流程里，每个词承担不同的一段工作：<strong>Remote 负责把规则带进来；TUN 负责让请求经过 QX；Filter 负责判断请求往哪里去；Policy 负责选择出口；MITM 在需要时打开 HTTPS 内容；Rewrite 按接口规则处理内容；最后 App 根据收到的结果显示页面。</strong></p>
+<p>同一个广告请求不一定会经过每一个环节。例如，Filter 用 <code>reject</code> 拦下广告域名后，请求不会到广告服务器；这时就没有服务器响应可供 Rewrite 清理。相反，如果要改的是服务器返回的 JSON，网络请求必须能正常到达服务器，且 HTTPS 响应必须能被 MITM 解密。若只匹配域名并拒绝连接，通常不需要 MITM。</p>
+<h3>两种常见配合方式</h3>
+<p><strong>独立广告域名：</strong><code>TUN → Filter 匹配广告域名 → reject</code>。这条路径短，不必拆 HTTPS 信封。误把业务域名或共用 CDN 拦掉，可能连正常图片或功能也一起影响。</p>
+<p><strong>混在业务数据里的广告：</strong><code>TUN → Filter 放行请求 → Policy 选出口 → MITM 解密指定 HTTPS 域名 → Rewrite 匹配接口 → 从 JSON 列表里删除广告项 → App 显示剩余内容</code>。这一条依赖更多条件：域名在 MITM 范围内、证书受信任、App 接受证书、接口字段仍符合脚本预期。</p>
+<h3>词汇放回流程里理解</h3>
+<ul>
+<li><strong>TUN / 本地 VPN</strong>：请求的入口通道。QX 隧道没启用，或流量绕开它，后续规则就无从处理。</li>
+<li><strong>Remote / 远程订阅</strong>：规则的来源。远程资源更新后，设备可以获得新规则；订阅地址只负责提供规则，不代表规则一定匹配当前 App。</li>
+<li><strong><code>enabled=true</code></strong>：订阅资源或规则是否启用。关闭后，该资源不会按预期参与处理。</li>
+<li><strong><code>update-interval=86400</code></strong>：以秒计的更新间隔，86400 秒约为一天。它影响规则新旧，不改变规则本身的匹配逻辑。</li>
+<li><strong>Filter / 分流</strong>：请求到达 QX 后的一道判断关口，主要根据域名、IP 等特征决定拒绝、直连或交给策略组。它通常不解析 JSON 正文。</li>
+<li><strong><code>reject</code></strong>：拒绝匹配到的请求。若是 Filter 里的 <code>reject</code>，连接被拦截；若是 Rewrite 里的 <code>url reject</code>，QX 可按重写规则给出拒绝响应，具体表现不同。</li>
+<li><strong><code>force-policy=reject</code></strong>：给远程分流列表指定统一的处理去向。命中该列表的请求交给 <code>reject</code> 策略。</li>
+<li><strong><code>direct</code></strong>：请求直连目标，不经代理节点。它仍可由 QX 规则管理；直连不等于绕开 QX。</li>
+<li><strong>Policy / 策略组</strong>：Filter 决定请求要走代理时，Policy 再选择具体节点或线路。它管网络出口，不负责识别广告内容。</li>
+<li><strong>MITM</strong>：处理 HTTPS 内容时用到的本地解密环节。只有匹配到 MITM 主机名、设备信任证书、App 接受该证书且连接方式可处理时，QX 才能读取相应内容。</li>
+<li><strong>Rewrite / 重写</strong>：按 URL 或规则处理请求与响应，可以拒绝、重定向、改请求头或修改响应正文。重写规则若要改 HTTPS 正文，通常需要 MITM 条件成立。</li>
+<li><strong>JSON / 字段</strong>：App 接口常用的数据格式。JSON 像一个带标签的盒子，字段是盒子里的名称，例如 <code>ads</code>、<code>items</code>；脚本根据这些字段找到广告条目并修改。</li>
+<li><strong>CDN</strong>：分发图片、视频等内容的服务器网络。广告素材和正常素材可能共用 CDN，因此 Filter 按 CDN 域名拦截时要小心误伤。</li>
+</ul>
+
+  </article>
+  <div class="rel"><a href="index.html">目录</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn">
+    <a href="append-caoliu.html">← 难封锁的草榴</a><a href="append-guochan-sharuan.html">简谈杀毒软件 →</a>
+  </div>
+  <div class="foot">原文出自《这本书能让你连接互联网》（github.com/hoochanlon/fq-book），按原文搬运，图片为原文外链。</div>
+</div>
+</body>
+</html>

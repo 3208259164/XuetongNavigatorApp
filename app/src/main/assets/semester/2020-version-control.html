@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>版本控制(Git) | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="版本控制(Git)：版本控制系统 (VCSs) 是一类用于追踪源代码（或其他文件、文件夹）改动的工具。顾名思义，这些工具可以帮助我们管理代码的修改历史；不仅如此，它还可以让协作…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="版本控制(Git) | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="版本控制(Git)：版本控制系统 (VCSs) 是一类用于追踪源代码（或其他文件、文件夹）改动的工具。顾名思义，这些工具可以帮助我们管理代码的修改历史；不仅如此，它还可以让协作…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2020-version-control.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2020-version-control.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">16 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">版本控制(Git)</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=2sjqTHE0zok" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/missing-notes-and-solutions/2020/solutions/version-control-solution" target="_blank" rel="noopener nofollow">习题解答</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html" class="cur">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>版本控制系统 (VCSs) 是一类用于追踪源代码（或其他文件、文件夹）改动的工具。顾名思义，这些工具可以帮助我们管理代码的修改历史；不仅如此，它还可以让协作编码变得更方便。VCS 通过一系列的快照将某个文件夹及其内容保存了起来，每个快照都包含了顶级目录中所有的文件或文件夹的完整状态。同时它还维护了快照创建者的信息以及每个快照的相关信息等等。</p>
+<p>为什么说版本控制系统非常有用？即使您只是一个人进行编程工作，它也可以帮您创建项目的快照，记录每个改动的目的、基于多分支并行开发等等。和别人协作开发时，它更是一个无价之宝，您可以看到别人对代码进行的修改，同时解决由于并行开发引起的冲突。</p>
+<p>现代的版本控制系统可以帮助您轻松地（甚至自动地）回答以下问题：</p>
+<ul>
+<li>当前模块是谁编写的？</li>
+<li>这个文件的这一行是什么时候被编辑的？是谁作出的修改？修改原因是什么呢？</li>
+<li>最近的 1000 个版本中，何时/为什么导致了单元测试失败？</li>
+</ul>
+<p>尽管版本控制系统有很多， 其事实上的标准则是 <strong>Git</strong> 。而这篇 <a href="https://xkcd.com/1597/" target="_blank" rel="noopener nofollow">XKCD 漫画</a> 则反映出了人们对 Git 的评价：</p>
+<p><img loading="lazy" decoding="async" src="https://imgs.xkcd.com/comics/git.png" alt="xkcd 1597" /></p>
+<p>因为 Git 接口的抽象泄漏（leaky abstraction）问题，通过自顶向下的方式（从命令行接口开始）学习 Git 可能会让人感到非常困惑。很多时候您只能死记硬背一些命令行，然后像使用魔法一样使用它们，一旦出现问题，就只能像上面那幅漫画里说的那样去处理了。</p>
+<p>尽管 Git 的接口有些丑陋，但是它的底层设计和思想却是非常优雅的。丑陋的接口只能靠死记硬背，而优雅的底层设计则非常容易被人理解。因此，我们将通过一种自底向上的方式向您介绍 Git。我们会从数据模型开始，最后再学习它的接口。一旦您搞懂了 Git 的数据模型，再学习其接口并理解这些接口是如何操作数据模型的就非常容易了。</p>
+<h2 id="git-的数据模型">Git 的数据模型</h2>
+<p>进行版本控制的方法很多。Git 拥有一个经过精心设计的模型，这使其能够支持版本控制所需的所有特性，例如维护历史记录、支持分支和促进协作。</p>
+<h3 id="快照">快照</h3>
+<p>Git 将顶级目录中的文件和文件夹作为集合，并通过一系列快照来管理其历史记录。在 Git 的术语里，文件被称作 Blob 对象（数据对象），也就是一组数据。目录则被称之为“树”，它将名字与 Blob 对象或树对象进行映射（使得目录中可以包含其他目录）。快照则是被追踪的最顶层的树。例如，一个树看起来可能是这样的：</p>
+<pre><code>&lt;root&gt; (tree)
+|
++- foo (tree)
+|  |
+|  + bar.txt (blob, contents = &quot;hello world&quot;)
+|
++- baz.txt (blob, contents = &quot;git is wonderful&quot;)
+</code></pre>
+<p>这个顶层的树包含了两个元素，一个名为 &quot;foo&quot; 的树（它本身包含了一个 blob 对象 &quot;bar.txt&quot;），以及一个 blob 对象 &quot;baz.txt&quot;。</p>
+<h3 id="历史记录建模关联快照">历史记录建模：关联快照</h3>
+<p>版本控制系统和快照有什么关系呢？线性历史记录是一种最简单的模型，它包含了一组按照时间顺序线性排列的快照。不过出于种种原因，Git 并没有采用这样的模型。</p>
+<p>在 Git 中，历史记录是一个由快照组成的有向无环图。有向无环图，听上去似乎是什么高大上的数学名词。不过不要怕，您只需要知道这代表 Git 中的每个快照都有一系列的“父辈”，也就是其之前的一系列快照。注意，快照具有多个“父辈”而非一个，因为某个快照可能由多个父辈而来。例如，经过合并后的两条分支。</p>
+<p>在 Git 中，这些快照被称为“提交”。通过可视化的方式来表示这些历史提交记录时，看起来差不多是这样的：</p>
+<pre><code>o &lt;-- o &lt;-- o &lt;-- o
+            ^
+             \
+              --- o &lt;-- o
+</code></pre>
+<p>上面是一个 ASCII 码构成的简图，其中的 <code>o</code> 表示一次提交（快照）。</p>
+<p>箭头指向了当前提交的父辈（这是一种“在...之前”，而不是“在...之后”的关系）。在第三次提交之后，历史记录分岔成了两条独立的分支。这可能因为此时需要同时开发两个不同的特性，它们之间是相互独立的。开发完成后，这些分支可能会被合并并创建一个新的提交，这个新的提交会同时包含这些特性。新的提交会创建一个新的历史记录，看上去像这样（最新的合并提交用粗体标记）：</p>
+<pre class="highlight">
+<code>
+o <-- o <-- o <-- o <---- <strong> o </strong>
+            ^            /
+             \          v
+              --- o <-- o
+</code>
+</pre>
+
+<p>Git 中的提交是不可改变的。但这并不代表错误不能被修改，只不过这种“修改”实际上是创建了一个全新的提交记录。而引用（参见下文）则被更新为指向这些新的提交。</p>
+<h3 id="数据模型及其伪代码表示">数据模型及其伪代码表示</h3>
+<p>以伪代码的形式来学习 Git 的数据模型，可能更加清晰：</p>
+<pre><code>// 文件就是一组数据
+type blob = array&lt;byte&gt;
+
+// 一个包含文件和目录的目录
+type tree = map&lt;string, tree | blob&gt;
+
+// 每个提交都包含一个父辈，元数据和顶层树
+type commit = struct {
+    parents: array&lt;commit&gt;
+    author: string
+    message: string
+    snapshot: tree
+}
+</code></pre>
+<p>这是一种简洁的历史模型。</p>
+<h3 id="对象和内存寻址">对象和内存寻址</h3>
+<p>Git 中的对象可以是 blob、树或提交：</p>
+<pre><code>type object = blob | tree | commit
+</code></pre>
+<p>Git 在储存数据时，所有的对象都会基于它们的 <a href="https://en.wikipedia.org/wiki/SHA-1" target="_blank" rel="noopener nofollow">SHA-1 哈希</a> 进行寻址。</p>
+<pre><code>objects = map&lt;string, object&gt;
+
+def store(object):
+    id = sha1(object)
+    objects[id] = object
+
+def load(id):
+    return objects[id]
+</code></pre>
+<p>Blobs、树和提交都一样，它们都是对象。当它们引用其他对象时，它们并没有真正的在硬盘上保存这些对象，而是仅仅保存了它们的哈希值作为引用。</p>
+<p>例如，<a href="#快照">上面</a> 例子中的树（可以通过 <code>git cat-file -p 698281bc680d1995c5f4caaf3359721a5a58d48d</code> 来进行可视化），看上去是这样的：</p>
+<pre><code>100644 blob 4448adbf7ecd394f42ae135bbeed9676e894af85    baz.txt
+040000 tree c68d233a33c5c06e0340e4c224f0afca87c8ce87    foo
+</code></pre>
+<p>树本身会包含一些指向其他内容的指针，例如 <code>baz.txt</code> (blob) 和 <code>foo</code>
+(树)。如果我们用 <code>git cat-file -p 4448adbf7ecd394f42ae135bbeed9676e894af85</code>，即通过哈希值查看 baz.txt 的内容，会得到以下信息：</p>
+<pre><code>git is wonderful
+</code></pre>
+<h3 id="引用">引用</h3>
+<p>现在，所有的快照都可以通过它们的 SHA-1 哈希值来标记了。但这也太不方便了，谁也记不住一串 40 位的十六进制字符。</p>
+<p>针对这一问题，Git 的解决方法是给这些哈希值赋予人类可读的名字，也就是引用（references）。引用是指向提交的指针。与对象不同的是，它是可变的（引用可以被更新，指向新的提交）。例如，<code>master</code> 引用通常会指向主分支的最新一次提交。</p>
+<pre><code>references = map&lt;string, string&gt;
+
+def update_reference(name, id):
+    references[name] = id
+
+def read_reference(name):
+    return references[name]
+
+def load_reference(name_or_id):
+    if name_or_id in references:
+        return load(references[name_or_id])
+    else:
+        return load(name_or_id)
+</code></pre>
+<p>这样，Git 就可以使用诸如 &quot;master&quot; 这样人类可读的名称来表示历史记录中某个特定的提交，而不需要使用一长串十六进制字符了。</p>
+<p>有一个细节需要我们注意， 通常情况下，我们会想要知道“我们当前所在位置”，并将其标记下来。这样当我们创建新的快照的时候，我们就可以知道它的相对位置（如何设置它的“父辈”）。在 Git 中，我们当前的位置有一个特殊的索引，它就是 &quot;HEAD&quot;。</p>
+<h3 id="仓库">仓库</h3>
+<p>最后，我们可以粗略地给出 Git 仓库的定义了：<code>对象</code> 和 <code>引用</code>。</p>
+<p>在硬盘上，Git 仅存储对象和引用：因为其数据模型仅包含这些东西。所有的 <code>git</code> 命令都对应着对提交树的操作，例如增加对象，增加或删除引用。</p>
+<p>当您输入某个指令时，请思考一下这条命令是如何对底层的图数据结构进行操作的。另一方面，如果您希望修改提交树，例如“丢弃未提交的修改和将 ‘master’ 引用指向提交 <code>5d83f9e</code> 时，有什么命令可以完成该操作”（针对这个具体问题，您可以使用 <code>git checkout master; git reset --hard 5d83f9e</code>)</p>
+<h2 id="暂存区">暂存区</h2>
+<p>Git 中还包括一个和数据模型完全不相关的概念，但它却是创建提交的接口的一部分。</p>
+<p>就上面介绍的快照系统来说，您也许会期望它的实现里包括一个 “创建快照” 的命令，该命令能够基于当前工作目录的当前状态创建一个全新的快照。有些版本控制系统确实是这样工作的，但 Git 不是。我们希望简洁的快照，而且每次从当前状态创建快照可能效果并不理想。例如，考虑如下场景，您开发了两个独立的特性，然后您希望创建两个独立的提交，其中第一个提交仅包含第一个特性，而第二个提交仅包含第二个特性。或者，假设您在调试代码时添加了很多打印语句，然后您仅仅希望提交和修复 bug 相关的代码而丢弃所有的打印语句。</p>
+<p>Git 处理这些场景的方法是使用一种叫做 “暂存区（staging area）”的机制，它允许您指定下次快照中要包括哪些改动。</p>
+<h2 id="git-的命令行接口">Git 的命令行接口</h2>
+<p>为了避免重复信息，我们将不会详细解释以下命令行。强烈推荐您阅读 <a href="https://git-scm.com/book/zh/v2" target="_blank" rel="noopener nofollow">Pro Git 中文版</a> 或可以观看本讲座的视频来学习。</p>
+<h3 id="基础">基础</h3>
+<ul>
+<li><code>git help &lt;command&gt;</code>: 获取 git 命令的帮助信息</li>
+<li><code>git init</code>: 创建一个新的 git 仓库，其数据会存放在一个名为 <code>.git</code> 的目录下</li>
+<li><code>git status</code>: 显示当前的仓库状态</li>
+<li><code>git add &lt;filename&gt;</code>: 添加文件到暂存区</li>
+<li><code>git commit</code>: 创建一个新的提交<ul>
+<li>如何编写 <a href="https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html" target="_blank" rel="noopener nofollow">良好的提交信息</a>!</li>
+<li>为何要 <a href="https://chris.beams.io/posts/git-commit/" target="_blank" rel="noopener nofollow">编写良好的提交信息</a></li>
+</ul>
+</li>
+<li><code>git log</code>: 显示历史日志</li>
+<li><code>git log --all --graph --decorate</code>: 可视化历史记录（有向无环图）</li>
+<li><code>git diff &lt;filename&gt;</code>: 显示与暂存区文件的差异</li>
+<li><code>git diff &lt;revision&gt; &lt;filename&gt;</code>: 显示某个文件两个版本之间的差异</li>
+<li><code>git checkout &lt;revision&gt;</code>: 更新 HEAD（如果是检出分支则同时更新当前分支）</li>
+</ul>
+<h3 id="分支和合并">分支和合并</h3>
+<ul>
+<li><code>git branch</code>: 显示分支</li>
+<li><code>git branch &lt;name&gt;</code>: 创建分支</li>
+<li><code>git checkout -b &lt;name&gt;</code>: 创建分支并切换到该分支<ul>
+<li>相当于 <code>git branch &lt;name&gt;; git checkout &lt;name&gt;</code></li>
+</ul>
+</li>
+<li><code>git merge &lt;revision&gt;</code>: 合并到当前分支</li>
+<li><code>git mergetool</code>: 使用工具来处理合并冲突</li>
+<li><code>git rebase</code>: 将一系列补丁变基（rebase）为新的基线</li>
+</ul>
+<h3 id="远端操作">远端操作</h3>
+<ul>
+<li><code>git remote</code>: 列出远端</li>
+<li><code>git remote add &lt;name&gt; &lt;url&gt;</code>: 添加一个远端</li>
+<li><code>git push &lt;remote&gt; &lt;local branch&gt;:&lt;remote branch&gt;</code>: 将对象传送至远端并更新远端引用</li>
+<li><code>git branch --set-upstream-to=&lt;remote&gt;/&lt;remote branch&gt;</code>: 创建本地和远端分支的关联关系</li>
+<li><code>git fetch</code>: 从远端获取对象/引用</li>
+<li><code>git pull</code>: 相当于 <code>git fetch; git merge</code></li>
+<li><code>git clone</code>: 从远端下载仓库</li>
+</ul>
+<h3 id="撤销">撤销</h3>
+<ul>
+<li><code>git commit --amend</code>: 编辑提交的内容或信息</li>
+<li><code>git reset HEAD &lt;file&gt;</code>: 恢复暂存的文件</li>
+<li><code>git checkout -- &lt;file&gt;</code>: 丢弃修改</li>
+<li><code>git restore</code>: git2.32 版本后取代 git reset 进行许多撤销操作</li>
+</ul>
+<h2 id="git-高级操作">Git 高级操作</h2>
+<ul>
+<li><code>git config</code>: Git 是一个 <a href="https://git-scm.com/docs/git-config" target="_blank" rel="noopener nofollow">高度可定制的</a> 工具</li>
+<li><code>git clone --depth=1</code>: 浅克隆（shallow clone），不包括完整的版本历史信息</li>
+<li><code>git add -p</code>: 交互式暂存</li>
+<li><code>git rebase -i</code>: 交互式变基</li>
+<li><code>git blame</code>: 查看最后修改某行的人</li>
+<li><code>git stash</code>: 暂时移除工作目录下的修改内容</li>
+<li><code>git bisect</code>: 通过二分查找搜索历史记录</li>
+<li><code>.gitignore</code>: <a href="https://git-scm.com/docs/gitignore" target="_blank" rel="noopener nofollow">指定</a> 故意不追踪的文件</li>
+</ul>
+<h2 id="杂项">杂项</h2>
+<ul>
+<li><strong>图形用户界面</strong>: Git 的 <a href="https://git-scm.com/downloads/guis" target="_blank" rel="noopener nofollow">图形用户界面客户端</a> 有很多，但是我们自己并不使用这些图形用户界面的客户端，我们选择使用命令行接口</li>
+<li><strong>Shell 集成</strong>: 将 Git 状态集成到您的 shell 中会非常方便。(<a href="https://github.com/olivierverdier/zsh-git-prompt" target="_blank" rel="noopener nofollow">zsh</a>, <a href="https://github.com/magicmonty/bash-git-prompt" target="_blank" rel="noopener nofollow">bash</a>)。<a href="https://github.com/ohmyzsh/ohmyzsh" target="_blank" rel="noopener nofollow">Oh My Zsh</a> 这样的框架中一般已经集成了这一功能</li>
+<li><strong>编辑器集成</strong>: 和上面一条类似，将 Git 集成到编辑器中好处多多。<a href="https://github.com/tpope/vim-fugitive" target="_blank" rel="noopener nofollow">fugitive.vim</a> 是 Vim 中集成 Git 的常用插件</li>
+<li><strong>工作流</strong>: 我们已经讲解了数据模型与一些基础命令，但还没讨论到进行大型项目时的一些惯例 (
+有 <a href="https://nvie.com/posts/a-successful-git-branching-model/" target="_blank" rel="noopener nofollow">很多</a>
+<a href="https://www.endoflineblog.com/gitflow-considered-harmful" target="_blank" rel="noopener nofollow">不同的</a>
+<a href="https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow" target="_blank" rel="noopener nofollow">处理方法</a>)</li>
+<li><strong>GitHub</strong>: Git 并不等同于 GitHub。 在 GitHub 中您需要使用一个被称作 <a href="https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/about-pull-requests" target="_blank" rel="noopener nofollow">拉取请求（pull request）</a> 的方法来向其他项目贡献代码</li>
+<li><strong>其他 Git 提供商</strong>: GitHub 并不是唯一的。还有像 <a href="https://about.gitlab.com/" target="_blank" rel="noopener nofollow">GitLab</a> 和 <a href="https://bitbucket.org/" target="_blank" rel="noopener nofollow">BitBucket</a> 这样的平台。</li>
+</ul>
+<h2 id="资源">资源</h2>
+<ul>
+<li><a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener nofollow">Pro Git</a> ，<strong>强烈推荐</strong>！学习前五章的内容可以教会您流畅使用 Git 的绝大多数技巧，因为您已经理解了 Git 的数据模型。后面的章节提供了很多有趣的高级主题。（<a href="https://git-scm.com/book/zh/v2" target="_blank" rel="noopener nofollow">Pro Git 中文版</a>）；</li>
+<li><a href="https://ohshitgit.com/" target="_blank" rel="noopener nofollow">Oh Shit, Git!?!</a> ，简短的介绍了如何从 Git 错误中恢复；</li>
+<li><a href="https://eagain.net/articles/git-for-computer-scientists/" target="_blank" rel="noopener nofollow">Git for Computer Scientists</a> ，简短的介绍了 Git 的数据模型，与本文相比包含较少量的伪代码以及大量的精美图片；</li>
+<li><a href="https://jwiegley.github.io/git-from-the-bottom-up/" target="_blank" rel="noopener nofollow">Git from the Bottom Up</a> 详细的介绍了 Git 的实现细节，而不仅仅局限于数据模型。好奇的同学可以看看；</li>
+<li><a href="https://smusamashah.github.io/blog/2017/10/14/explain-git-in-simple-words" target="_blank" rel="noopener nofollow">How to explain git in simple words</a>；</li>
+<li><a href="https://learngitbranching.js.org/" target="_blank" rel="noopener nofollow">Learn Git Branching</a> 通过基于浏览器的游戏来学习 Git ；</li>
+</ul>
+<h2 id="课后练习">课后练习</h2>
+<p><a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">习题解答</a></p>
+<ol>
+<li>如果您之前从来没有用过 Git，推荐您阅读 <a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener nofollow">Pro Git</a> 的前几章，或者完成像 <a href="https://learngitbranching.js.org/" target="_blank" rel="noopener nofollow">Learn Git Branching</a> 这样的教程。重点关注 Git 命令和数据模型相关内容；</li>
+<li>克隆 <a href="https://github.com/missing-semester-cn/missing-semester-cn.github.io.git" target="_blank" rel="noopener nofollow">本课程网站的仓库</a><ol>
+<li>将版本历史可视化并进行探索</li>
+<li>是谁最后修改了 <code>README.md</code> 文件？（提示：使用 <code>git log</code> 命令并添加合适的参数）</li>
+<li>最后一次修改 <code>_config.yml</code> 文件中 <code>collections:</code> 行时的提交信息是什么？（提示：使用 <code>git blame</code> 和 <code>git show</code>）</li>
+</ol>
+</li>
+<li>使用 Git 时的一个常见错误是提交本不应该由 Git 管理的大文件，或是将含有敏感信息的文件提交给 Git 。尝试向仓库中添加一个文件并添加提交信息，然后将其从历史中删除 ( <a href="https://help.github.com/articles/removing-sensitive-data-from-a-repository/" target="_blank" rel="noopener nofollow">这篇文章也许会有帮助</a>)；</li>
+<li>从 GitHub 上克隆某个仓库，修改一些文件。当您使用 <code>git stash</code> 会发生什么？当您执行 <code>git log --all --oneline</code> 时会显示什么？通过 <code>git stash pop</code> 命令来撤销 <code>git stash</code> 操作，什么时候会用到这一技巧？</li>
+<li>与其他的命令行工具一样，Git 也提供了一个名为 <code>~/.gitconfig</code> 配置文件 (或 dotfile)。请在 <code>~/.gitconfig</code> 中创建一个别名，使您在运行 <code>git graph</code> 时，您可以得到 <code>git log --all --graph --decorate --oneline</code> 的输出结果；</li>
+<li>您可以通过执行 <code>git config --global core.excludesfile ~/.gitignore_global</code> 来设置全局忽略文件的位置，这会告诉 Git 使用该文件，但您仍需要手动在该路径创建 <code>~/.gitignore_global</code> 文件。配置您的全局 gitignore 文件来自动忽略系统或编辑器的临时文件，例如 <code>.DS_Store</code>；</li>
+<li>Fork <a href="https://github.com/missing-semester-cn/missing-semester-cn.github.io.git" target="_blank" rel="noopener nofollow">本课程网站的仓库</a>，找找有没有错别字或其他可以改进的地方，在 GitHub 上发起拉取请求（Pull Request)；</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2020-command-line.html">← 命令行环境</a><a href="2020-debugging-profiling.html">调试及性能分析 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

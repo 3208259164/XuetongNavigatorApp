@@ -291,7 +291,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     }
 
     if (showSecArt) {
-        NavArticles(title = "网络安全", assetPath = "o/index.html", trailing = "21 篇") { showSecArt = false }
+        NavArticles(title = "网络安全", assetPath = "o/index.html", trailing = "43 篇") { showSecArt = false }
         return
     }
 

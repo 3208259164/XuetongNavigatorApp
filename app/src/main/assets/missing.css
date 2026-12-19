@@ -1,0 +1,9 @@
+details.tab{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:0 0 15px;background:var(--panel)}
+details.tab>summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--sub)}
+.tab-body{padding-top:8px}
+.art .math-display{margin:14px 0;overflow-x:auto;text-align:center}
+.art .footnotes{font-size:13px;color:var(--sub);border-top:1px solid var(--line);margin-top:24px;padding-top:10px;line-height:1.8}
+.art .footnotes ol{padding-left:20px;margin-bottom:0}
+.art .footnotes p{margin:0 0 6px}
+.art .footnotes a{color:var(--brand);text-decoration:none}
+.art table{display:block;overflow-x:auto}

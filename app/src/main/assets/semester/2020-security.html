@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>安全和密码学 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="安全和密码学：去年的 这节课 我们从计算机 用户 的角度探讨了增强隐私保护和安全的方法。 今年我们将关注比如散列函数、密钥生成函数、对称/非对称密码体系这些安全和密码学的概念是…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="安全和密码学 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="安全和密码学：去年的 这节课 我们从计算机 用户 的角度探讨了增强隐私保护和安全的方法。 今年我们将关注比如散列函数、密钥生成函数、对称/非对称密码体系这些安全和密码学的概念是…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2020-security.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2020-security.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">19 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">安全和密码学</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=tjwobAmnKTo" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/missing-notes-and-solutions/2020/solutions/security-solution" target="_blank" rel="noopener nofollow">习题解答</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html" class="cur">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>去年的 <a href="https://missing-semester-cn.github.io/2019/security/" target="_blank" rel="noopener nofollow">这节课</a> 我们从计算机 <em>用户</em> 的角度探讨了增强隐私保护和安全的方法。
+今年我们将关注比如散列函数、密钥生成函数、对称/非对称密码体系这些安全和密码学的概念是如何应用于前几节课所学到的工具（Git 和 SSH）中的。</p>
+<p>本课程不能作为计算机系统安全 (<a href="https://css.csail.mit.edu/6.858/" target="_blank" rel="noopener nofollow">6.858</a>) 或者
+密码学 (<a href="https://courses.csail.mit.edu/6.857/" target="_blank" rel="noopener nofollow">6.857</a> 以及 6.875) 的替代。
+如果你不是密码学的专家，请不要 <a href="https://www.schneier.com/blog/archives/2015/05/amateurs_produc.html" target="_blank" rel="noopener nofollow">试图创造或者修改加密算法</a>。从事和计算机系统安全相关的工作同理。</p>
+<p>这节课将对一些基本的概念进行简单（但实用）的说明。
+虽然这些说明不足以让你学会如何 <em>设计</em> 安全系统或者加密协议，但我们希望你可以对现在使用的程序和协议有一个大概了解。</p>
+<h2 id="熵">熵</h2>
+<p><a href="https://en.wikipedia.org/wiki/Entropy_(information_theory" target="_blank" rel="noopener nofollow">熵</a>) (Entropy) 是不确定性的度量，这很有用，可以用来决定密码的强度。</p>
+<p><img loading="lazy" decoding="async" src="https://imgs.xkcd.com/comics/password_strength.png" alt="XKCD 936: Password Strength" /></p>
+<p>正如上面的 <a href="https://xkcd.com/936/" target="_blank" rel="noopener nofollow">XKCD 漫画</a> 所描述的，
+&quot;correcthorsebatterystaple&quot; 这个密码比 &quot;Tr0ub4dor&amp;3&quot; 更安全——可是熵是如何量化安全性的呢？</p>
+<p>熵的单位是 <em>比特</em>。对于一个均匀分布的随机离散变量，熵等于 <code>log_2(所有可能的个数，即 n)</code>。
+扔一次硬币的熵是 1 比特。掷一次（六面）骰子的熵大约为 2.58 比特。</p>
+<p>一般我们认为攻击者了解密码的模型（最小长度，最大长度，可能包含的字符种类等），但是不了解某个密码是如何随机选择的——
+比如 <a href="https://en.wikipedia.org/wiki/Diceware" target="_blank" rel="noopener nofollow">掷骰子</a>。</p>
+<p>使用多少比特的熵取决于应用的威胁模型。
+上面的 XKCD 漫画告诉我们，大约 40 比特的熵足以对抗在线穷举攻击（受限于网络速度和应用认证机制）。
+而对于离线穷举攻击（主要受限于计算速度）, 一般需要更强的密码 (比如 80 比特或更多)。</p>
+<h2 id="散列函数">散列函数</h2>
+<p><a href="https://en.wikipedia.org/wiki/Cryptographic_hash_function" target="_blank" rel="noopener nofollow">密码散列函数</a>
+(Cryptographic hash function) 可以将任意大小的数据映射为一个固定大小的输出。除此之外，还有一些其他特性。
+一个散列函数的大概规范如下：</p>
+<pre><code>hash(value: array&lt;byte&gt;) -&gt; vector&lt;byte, N&gt;  (N对于该函数固定)
+</code></pre>
+<p><a href="https://en.wikipedia.org/wiki/SHA-1" target="_blank" rel="noopener nofollow">SHA-1</a> 是 Git 中使用的一种散列函数，
+它可以将任意大小的输入映射为一个 160 比特（可被 40 位十六进制数表示）的输出。
+下面我们用 <code>sha1sum</code> 命令来测试 SHA1 对几个字符串的输出：</p>
+<pre><code class="language-console">$ printf 'hello' | sha1sum
+aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d
+$ printf 'hello' | sha1sum
+aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d
+$ printf 'Hello' | sha1sum 
+f7ff9e8b7bb2e09b70935a5d785e0cc5d9d0abf0
+</code></pre>
+<p>抽象地讲，散列函数可以被认为是一个不可逆，且看上去随机（但具确定性）的函数
+（这就是 <a href="https://en.wikipedia.org/wiki/Random_oracle" target="_blank" rel="noopener nofollow">散列函数的理想模型</a>）。
+一个散列函数拥有以下特性：</p>
+<ul>
+<li>确定性：对于不变的输入永远有相同的输出。</li>
+<li>不可逆性：对于 <code>hash(m) = h</code>，难以通过已知的输出 <code>h</code> 来计算出原始输入 <code>m</code>。</li>
+<li>目标碰撞抵抗性/弱无碰撞：对于一个给定输入 <code>m_1</code>，难以找到 <code>m_2 != m_1</code> 且 <code>hash(m_1) = hash(m_2)</code>。</li>
+<li>碰撞抵抗性/强无碰撞：难以找到一组满足 <code>hash(m_1) = hash(m_2)</code> 的输入 <code>m_1, m_2</code>（该性质严格强于目标碰撞抵抗性）。</li>
+</ul>
+<p>注：虽然 SHA-1 还可以用于特定用途，但它已经 <a href="https://shattered.io/" target="_blank" rel="noopener nofollow">不再被认为</a> 是一个强密码散列函数。
+你可参照 <a href="https://valerieaurora.org/hash.html" target="_blank" rel="noopener nofollow">密码散列函数的生命周期</a> 这个表格了解一些散列函数是何时被发现弱点及破解的。
+请注意，针对应用推荐特定的散列函数超出了本课程内容的范畴。
+如果选择散列函数对于你的工作非常重要，请先系统学习信息安全及密码学。</p>
+<h3 id="密码散列函数的应用">密码散列函数的应用</h3>
+<ul>
+<li>Git 中的内容寻址存储(Content-addressed storage)：<a href="https://en.wikipedia.org/wiki/Hash_function" target="_blank" rel="noopener nofollow">散列函数</a> 是一个宽泛的概念（存在非密码学的散列函数），那么 Git 为什么要特意使用密码散列函数？</li>
+<li>文件的信息摘要(Message digest)：像 Linux ISO 这样的软件可以从非官方的（有时不太可信的）镜像站下载，所以需要设法确认下载的软件和官方一致。
+官方网站一般会在（指向镜像站的）下载链接旁边备注安装文件的哈希值。
+用户从镜像站下载安装文件后可以对照公布的哈希值来确定安装文件没有被篡改。</li>
+<li><a href="https://en.wikipedia.org/wiki/Commitment_scheme" target="_blank" rel="noopener nofollow">承诺机制</a>(Commitment scheme)：
+假设我希望承诺一个值，但之后再透露它——
+比如在没有一个可信的、双方可见的硬币的情况下在我的脑海中公平的“扔一次硬币”。
+我可以选择一个值 <code>r = random()</code>，并和你分享它的哈希值 <code>h = sha256(r)</code>。
+这时你可以开始猜硬币的正反：我们一致同意偶数 <code>r</code> 代表正面，奇数 <code>r</code> 代表反面。
+你猜完了以后，我告诉你值 <code>r</code> 的内容，得出胜负。同时你可以使用 <code>sha256(r)</code> 来检查我分享的哈希值 <code>h</code> 以确认我没有作弊。</li>
+</ul>
+<h2 id="密钥生成函数">密钥生成函数</h2>
+<p><a href="https://en.wikipedia.org/wiki/Key_derivation_function" target="_blank" rel="noopener nofollow">密钥生成函数</a> (Key Derivation Functions) 作为密码散列函数的相关概念，被应用于包括生成固定长度，可以使用在其他密码算法中的密钥等方面。
+为了对抗穷举法攻击，密钥生成函数通常较慢。</p>
+<h3 id="密钥生成函数的应用">密钥生成函数的应用</h3>
+<ul>
+<li>从密码生成可以在其他加密算法中使用的密钥，比如对称加密算法（见下）。</li>
+<li>存储登录凭证时不可直接存储明文密码。<br>
+正确的方法是针对每个用户随机生成一个 <a href="https://en.wikipedia.org/wiki/Salt_(cryptography" target="_blank" rel="noopener nofollow">盐</a>) <code>salt = random()</code>，
+并存储盐，以及密钥生成函数对连接了盐的明文密码生成的哈希值 <code>KDF(password + salt)</code>。<br>
+在验证登录请求时，使用输入的密码连接存储的盐重新计算哈希值 <code>KDF(input + salt)</code>，并与存储的哈希值对比。</li>
+</ul>
+<h2 id="对称加密">对称加密</h2>
+<p>说到加密，可能你会首先想到隐藏明文信息。对称加密使用以下几个方法来实现这个功能：</p>
+<pre><code>keygen() -&gt; key  (这是一个随机方法)
+
+encrypt(plaintext: array&lt;byte&gt;, key) -&gt; array&lt;byte&gt;  (输出密文)
+decrypt(ciphertext: array&lt;byte&gt;, key) -&gt; array&lt;byte&gt;  (输出明文)
+</code></pre>
+<p>加密方法 <code>encrypt()</code> 输出的密文 <code>ciphertext</code> 很难在不知道 <code>key</code> 的情况下得出明文 <code>plaintext</code>。<br>
+解密方法 <code>decrypt()</code> 有明显的正确性。因为功能要求给定密文及其密钥，解密方法必须输出明文：<code>decrypt(encrypt(m, k), k) = m</code>。</p>
+<p><a href="https://en.wikipedia.org/wiki/Advanced_Encryption_Standard" target="_blank" rel="noopener nofollow">AES</a> 是现在常用的一种对称加密系统。</p>
+<h3 id="对称加密的应用">对称加密的应用</h3>
+<ul>
+<li>加密不信任的云服务上存储的文件。对称加密和密钥生成函数配合起来，就可以使用密码加密文件：
+将密码输入密钥生成函数生成密钥 <code>key = KDF(passphrase)</code>，然后存储 <code>encrypt(file, key)</code>。</li>
+</ul>
+<h2 id="非对称加密">非对称加密</h2>
+<p>非对称加密的“非对称”代表在其环境中，使用两个具有不同功能的密钥：
+一个是私钥(private key)，不向外公布；另一个是公钥(public key)，公布公钥不像公布对称加密的共享密钥那样可能影响加密体系的安全性。<br>
+非对称加密使用以下几个方法来实现加密/解密(encrypt/decrypt)，以及签名/验证(sign/verify)：</p>
+<pre><code>keygen() -&gt; (public key, private key)  (这是一个随机方法)
+
+encrypt(plaintext: array&lt;byte&gt;, public key) -&gt; array&lt;byte&gt;  (输出密文)
+decrypt(ciphertext: array&lt;byte&gt;, private key) -&gt; array&lt;byte&gt;  (输出明文)
+
+sign(message: array&lt;byte&gt;, private key) -&gt; array&lt;byte&gt;  (生成签名)
+verify(message: array&lt;byte&gt;, signature: array&lt;byte&gt;, public key) -&gt; bool  (验证签名是否是由和这个公钥相关的私钥生成的)
+</code></pre>
+<p>非对称的加密/解密方法和对称的加密/解密方法有类似的特征。<br>
+信息在非对称加密中使用 <em>公钥</em> 加密，
+且输出的密文很难在不知道 <em>私钥</em> 的情况下得出明文。<br>
+解密方法 <code>decrypt()</code> 有明显的正确性。
+给定密文及私钥，解密方法一定会输出明文：
+<code>decrypt(encrypt(m, public key), private key) = m</code>。</p>
+<p>对称加密和非对称加密可以类比为机械锁。
+对称加密就好比一个防盗门：只要是有钥匙的人都可以开门或者锁门。
+非对称加密好比一个可以拿下来的挂锁。你可以把打开状态的挂锁（公钥）给任何一个人并保留唯一的钥匙（私钥）。这样他们将给你的信息装进盒子里并用这个挂锁锁上以后，只有你可以用保留的钥匙开锁。</p>
+<p>签名/验证方法具有和书面签名类似的特征。<br>
+在不知道 <em>私钥</em> 的情况下，不管需要签名的信息为何，很难计算出一个可以使
+<code>verify(message, signature, public key)</code> 返回为真的签名。<br>
+对于使用私钥签名的信息，验证方法验证和私钥相对应的公钥时一定返回为真： <code>verify(message, sign(message, private key), public key) = true</code>。</p>
+<h3 id="非对称加密的应用">非对称加密的应用</h3>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Pretty_Good_Privacy" target="_blank" rel="noopener nofollow">PGP 电子邮件加密</a>：用户可以将所使用的公钥在线发布，比如：PGP 密钥服务器或
+<a href="https://keybase.io/" target="_blank" rel="noopener nofollow">Keybase</a>。任何人都可以向他们发送加密的电子邮件。</li>
+<li>聊天加密：像 <a href="https://signal.org/" target="_blank" rel="noopener nofollow">Signal</a> 和
+<a href="https://keybase.io/" target="_blank" rel="noopener nofollow">Keybase</a> 使用非对称密钥来建立私密聊天。</li>
+<li>软件签名：Git 支持用户对提交(commit)和标签(tag)进行 GPG 签名。任何人都可以使用软件开发者公布的签名公钥验证下载的已签名软件。</li>
+</ul>
+<h3 id="密钥分发">密钥分发</h3>
+<p>非对称加密面对的主要挑战是，如何分发公钥并对应现实世界中存在的人或组织。</p>
+<p>Signal 的信任模型是，信任用户第一次使用时给出的身份(trust on first use)，同时支持用户线下(out-of-band)、面对面交换公钥（Signal 里的 safety number）。</p>
+<p>PGP 使用的是 <a href="https://en.wikipedia.org/wiki/Web_of_trust" target="_blank" rel="noopener nofollow">信任网络</a>。简单来说，如果我想加入一个信任网络，则必须让已经在信任网络中的成员对我进行线下验证，比如对比证件。验证无误后，信任网络的成员使用私钥对我的公钥进行签名。这样我就成为了信任网络的一部分。只要我使用签名过的公钥所对应的私钥就可以证明“我是我”。</p>
+<p>Keybase 主要使用 <a href="https://keybase.io/blog/chat-apps-softer-than-tofu" target="_blank" rel="noopener nofollow">社交网络证明 (social proof)</a>，和一些别的精巧设计。</p>
+<p>每个信任模型有它们各自的优点：我们（讲师）更倾向于 Keybase 使用的模型。</p>
+<h2 id="案例分析">案例分析</h2>
+<h3 id="密码管理器">密码管理器</h3>
+<p>每个人都应该尝试使用密码管理器，比如 <a href="https://keepassxc.org/" target="_blank" rel="noopener nofollow">KeePassXC</a>、<a href="https://www.passwordstore.org/" target="_blank" rel="noopener nofollow">pass</a> 和 <a href="https://1password.com" target="_blank" rel="noopener nofollow">1Password</a>)。</p>
+<p>密码管理器会帮助你对每个网站生成随机且复杂（表现为高熵）的密码，并使用你指定的主密码配合密钥生成函数来对称加密它们。</p>
+<p>你只需要记住一个复杂的主密码，密码管理器就可以生成很多复杂度高且不会重复使用的密码。密码管理器通过这种方式降低密码被猜出的可能，并减少网站信息泄露后对其他网站密码的威胁。</p>
+<h3 id="两步验证双因子验证">两步验证（双因子验证）</h3>
+<p><a href="https://en.wikipedia.org/wiki/Multi-factor_authentication" target="_blank" rel="noopener nofollow">两步验证</a>（2FA）要求用户同时使用密码（“你知道的信息”）和一个身份验证器（“你拥有的物品”，比如 <a href="https://www.yubico.com/" target="_blank" rel="noopener nofollow">YubiKey</a>）来消除密码泄露或者 <a href="https://en.wikipedia.org/wiki/Phishing" target="_blank" rel="noopener nofollow">钓鱼攻击</a> 的威胁。</p>
+<h3 id="全盘加密">全盘加密</h3>
+<p>对笔记本电脑的硬盘进行全盘加密是防止因设备丢失而信息泄露的简单且有效方法。
+Linux 的<a href="https://wiki.archlinux.org/index.php/Dm-crypt/Encrypting_a_non-root_file_system" target="_blank" rel="noopener nofollow">cryptsetup +
+LUKS</a>，
+Windows 的 <a href="https://fossbytes.com/enable-full-disk-encryption-windows-10/" target="_blank" rel="noopener nofollow">BitLocker</a>，或者 macOS 的 <a href="https://support.apple.com/en-us/HT204837" target="_blank" rel="noopener nofollow">FileVault</a> 都使用一个由密码保护的对称密钥来加密盘上的所有信息。</p>
+<h3 id="聊天加密">聊天加密</h3>
+<p><a href="https://signal.org/" target="_blank" rel="noopener nofollow">Signal</a> 和 <a href="https://keybase.io/" target="_blank" rel="noopener nofollow">Keybase</a> 使用非对称加密对用户提供端到端 （End-to-end） 安全性。</p>
+<p>获取联系人的公钥非常关键。为了保证安全性，应使用线下方式验证 Signal 或者 Keybase 的用户公钥，或者信任 Keybase 用户提供的社交网络证明。</p>
+<h3 id="ssh">SSH</h3>
+<p>我们在 <a href="2020-command-line.html#remote-machines">之前的一堂课</a> 讨论了 SSH 和 SSH 密钥的使用。那么我们今天从密码学的角度来分析一下它们。</p>
+<p>当你运行 <code>ssh-keygen</code> 命令，它会生成一个非对称密钥对：公钥和私钥 <code>(public_key, private_key)</code>。
+生成过程中使用的随机数由系统提供的熵决定。这些熵可以来源于硬件事件(hardware events)等。
+公钥最终会被分发，它可以直接明文存储。
+但是为了防止泄露，私钥必须加密存储。<code>ssh-keygen</code> 命令会提示用户输入一个密码，并将它输入密钥生成函数
+产生一个密钥。最终，<code>ssh-keygen</code> 使用对称加密算法和这个密钥加密私钥。</p>
+<p>在实际运用中，当服务器已知用户的公钥（存储在 <code>.ssh/authorized_keys</code> 文件中，一般在用户 HOME 目录下），尝试连接的客户端可以使用非对称签名来证明用户的身份——这便是 <a href="https://en.wikipedia.org/wiki/Challenge%E2%80%93response_authentication" target="_blank" rel="noopener nofollow">挑战应答方式</a>。
+简单来说，服务器选择一个随机数字发送给客户端。客户端使用用户私钥对这个数字信息签名后返回服务器。
+服务器随后使用 <code>.ssh/authorized_keys</code> 文件中存储的用户公钥来验证返回的信息是否由所对应的私钥所签名。这种验证方式可以有效证明试图登录的用户持有所需的私钥。</p>
+<h2 id="资源">资源</h2>
+<ul>
+<li><a href="https://missing-semester-cn.github.io/2019/security/" target="_blank" rel="noopener nofollow">去年的讲稿</a>: 更注重于计算机用户可以如何增强隐私保护和安全</li>
+<li><a href="https://latacora.micro.blog/2018/04/03/cryptographic-right-answers.html" target="_blank" rel="noopener nofollow">Cryptographic Right Answers</a>:
+解答了在一些应用环境下“应该使用什么加密？”的问题</li>
+</ul>
+<h2 id="课后练习">课后练习</h2>
+<p><a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">习题解答</a></p>
+<ol>
+<li><strong>熵</strong><ol>
+<li>假设一个密码是由四个小写的单词拼接组成，每个单词都是从一个含有 10 万单词的字典中随机选择，且每个单词选中的概率相同。
+一个符合这样构造的例子是 <code>correcthorsebatterystaple</code>。这个密码有多少比特的熵？</li>
+<li>假设另一个密码是用八个随机的大小写字母或数字组成。一个符合这样构造的例子是 <code>rg8Ql34g</code>。这个密码又有多少比特的熵？</li>
+<li>哪一个密码更强？</li>
+<li>假设一个攻击者每秒可以尝试 1 万个密码，这个攻击者需要多久可以分别破解上述两个密码？</li>
+</ol>
+</li>
+<li><strong>密码散列函数</strong> 从 <a href="https://www.debian.org/CD/http-ftp/" target="_blank" rel="noopener nofollow">Debian 镜像站</a> 下载一个光盘映像（比如这个来自阿根廷镜像站的 <a href="http://debian.xfree.com.ar/debian-cd/10.2.0/amd64/iso-cd/debian-10.2.0-amd64-netinst.iso" target="_blank" rel="noopener nofollow">映像</a>）。使用 <code>sha256sum</code> 命令对比下载映像的哈希值和官方 Debian 站公布的哈希值。如果你下载了上面的映像，官方公布的哈希值可以参考 <a href="https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS" target="_blank" rel="noopener nofollow">这个文件</a>。</li>
+<li><strong>对称加密</strong> 使用
+<a href="https://www.openssl.org/" target="_blank" rel="noopener nofollow">OpenSSL</a> 的 AES 模式加密一个文件: <code>openssl aes-256-cbc -salt -in {源文件名} -out {加密文件名}</code>。
+使用 <code>cat</code> 或者 <code>hexdump</code> 对比源文件和加密的文件，再用 <code>openssl aes-256-cbc -d -in {加密文件名} -out {解密文件名}</code> 命令解密刚刚加密的文件。最后使用<code> cmp</code>命令确认源文件和解密后的文件内容相同。</li>
+<li><strong>非对称加密</strong><ol>
+<li>在你自己的电脑上使用更安全的 <a href="https://wiki.archlinux.org/index.php/SSH_keys#Ed25519" target="_blank" rel="noopener nofollow">ED25519 算法</a> 生成一组<a href="https://www.digitalocean.com/community/tutorials/how-to-set-up-ssh-keys--2" target="_blank" rel="noopener nofollow">SSH
+密钥对</a>。为了确保私钥不使用时的安全，一定使用密码加密你的私钥。</li>
+<li><a href="https://www.digitalocean.com/community/tutorials/how-to-use-gpg-to-encrypt-and-sign-messages" target="_blank" rel="noopener nofollow">配置 GPG</a>。</li>
+<li>给 Anish 发送一封加密的电子邮件（<a href="https://keybase.io/anish" target="_blank" rel="noopener nofollow">Anish 的公钥</a>）。</li>
+<li>使用 <code>git commit -S</code> 命令签名一个 Git 提交，并使用 <code>git show --show-signature</code> 命令验证这个提交的签名。或者，使用 <code>git tag -s</code> 命令签名一个 Git 标签，并使用 <code>git tag -v</code> 命令验证标签的签名。</li>
+</ol>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2020-metaprogramming.html">← 元编程</a><a href="2020-potpourri.html">大杂烩 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

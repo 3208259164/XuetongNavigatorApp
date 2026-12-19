@@ -1,0 +1,19 @@
+details.toc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 15px;margin:0 0 20px}
+details.toc summary{font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+details.toc summary::-webkit-details-marker{display:none}
+details.toc summary::before{content:"\25B8 ";color:var(--sub)}
+details.toc[open] summary::before{content:"\25BE "}
+.toc-body{margin-top:10px;columns:2;column-gap:22px}
+@media(max-width:600px){.toc-body{columns:1}}
+.toc-body .tg{font-size:12.5px;font-weight:650;color:var(--sub);margin:8px 0 4px;break-after:avoid}
+.toc-body .tg:first-child{margin-top:0}
+.toc-body a{display:block;font-size:13px;color:var(--text);text-decoration:none;padding:2px 0;line-height:1.6;break-inside:avoid}
+.toc-body a:hover{color:var(--brand)}
+.toc-body a.cur{color:var(--brand);font-weight:650}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;line-height:1.7}
+.pn a{color:var(--brand);text-decoration:none}
+.art pre{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:13px;line-height:1.7;margin:0 0 15px}
+.art pre code{background:none;padding:0;font-size:inherit}
+.art ol{margin:0 0 15px;padding-left:22px}
+.art hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.art .tip b.tip-t{color:var(--brand)}

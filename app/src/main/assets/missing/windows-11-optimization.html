@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>Windows 11 修整指南 | 你缺失的那门计算机课 | 学通资源导航</title>
+<meta name="description" content="Windows 11 修整指南：注 2021 年 10 月 5 日，微软发布了又新又好的 Windows 11。在那之后，许多品牌的笔记本电脑和台式机开始出厂即预装这款新系统，">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Windows 11 修整指南 | 你缺失的那门计算机课 | 学通资源导航">
+<meta property="og:description" content="Windows 11 修整指南：注 2021 年 10 月 5 日，微软发布了又新又好的 Windows 11。在那之后，许多品牌的笔记本电脑和台式机开始出厂即预装这款新系统，">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/missing/windows-11-optimization.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/missing/windows-11-optimization.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>你缺失的那门计算机课</h1>
+  <span class="cnt">21 / 35 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">Windows 11 修整指南</h1>
+  <div class="meta">你缺失的那门计算机课 · 进阶篇 · <a href="https://www.criwits.top/missing/" target="_blank" rel="noopener nofollow">原书网页版</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">首页</div><a href="index.html">总目录与简介</a>
+<div class="tg">序</div>
+<a href="preamble.html">序</a>
+<div class="tg">基础篇</div>
+<a href="first-things-first.html">一些约定与预备知识</a>
+<a href="computer-and-its-components.html">认识你的电脑</a>
+<a href="file-and-file-management.html">文件与文件管理</a>
+<a href="software-installation.html">软件的寻找与安装</a>
+<a href="basic-maintenance.html">基本维护和安全防护</a>
+<a href="how-to-find-solutions.html">遇到问题怎么办</a>
+<a href="shortcut-keys.html">那些好用的键盘快捷键</a>
+<div class="tg">软件篇</div>
+<a href="office-and-wps.html">Office 和 WPS——办公样样行</a>
+<a href="browsers-and-how-to-choose.html">浏览器——网上冲浪必备</a>
+<a href="mail-and-instant-messaging.html">电子邮件与即时通信</a>
+<a href="archive-formats-and-tools.html">压缩文件与压缩工具</a>
+<a href="tools-software.html">工具类软件推荐</a>
+<a href="how-to-find-tutorials.html">怎样寻找优质的教程</a>
+<div class="tg">进阶篇</div>
+<a href="screens-and-their-secrets.html">显示器的二三事</a>
+<a href="user-and-ms-account.html">用户与微软账号</a>
+<a href="recover-from-bsod.html">蓝屏与解决蓝屏</a>
+<a href="manage-storage.html">成为空间管理大师</a>
+<a href="characters-and-encodings.html">万言皆数：字符与编码规则</a>
+<a href="windows-11-optimization.html" class="cur">Windows 11 修整指南</a>
+<div class="tg">超越篇</div>
+<a href="bring-intelligence-to-machines.html">从加减乘除到 AI 对话</a>
+<a href="introduction-to-cryptology.html">以密码之剑护网安之城</a>
+<a href="program-and-arch.html">程序是怎样炼成的</a>
+<a href="cloud-computing-and-iot.html">云上世界，万物互联</a>
+<div class="tg">附录</div>
+<a href="new-laptop-setup.html">笔记本新机开荒指南</a>
+<a href="answers.html">练习题答案</a>
+<a href="adapt-guide.html">二次创作指南</a>
+<a href="company-name-reference.html">企业名称对照</a>
+<a href="attribution-of-external-content.html">借物表</a>
+<div class="tg">跋</div>
+<a href="afterwords.html">跋</a>
+<a href="next-station.html">下一站</a>
+<div class="tg">补充</div>
+<a href="anecdote.html">轶闻</a>
+<a href="revisions.html">版本修订</a>
+<a href="itu160.html">庆祝国际电信联盟（ITU）成立 160 周年</a>
+</div></details>
+  <article class="art">
+<div class="tip"><b class="tip-t">注</b>
+<p>2021 年 10 月 5 日，微软发布了<del>又新又好的</del> Windows 11。在那之后，许多品牌的笔记本电脑和台式机开始出厂即预装这款新系统，一些原本使用 Windows 10 的用户也<del>在微软的蛊惑之下</del>升级到了 Windows 11。</p>
+<p>一方面，Windows 11 在外观和部分使用体验上有着不小进步；但另一方面，Windows 11 在很多地方仍然存在问题——老旧硬件下的性能损失、不断出现的神奇 bug、反人类的部分操作……为了让现阶段的 Windows 11 变得更好用一些，我们总结了一些修整 Windows 11 系统的方法和技巧，以供大家参考使用。</p></div>
+<div class="tip"><b class="tip-t">注意</b>
+<p>本章会持续更新，其中的内容会随着时间推移而有所增删。</p>
+<p>注意：由于 Windows 更新频繁，本章介绍的各种技巧都可能随时失效。</p></div>
+<div class="tip"><b class="tip-t">重要</b>
+<p>警告：本章介绍的技巧中，有不少都需要更改系统底层的一些选项，若操作不当可能造成意料之外的后果，因而操作前请三思。</p></div>
+<h2>将任务栏按钮移到左下角</h2>
+<p>不同于以往的 Windows，Windows 11 的任务栏按钮默认在任务栏的正中间，就像这样：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/taskbar.png" alt="默认任务栏" /></p>
+<p>如同 Windows 8 时候的操作一般，这一改动收获了不少批评。于是，微软迅速更新了能够调整这个设置的菜单。右键单击任务栏，点选任务栏设置，找到任务栏行为，点开它，第一项就是任务栏对齐选项的设置，将它改成靠左即可。</p>
+<h2>使用旧版右键菜单</h2>
+<p>Windows 11 在文件资源管理器（包括桌面）中引入了一套新的右键菜单：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/Windows11_Right_click.jpg" alt="Windows 11 的新右键菜单" /></p>
+<p>这套新的右键菜单虽然相比旧式菜单略显美观，但在很多时候并不实用：先不说这个新式菜单的 bug（例如属性之下的选项在第一次唤出菜单时不见了），由于今天的大多数应用仍然没有接入这套新的菜单系统，很多时候我们不得不在右键后点选显示更多选项这一项来打开旧式菜单以找到我们需要的功能。</p>
+<p>大约在 2022 年 9 月末，微软发布了 Windows 11 版本 22H2 更新，新功能之一便是：在按住 <code>Shift</code> 时点击右键，就能直接唤出旧式右键菜单。这显然比之前方便不少，但还是有些捉襟见肘。因此，在新式菜单完全成熟之前，我们可以通过下面的方法来始终使用旧式菜单。</p>
+<p>设置的方法如下：</p>
+<ul>
+<li>按 <code>Windows</code> + <code>X</code>，选择终端管理员，然后选择是。（旧称Windows Powershell（管理员）或Windows 终端（管理员）。）</li>
+<li>输入这行命令，然后按一次回车。重启后即见效果。</li>
+</ul>
+<pre><code>reg add &quot;HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32&quot; /f /ve
+</code></pre>
+<p>这样设置之后，在文件资源管理器（包括桌面）中右键，都将继续使用旧式菜单：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/Old_right_click.png" alt="在 Windows 11 中使用旧式右键菜单" /></p>
+<p>如果需要返回新版菜单，使用下面这行命令：</p>
+<pre><code>reg delete &quot;HKCU\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}&quot; /f
+</code></pre>
+<h2>使用旧版资源管理器</h2>
+<p>在 Windows 11 21H2 版本更新后，资源管理器变成了这样：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/new-explorer.png" alt="Windows 11 21H2 起的新资源管理器" /></p>
+<p>曾经上方便捷的大按钮（或称Ribbon 菜单）已无影无踪，转而以 Windows 11 样式呈现。对已经习惯，甚至依赖旧式菜单那方便快捷操作的用户来说，这无疑是雪上加霜。不过，按照 Windows 一贯的兼容性，旧版资源管理器一定还在系统中。的确，不仅如此，甚至还有多种办法调出它。</p>
+<h3>临时调出旧版资源管理器</h3>
+<p>临时调出旧版资源管理器的方法有一种类似曲线救国的感觉：</p>
+<ul>
+<li><p>打开资源管理器，点击地址栏第一个向右的箭头，选择控制面板；</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/go-to-control.png" alt="打开控制面板" /></p>
+</li>
+<li><p>再如法炮制，这次选择此电脑；</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/back-to-this-pc.png" alt="回到此电脑" /></p>
+</li>
+<li><p>成了。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/old-explorer.png" alt="是的，现在就回到旧版资源管理器了" /></p>
+</li>
+</ul>
+<h3>永久使用旧版资源管理器</h3>
+<p>不同于使用旧版右键菜单，永久切换旧版资源管理器的操作复杂一些。转到系统设置→系统→系统信息，查看Windows 规格下的版本，不同的系统版本需要采用不同的操作。</p>
+<h4>21H2</h4>
+<p>若版本是 21H2，操作就像上文的使用旧版右键菜单一样，只是把执行的命令换成以下这行，重启即可见效。</p>
+<pre><code>reg add &quot;HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked&quot; /f /v &quot;{e2bf9676-5f8f-435c-97eb-11607a5bedf7}&quot;
+</code></pre>
+<p>如果想恢复新版资源管理器，执行下面这行命令，依然是重启见效。</p>
+<pre><code>reg delete &quot;HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked&quot; /f /v &quot;{e2bf9676-5f8f-435c-97eb-11607a5bedf7}&quot;
+</code></pre>
+<h4>22H2 及以上</h4>
+<p>适用于 22H2 及以上版本系统的方法不太一样：</p>
+<ul>
+<li>找一个你喜欢的地方，新建一个文件，命名为 <code>ribbon.reg</code>（注意，此文件的扩展名是 <code>reg</code>，记得预先将显示文件扩展名打开）；</li>
+<li>用记事本打开刚刚的文件（或者右键选择编辑或在记事本中编辑），写入以下内容，保存：<pre><code>Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Classes\CLSID\{2aa9162e-c906-4dd9-ad0b-3d24a8eef5a0}]
+@=&quot;CLSID_ItemsViewAdapter&quot;
+
+[HKEY_CURRENT_USER\Software\Classes\CLSID\{2aa9162e-c906-4dd9-ad0b-3d24a8eef5a0}\InProcServer32]
+@=&quot;C:\\Windows\\System32\\Windows.UI.FileExplorer.dll_&quot;
+&quot;ThreadingModel&quot;=&quot;Apartment&quot;
+
+[HKEY_CURRENT_USER\Software\Classes\CLSID\{6480100b-5a83-4d1e-9f69-8ae5a88e9a33}]
+@=&quot;File Explorer Xaml Island View Adapter&quot;
+
+[HKEY_CURRENT_USER\Software\Classes\CLSID\{6480100b-5a83-4d1e-9f69-8ae5a88e9a33}\InProcServer32]
+@=&quot;C:\\Windows\\System32\\Windows.UI.FileExplorer.dll_&quot;
+&quot;ThreadingModel&quot;=&quot;Apartment&quot;
+</code></pre>
+</li>
+<li>关掉记事本，双击 <code>ribbon.reg</code>，点两下是，点确定；</li>
+<li>用任务管理器重启文件资源管理器即可见效。</li>
+</ul>
+<p>如果想回到新版的资源管理器，需要与之差不多的操作：</p>
+<ul>
+<li>找一个你喜欢的地方，新建一个文件，命名为 <code>restore.reg</code>（注意，此文件的扩展名是 <code>reg</code>，记得预先将显示文件扩展名打开）；</li>
+<li>用记事本打开刚刚的文件，写入以下内容，保存：<pre><code>Windows Registry Editor Version 5.00
+
+[-HKEY_CURRENT_USER\Software\Classes\CLSID\{2aa9162e-c906-4dd9-ad0b-3d24a8eef5a0}]
+
+[-HKEY_CURRENT_USER\Software\Classes\CLSID\{6480100b-5a83-4d1e-9f69-8ae5a88e9a33}]
+</code></pre>
+</li>
+<li>关掉记事本，双击 <code>restore.reg</code>，点两下是，点确定；</li>
+<li>用任务管理器重启文件资源管理器即可见效。</li>
+</ul>
+<p>这两个文件可以一直留着，以备不时之需。</p>
+<p>此外，若不喜欢繁琐的操作，更简单的方法是求助于第三方软件，例如 <a href="https://github.com/valinet/ExplorerPatcher/" target="_blank" rel="noopener nofollow">ExplorerPatcher</a>。ExplorerPatcher 也附带了其他回退到旧版的功能，例如右键菜单或任务栏等，我们在 <a href="tools-software.html">工具类软件推荐</a> 中已有介绍。</p>
+<h2>禁止资源管理器中的 <code>F1</code> 打开 Edge 浏览器搜索帮助</h2>
+<p>在 Windows 10 和 Windows 11 中，在资源管理器中按下 <code>F1</code> 键，会自动调用 Edge 浏览器并打开一个必应搜索帮助的页面。该功能不随用户修改默认浏览器而改变，而搜索出来的帮助内容则完全没有帮助作用：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/F1_help_browser.png" alt="没用的帮助" /></p>
+<p>可以通过如下的方式，禁用这一行为。此方法在 Windows 10 中亦可使用。</p>
+<ul>
+<li>找一个你喜欢的地方，新建一个文件，命名为 <code>disable_f1_help_in_explorer.reg</code>（注意，此文件的扩展名是 <code>reg</code>，记得预先将显示文件扩展名打开）；</li>
+<li>用记事本打开刚才新建的文件（或者右键选择编辑或在记事本中编辑），然后写入如下内容，保存：<pre><code>Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\SOFTWARE\Classes\Typelib\{8cec5860-07a1-11d9-b15e-000d56bfe6ee}\1.0\0\win32]
+@=&quot;&quot;
+
+[HKEY_CURRENT_USER\SOFTWARE\Classes\Typelib\{8cec5860-07a1-11d9-b15e-000d56bfe6ee}\1.0\0\win64]
+@=&quot;&quot;
+</code></pre>
+</li>
+<li>关掉记事本，双击刚才编辑的文件，点两下是，然后点击确定。</li>
+<li>此时在资源管理器中按 F1 键，就不会再打开 Edge 浏览器了。</li>
+</ul>
+<p>如果想恢复该功能，请用相同的方法再新建一个 <code>reg</code> 文件，写入如下的内容后双击导入。</p>
+<pre><code>Windows Registry Editor Version 5.00
+
+[-HKEY_CURRENT_USER\SOFTWARE\Classes\Typelib\{8cec5860-07a1-11d9-b15e-000d56bfe6ee}\1.0\0]
+
+</code></pre>
+<p>你可以将这两个 <code>reg</code> 文件留着，以备不时之需。</p>
+<h2>禁用 Windows 搜索联网功能</h2>
+<p>在 Windows 10 和 Windows 11 中，Windows 搜索功能（包括任务栏搜索框、<code>Windows</code> + <code>S</code> 或是开始菜单中的搜索框）默认会使用必应搜索引擎联网搜索结果，并可能在我们未搜索内容时，提供一些广告内容，如下图所示：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/Windows_Search_online_content.png" alt="Windows 搜索提供的广告和在线结果" /></p>
+<p>要禁用 Windows 搜索的联网功能，可以按如下的方法操作：</p>
+<ul>
+<li>按 <code>Windows</code> + <code>X</code>，选择终端管理员，然后选择是。（旧称Windows Powershell（管理员）或Windows 终端（管理员）。）</li>
+<li>输入这行命令，然后按一次回车。重启后即见效果。<pre><code>reg add &quot;HKCU\Software\Policies\Microsoft\Windows\Explorer&quot; /f /v DisableSearchBoxSuggestions /t REG_DWORD /d 1 
+</code></pre>
+</li>
+</ul>
+<p>此时，Windows 搜索功能将只会搜索本机上的项目，而不再提供必应搜索结果；同时，未有搜索内容时，也不会再展示任何广告等推荐内容，如下图：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/windows-11-optimization/Clear_Windows_Search.png" alt="干净的 Windows 搜索" /></p>
+<p>如果想恢复相关功能，请执行下面这条命令，重启即可恢复。</p>
+<pre><code>reg delete &quot;HKCU\Software\Policies\Microsoft\Windows\Explorer&quot; /f /v DisableSearchBoxSuggestions
+</code></pre>
+<h2>练习</h2>
+<p>如果你不习惯 Windows 11 的某些改变，不妨按本章提供的方法进行修整。</p>
+
+  </article>
+  <div class="rel"><a href="index.html">目录</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="characters-and-encodings.html">← 万言皆数：字符与编码规则</a><a href="bring-intelligence-to-machines.html">从加减乘除到 AI 对话 →</a></div>
+  <div class="foot">原文出自《你缺失的那门计算机课》（criwits/missing-web，CC BY-NC-SA 4.0），按原文搬运，图片为源站外链。</div>
+</div>
+</body>
+</html>

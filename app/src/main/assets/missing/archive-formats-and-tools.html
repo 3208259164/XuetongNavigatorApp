@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>压缩文件与压缩工具 | 你缺失的那门计算机课 | 学通资源导航</title>
+<meta name="description" content="压缩文件与压缩工具：注 在 文件与文件管理 一章中，我们简要介绍了压缩文件：利用各种各样的压缩工具，我们可以将一组零散的文件和文件夹打包成一个体积稍小的文件，这个体积稍小的文件">
+<meta property="og:type" content="article">
+<meta property="og:title" content="压缩文件与压缩工具 | 你缺失的那门计算机课 | 学通资源导航">
+<meta property="og:description" content="压缩文件与压缩工具：注 在 文件与文件管理 一章中，我们简要介绍了压缩文件：利用各种各样的压缩工具，我们可以将一组零散的文件和文件夹打包成一个体积稍小的文件，这个体积稍小的文件">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/missing/archive-formats-and-tools.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="stylesheet" href="../katex/katex.min.css">
+<script defer src="../katex/katex.min.js"></script>
+<script defer src="../katex/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/missing/archive-formats-and-tools.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>你缺失的那门计算机课</h1>
+  <span class="cnt">13 / 35 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">压缩文件与压缩工具</h1>
+  <div class="meta">你缺失的那门计算机课 · 软件篇 · <a href="https://www.criwits.top/missing/" target="_blank" rel="noopener nofollow">原书网页版</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">首页</div><a href="index.html">总目录与简介</a>
+<div class="tg">序</div>
+<a href="preamble.html">序</a>
+<div class="tg">基础篇</div>
+<a href="first-things-first.html">一些约定与预备知识</a>
+<a href="computer-and-its-components.html">认识你的电脑</a>
+<a href="file-and-file-management.html">文件与文件管理</a>
+<a href="software-installation.html">软件的寻找与安装</a>
+<a href="basic-maintenance.html">基本维护和安全防护</a>
+<a href="how-to-find-solutions.html">遇到问题怎么办</a>
+<a href="shortcut-keys.html">那些好用的键盘快捷键</a>
+<div class="tg">软件篇</div>
+<a href="office-and-wps.html">Office 和 WPS——办公样样行</a>
+<a href="browsers-and-how-to-choose.html">浏览器——网上冲浪必备</a>
+<a href="mail-and-instant-messaging.html">电子邮件与即时通信</a>
+<a href="archive-formats-and-tools.html" class="cur">压缩文件与压缩工具</a>
+<a href="tools-software.html">工具类软件推荐</a>
+<a href="how-to-find-tutorials.html">怎样寻找优质的教程</a>
+<div class="tg">进阶篇</div>
+<a href="screens-and-their-secrets.html">显示器的二三事</a>
+<a href="user-and-ms-account.html">用户与微软账号</a>
+<a href="recover-from-bsod.html">蓝屏与解决蓝屏</a>
+<a href="manage-storage.html">成为空间管理大师</a>
+<a href="characters-and-encodings.html">万言皆数：字符与编码规则</a>
+<a href="windows-11-optimization.html">Windows 11 修整指南</a>
+<div class="tg">超越篇</div>
+<a href="bring-intelligence-to-machines.html">从加减乘除到 AI 对话</a>
+<a href="introduction-to-cryptology.html">以密码之剑护网安之城</a>
+<a href="program-and-arch.html">程序是怎样炼成的</a>
+<a href="cloud-computing-and-iot.html">云上世界，万物互联</a>
+<div class="tg">附录</div>
+<a href="new-laptop-setup.html">笔记本新机开荒指南</a>
+<a href="answers.html">练习题答案</a>
+<a href="adapt-guide.html">二次创作指南</a>
+<a href="company-name-reference.html">企业名称对照</a>
+<a href="attribution-of-external-content.html">借物表</a>
+<div class="tg">跋</div>
+<a href="afterwords.html">跋</a>
+<a href="next-station.html">下一站</a>
+<div class="tg">补充</div>
+<a href="anecdote.html">轶闻</a>
+<a href="revisions.html">版本修订</a>
+<a href="itu160.html">庆祝国际电信联盟（ITU）成立 160 周年</a>
+</div></details>
+  <article class="art">
+<div class="tip"><b class="tip-t">注</b>
+<p>在 <a href="file-and-file-management.html">文件与文件管理</a> 一章中，我们简要介绍了压缩文件：利用各种各样的压缩工具，我们可以将一组零散的文件和文件夹打包成一个体积稍小的文件，这个体积稍小的文件就是压缩文件。这一章，我们来深入探讨压缩这件事。压缩文件有许多不同的种类，用来完成压缩流程的压缩工具也各有特色。在本章，你或许可以找到这些问题的答案：</p>
+<ul>
+<li>为什么压缩文件还有这么多种？它们的区别有哪些？</li>
+<li>RAR 格式为什么这么特殊？我电脑上的压缩工具为什么不能制作这种格式的压缩文件？</li>
+<li>为什么在前文中我们建议只使用 ZIP 格式来与他人分享文件？</li>
+<li>7z 是什么格式？它有哪些特点？</li>
+</ul></div>
+<p>常见的压缩文件格式有 ZIP、RAR、7z 等多种，而市面上的压缩工具（用来制作、解包压缩文件的软件）更是数不胜数。了解这些常见压缩文件格式，并选择安装合适的压缩工具，有助于我们更好地管理自己的文件。</p>
+<h2>压缩是如何实现的</h2>
+<p>压缩可以将一个或多个文件及文件夹打包成一个文件，同时缩减体积。这个神奇的过程是如何实现的呢？假设我们有这样一句话：</p>
+<blockquote>
+<p>Ask not what your country can do for you—ask what you can do for your country.</p>
+</blockquote>
+<p>如果存储 1 个文字（字母、空格、标点都算）需要 1 个字节，那么这行 78 个文字的句子就需要 78 个字节才能完全存储。但事实上，这个句子中有一半的内容都是冗余的——ask、not、what、your、country、can、do、for、you 这九个单词提供了组成这句话所需要的几乎所有东西。因此，我们可以构造一个这样的字典：</p>
+<table>
+<thead>
+<tr>
+  <th>符号</th>
+  <th>1</th>
+  <th>2</th>
+  <th>3</th>
+  <th>4</th>
+  <th>5</th>
+  <th>6</th>
+  <th>7</th>
+  <th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>单词</td>
+  <td>ask</td>
+  <td>what</td>
+  <td>your</td>
+  <td>country</td>
+  <td>can</td>
+  <td>do</td>
+  <td>for</td>
+  <td>you</td>
+</tr>
+</tbody>
+</table>
+<p>那么这句话就变成了：</p>
+<blockquote>
+<p>1 not 2 3 4 5 6 7 8—1 2 8 5 6 7 3 4.</p>
+</blockquote>
+<p>原来的那个句子和现在我们手上的这串符号是完全等价的——即，只要有正确的字典，二者之间可以任意转换而不丢失任何数据。换句话说，我们把原来的一个长句子，转换成了一份字典和一个短串；而这份字典和这个短串，可以在我们需要的时候再变回原来的长句子。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Compress_a_sentence.png" alt="压缩一个句子" /></p>
+<p>现在，除了字典本身外，需要存储的东西就只剩极少数的几个不在字典里的单词（not、破折号和句点）以及一堆数字。在电脑里存储这样一堆符号花费的空间远远少于存储之前的那些单词，因此，即使将字典的大小也一并计算，这番操作之后的字典加上符号串的体积也小于原来的长句子。这个过程就是压缩—我们将大体积的东西无损地变成了小体积的东西，而后者可以在需要的时候变回前者。</p>
+<p>也许你会想，这个句子长得这么对称，完全是一种特殊情况，这么做是能大幅缩减空间。那对于普通的文件，这方法也适用吗？事实上，在我们电脑上所存储的文件中——从常见的 Word 文档到各种各样的可执行文件——都包含有大量反复出现的冗余内容，完全可以用这种方式压缩。同时，当把多个文件压缩到一起时，它们中存在的重复信息亦占用了不少空间。因此，对于任意文件，我们都能通过编写字典，将文件转换成符号表。符号表和字典一同组成了压缩文件，转换的过程称为压缩，反之则称为解压。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Compress_and_extract.png" alt="压缩与解压" /></p>
+<p>即使同为查表替换，具体到压缩的实现上，一千个人也可能设计出一千种方案。首先是字典生成方法的设计。我们需要明确，字典是压缩工具在阅读整个待压缩的文件时现场编纂的。压缩工具会以某种方式扫描所有待压缩的文件，经过一系列数学的运算后，编制出适合这些文件的高效字典。例如，上面的例子中not是否编入字典，就可能影响到最终的压缩效率。字典编得好不好，很大程度上决定了这个压缩策略的好坏。</p>
+<p>另外，我们上面介绍的这种压缩是一种很笨的压缩。举个例子，相信大家都读过《汉乐府·江南》，诗是这样写的：</p>
+<blockquote>
+<p>江南可采莲，<br>
+莲叶何田田，<br>
+鱼戏莲叶间。<br>
+鱼戏莲叶东，<br>
+鱼戏莲叶西，<br>
+鱼戏莲叶南，<br>
+鱼戏莲叶北。</p>
+</blockquote>
+<p>看起来后面几句都有相似的结构。那么，如果把这样的一个句式作为一个字典项：</p>
+<pre><code>鱼戏莲叶＿
+</code></pre>
+<p>其中 <code>＿</code> 是一个空位，可以放一些别的字进去，这样一来，压缩过程可能又可以进一步省下空间——诗的好几句都有这个句式。在文件压缩技术中，这种能匹配长相相近片段的模板称为模式（pattern）。利用好模式信息，能有效地提升压缩的效率。</p>
+<p>这就是不同压缩文件格式（或者说种类）之间产生差异的重要原因。不同压缩文件格式有着不同的压缩算法，对应着不同的字典生成策略、符号替换策略，以及更多这里没有提及的技术细节。这些压缩文件格式有些技术公开，有的则并不公开；有的适用于一类特定文件，有的适用于另外许多文件。下面我们会介绍一些常用的压缩文件格式。</p>
+<h2>常见的压缩文件格式</h2>
+<p>在开始介绍这些格式之前，我们先引入一个叫做压缩率的概念。<strong>压缩率表示一次压缩操作后文件还占原先多少比例的空间</strong>：假设一堆文件原来的总体积是 100 MB，在压缩成某种格式的压缩文件后，体积变成了 86 MB，这时的压缩率就是 <span class="math">\(86/100 = 86\%\)</span>。这么一来，压缩率的值越低，压缩越高效<sup class="footnote-ref" id="fnref-1"><a href="#fn-1">1</a></sup>。显然，压缩率不仅与压缩文件格式有关，也与源文件本身的性质有关，不过我们仍然可以用平均工作情况下的压缩率水平的高低来笼统地比较几种不同的压缩文件格式。</p>
+<h3>ZIP 格式——应用最广泛的格式</h3>
+<p>ZIP 格式可以说是应用最广泛的压缩文件格式——市面上任意一款压缩工具都能制作和解压这种格式的压缩文件。即使没有安装任何压缩工具，Windows 系统也能处理这种格式的压缩包。ZIP 格式的压缩文件扩展名是 <code>zip</code>。这种格式公开于 1989 年，迄今历史悠久；又由于技术细节公开，这促成了它的广泛使用。</p>
+<p>由于诞生的时间早，现在 ZIP 格式与其他格式相比有着许多不可忽视的缺点。其最明显的缺点便是压缩率不够低，这是它所使用的压缩策略决定的。然而，<strong>由于 ZIP 格式有广泛使用，我们仍然建议大家在与他人交换文件时，尽量使用 ZIP 格式来压缩自己的文件</strong>。</p>
+<blockquote>
+<p>尽管 ZIP 格式因其广泛使用而成为我们交换文件的首选，但它存在一个常见问题：它不会记录文件名的编码方式。这可能导致压缩包在解压时出现文件名乱码，尤其是在发送方和接收方使用不同操作系统的情况下。好在，目前主流的压缩工具通常能够自动检测编码来避免出现乱码。你可以阅读进阶篇的 <a href="characters-and-encodings.html">万言皆数：字符与编码规则</a> 来学习与编码有关的知识。</p>
+</blockquote>
+<h3>RAR 格式——高效的私有格式</h3>
+<p>RAR 格式是一种压缩率比较低的压缩文件格式。它的压缩文件扩展名是 <code>rar</code>，这种格式诞生于 1993 年。</p>
+<p><strong>RAR 格式的技术细节是不完全公开的</strong>。具体来说，RAR 格式的解包器是公开的，并允许以一定的方式嵌入在其他压缩工具中，而 <strong>RAR 格式的打包器则有专利，且完全不公开</strong>。这意味着，市面上绝大多数压缩工具——包括我们后文介绍的几乎所有压缩工具——都不能制作 RAR 格式的压缩包，不过它们基本都能解包这种格式的压缩包。Windows 平台上的唯一能制作 RAR 压缩包的压缩工具是 WinRAR，但它要收费（可以免费试用，然而有广告）。</p>
+<p>RAR 格式的压缩率通常比 ZIP 低不少（即压缩更高效）。除此之外，它还支持一系列其他的 ZIP 所没有的功能，例如恢复记录和更加安全的加密功能。如果你的硬盘空间不够做一份备份，或需要网络传输大量文件，那么可以考虑利用 RAR 的恢复记录功能来防止数据损坏。但鉴于制作 RAR 格式的压缩包只能使用 WinRAR，你需要自行作出权衡。</p>
+<h3>7z 格式——高效的新兴开放格式</h3>
+<p>7z 格式是一款比较年轻（相比前面两种格式而言）的压缩文件格式。它的压缩文件扩展名是 <code>7z</code>，这种格式诞生于 1999 年。</p>
+<p>与 ZIP 一样，7z 格式的技术是完全公开的——这使得今天几乎所有的压缩软件都支持这种格式，无论是压缩还是解压缩。不仅如此，7z 的压缩率也低于 ZIP，与 RAR 几乎平分秋色，又支持高强度加密等附加功能，因而 <strong>7z 是一种我们十分推荐个人使用的格式</strong>。例如，如果你想将一些文件打包存档，让它尽可能省空间，那么 7z 格式就是不错的选择。</p>
+<p>然而，7z 作为后起之秀，自然没有 ZIP 或是 RAR 那样高的认可度。至少目前，在大多数人们的学习和工作中，这种格式运用得还比较少。故我们将 7z 推荐为个人使用——如果你想把一些文件打包发给别人（尤其是对方并不很懂电脑的情况下），ZIP 或许是更好的选择。</p>
+<h2>压缩工具/压缩软件</h2>
+<p>虽说 Windows 自身的文件管理器也能用来操作压缩软件，但它功能相对单一，操作起来不是很方便，因此我们有必要安装额外的压缩工具软件来满足使用需求。压缩工具（又称压缩软件）是一类特殊的软件。这种软件安装之后，你的电脑就可以方便地查看、解压、制作各种类型的压缩包了。</p>
+<h3>压缩工具的使用</h3>
+<p>一般而言，压缩工具安装之后，一系列压缩文件相关的选项就会出现在文件右键菜单中。例如，当安装Bandizip这款压缩工具后，资源管理器的右键菜单就会多出这些选项：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Context_menu_of_Bandizip.png" alt="Bandizip 的上下文菜单" /></p>
+<p>这些选项能帮助你解压和制作压缩包。例如，上图中解压到 <code>testdisk-7.2.win64\</code>及解压到此处就可以将这个压缩文件解压，它们的区别早在 <a href="file-and-file-management.html">文件与文件管理</a> 中介绍过。而如果我们想将几个文件打包，也可以先选中它们，然后右键选择新建压缩包，并在弹出的窗口中选择压缩格式并设置压缩文件的名字，同时调整一些高级选项，比如给压缩文件设置密码。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Compress_with_Bandizip.png" alt="用 Bandizip 新建压缩文件" /></p>
+<p>一般来说，双击打开一个压缩包，就可以直接查看其中的内容，而不会解包这个压缩包：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Opened_archive.png" alt="直接打开一个压缩包" /></p>
+<p>如果你双击文件列表中的某一个文件，那么压缩工具一般只会将<strong>这一个文件</strong>（而不是整个压缩包）解压到某个<strong>临时位置</strong>，并打开它。这一切都是临时的——在你关闭它之后，压缩工具会把这个临时文件彻底删除。因此，这种双击压缩包内某文件来打开它的方式<strong>只适用于临时预览压缩包中某一个文件的内容</strong>。所以，在运行以压缩包形式提供的应用程序时，请<strong>一定完全解压到某个干净的地方后再运行</strong>！</p>
+<p>而通过拖拽，你可以将压缩包中的部分文件解压到你想要的位置。例如，如果你选中上图中的 <code>AUTHORS.txt</code> 和 <code>COPYING.txt</code> 两个文件及 <code>platforms</code> 文件夹，然后把它们拖拽到桌面，它们就会被解压出来并放在桌面上。</p>
+<blockquote>
+<p>压缩包也有一定的可编辑性。这意味着，借助压缩工具，你可以往已有的压缩包中继续添加新的文件，也可以删除现有压缩包中的某个文件。具体的操作依压缩工具不同而有所差异，这里不再深入介绍。</p>
+</blockquote>
+<p>许多压缩格式还支持分卷压缩技术。假如你需要将上百个文件发送给别人，总计 1 GB，这时你首先会想到把它们压成一个略小于 1 GB 的压缩文件。然而，如果我们的聊天软件只能发送最大 200 MB 的文件，你的大压缩包就发不出去了。借助分卷压缩技术，我们可以将这总计 1 GB 的文件压缩成<strong>若干个不超过特定大小的分卷压缩文件</strong>，如下图所示。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Split_archive.png" alt="分卷压缩示意" /></p>
+<p>分卷压缩文件分为主文件与分卷文件，它们的扩展名与普通压缩文件有一些联系，但也有自己的规则。下面是一些常见的分卷压缩文件扩展名规则：</p>
+<ul>
+<li>ZIP 格式：主文件为 <code>zip</code>，分卷为 <code>z01</code>、<code>z02</code>……</li>
+<li>RAR 格式：主文件为 <code>part1.rar</code>，分卷为 <code>part2.rar</code>、<code>part3.rar</code>……</li>
+<li>7z 格式：主文件为 <code>7z.001</code>，分卷为 <code>7z.002</code>、<code>7z.003</code>……</li>
+</ul>
+<p>如果想要查看或解压这样的一组分卷压缩文件，只需要将它们放在同一目录下，然后操作主文件即可。压缩工具会自动找到所有的分卷并加载它们。</p>
+<blockquote>
+<p>从上面的图中我们可以看见，所有的分卷必须有相同的主名——这正是压缩工具识别分卷的依据。如果你更改了其中一个分卷的主名，或是丢掉了其中某些分卷，解压就会失败。</p>
+</blockquote>
+<p>下面，我们介绍一些常见的压缩工具。</p>
+<div class="tip"><b class="tip-t">注意</b>
+<p></p>
+<p>注意：以下列出的压缩软件均可免费使用。实际上，除了 RAR 格式外，所有常见的压缩文件格式都拥有公开的压缩和解压工具。因此，<strong>所有诱导你开通会员以提供设置密码分卷压缩或提高压缩速度等权益的压缩软件（如下图），都不值得你付费</strong>，这些所谓的权益本应是我们可以免费享受的功能。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Misleading_archive_tool.png" alt="不要为这样的压缩软件付费" /></p></div>
+<h3>资源管理器</h3>
+<p>虽然严格来说 Windows 自己的资源管理器不算一个压缩软件，但我们还是在此介绍一下，用以应对别的什么压缩软件都没装的情形。</p>
+<p>早在 Windows XP 时代，资源管理器就可以压缩与解压 ZIP 格式的压缩包。而 Windows 11 在 2023 年 11 月左右的某次更新后，它的资源管理器也可以直接打开 RAR、7z 等格式的压缩包了，倒是方便了一些；又在 2024 年下半年的某次更新后，也支持压缩为 7z 等文件了。</p>
+<p>当资源管理器作为打开压缩文件的默认软件时，打开一个压缩包只需双击它，然后它就会在当前窗口下打开，行为看起来有点像一个普通文件夹。按理来说，它能带给用户无缝的体验，但实际上，如果压缩包里文件太多，硬盘又有点慢，那么打开压缩包（或者其内的子目录）就要卡顿好一会，性能似乎不太行。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/explorer-open-zip.png" alt="在资源管理器中打开一个 ZIP 压缩包" /></p>
+<p>用资源管理器解压一个压缩包只需选中压缩文件，右键 →全部解压缩…，然后输入解压路径即可；欲将文件压缩为 ZIP，只需选中需要压缩的文件（夹），右键 →压缩为 ZIP 文件，指定文件名即可。</p>
+<h3>7-Zip/NanaZip</h3>
+<p>7-Zip 是 7z 格式的那帮作者亲自操刀做出来的压缩工具，它是一款自由软件。除了 7z 格式之外，它还支持打开几乎所有格式（包含 RAR）的压缩包，并能制作 7z、ZIP、gzip 等各种（但不含 RAR）格式的压缩包。</p>
+<p>7-Zip 软件比较小巧简洁，功能比较完善。其比较影响体验的缺点是外观——7-Zip 软件的默认界面风格相当的复古，如下图所示。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/7-zip.png" alt="7-zip" /></p>
+<p>7-Zip 的官方下载地址是 <a href="https://www.7-zip.org/" target="_blank" rel="noopener nofollow">https://www.7-zip.org/</a>。如果访问这个链接有困难，可以选择 <a href="https://sparanoid.com/lab/7z/" target="_blank" rel="noopener nofollow">https://sparanoid.com/lab/7z/</a>。</p>
+<p>由于 7-Zip 的界面复古，且不支持 Windows 11 的新式右键菜单（参见 <a href="windows-11-optimization.html">Windows 11 修整指南</a>），一些有志之士在 7-Zip 的基础上开发了 NanaZip。相比 7-Zip，NanaZip 界面简洁而现代化，并且支持 Windows 11 新式右键菜单。下面是 NanaZip 的界面。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/NanaZip.png" alt="NanaZip" /></p>
+<p>NanaZip 可以在 Microsoft Store 搜索NanaZip直接安装。或者，你也可以在 <a href="https://github.com/M2Team/NanaZip/releases" target="_blank" rel="noopener nofollow">https://github.com/M2Team/NanaZip/releases</a> 手动下载安装它。</p>
+<h3>Bandizip</h3>
+<p>Bandizip 是由 Bandisoft 开发的一款压缩软件，有免费的标准版与付费的专业版、企业版。它也支持读取几乎所有格式的压缩包，也能制作包括但不限于 ZIP、7z 等格式的压缩包。当然，和 7-Zip 一样，Bandizip 无法制作 RAR 压缩包。</p>
+<p>Bandizip的主界面大致如下图所示。可以看见，它的界面较为简洁、现代，但美中不足的便是右下角的广告。这广告需要我们购买专业版或企业版才能去除。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Bandizip_main_window.png" alt="Bandizip 的主界面" /></p>
+<p>此外，在 2025 年 2 月的某次更新后，Bandizip 的免费版会每隔两三天，在当天第一次运行软件（无论是打开、压缩还是解压压缩包）的时候，从屏幕的右下角弹出一些广告，如下图所示，它同样也需要购买专业版或企业版去除。虽然广告的内容不像下文的 WinRAR 那样离谱，但仍对我们的使用体验造成了不小的打击。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Bandizip_popup.png" alt="Bandizip 的右下角弹窗广告" /></p>
+<p>当你使用 Bandizip 打开一个压缩文件时，软件界面大致如下图，你可以在此对压缩文件进行各种操作。对于前文说到的 ZIP 文件编码问题，Bandizip 也有一定的自动检测功能，但如果它检测失败了，你也可以点击右上方的🌐来手动选择正确的编码。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Bandizip_opening_archive.png" alt="在 Bandizip 中打开一个压缩包" /></p>
+<p>Bandizip 值得一提的两个功能，一是压缩文件预览，二是智能解压。</p>
+<p>压缩文件预览是说，当你右击一个压缩文件时，若这个文件没有加密文件名<sup class="footnote-ref" id="fnref-2"><a href="#fn-2">2</a></sup>，你的右键菜单便会显示出这个压缩包内部的部分文件；若是连文件名都加密了，那当然什么都看不见啦。这个功能默认未启用，需要在 Bandizip 的设置→上下文菜单→选择解压菜单中开启。但这个功能只支持旧式菜单，不支持 Windows 11 的新式菜单。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Compressed_Preview.png" alt="Bandizip 可以直接在右键菜单中预览压缩文件" /></p>
+<p>智能解压则是一种傻瓜式解压操作。还记得 <a href="file-and-file-management.html">文件与文件管理</a> 中我们介绍的解压到当前文件夹和解压到 <code>&lt;文件名&gt;\</code>的区别吗？智能解压能够自动在这两种模式中选择更合适的那个——当你的压缩文件根目录仅有一个项目（无论文件或文件夹）时，Bandizip 会选择前者；若有多个项目， Bandizip 则会选择后者。</p>
+<p>举个例子：上图中的压缩包内部就有许多图片，假设这个压缩包的路径是 <code>D:\Touhou_Street.zip</code>，点击智能解压到此处之类的选项，那么图片就会被提取到 <code>D:\Touhou_Street\</code> 下；若这压缩包里面就一张图，则会被提取到 <code>D:\</code> 下。</p>
+<p>智能解压既支持旧式右键菜单也支持 Windows 11 的新式右键菜单，若使用 Bandizip，我们建议你使用智能解压来解压文件，这样就不用担心会弄乱自己的工作目录了。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/Smart_Extract.png" alt="智能解压" /></p>
+<p>Bandizip 免费版可以在 <a href="https://www.bandisoft.com/bandizip/" target="_blank" rel="noopener nofollow">https://www.bandisoft.com/bandizip/</a> 下载到，如果你能忍受不时出现的小广告，那么它的使用体验还算不错。</p>
+<h3>PeaZip</h3>
+<p>PeaZip 是老牌开源压缩软件，初版发布于 2006 年，但界面与时俱进，拥有现代风格的简洁美。它的主界面如下图所示，看起来有点像文件资源管理器，实际上你也确实能用它来浏览其他文件，但仅限浏览。PeaZip 同样支持读取几乎所有格式的压缩包，也能制作 ZIP、7z 等格式的压缩包。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/PeaZip.png" alt="PeaZip 的主界面" /></p>
+<p>作为一款开源软件，PeaZip 能够借助社区的力量实现一些好用的功能。它拥有类似 Bandizip 的智能解压功能，也能够快捷设置 ZIP 文件编码，不过无法自动检测。然而，PeaZip 不支持 Windows 11 的新式菜单<sup class="footnote-ref" id="fnref-3"><a href="#fn-3">3</a></sup>，也就是说，它在新式右键菜单中没有任何选项，所有选项均只位于旧式菜单中。</p>
+<p>PeaZip 的官网是 <a href="https://peazip.github.io/" target="_blank" rel="noopener nofollow">https://peazip.github.io/</a>，进入之后根据你使用的操作系统来选择对应的下载链接。你也可以到它的 GitHub 地址 <a href="https://github.com/peazip/PeaZip/releases" target="_blank" rel="noopener nofollow">https://github.com/peazip/PeaZip/releases</a> 下载安装。但需注意：<strong>安装程序并不会根据你电脑使用的语言来设置 PeaZip 的语言，并且安装完毕后无法更改</strong>。所以你需要在安装过程中手动设置语言，多少有些不便。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/PeaZip_Change_Lang.png" alt="在 PeaZip 安装时设置语言" /></p>
+<h3>WinRAR</h3>
+<p>WinRAR 是 RAR 格式的作者设计的软件。顾名思义，WinRAR 最大的特点就是RAR——它（可能）是 Windows 平台上唯一一款能够支持制作 RAR 格式压缩包的压缩软件。除了 RAR 格式外，它也支持其他各种压缩格式的压缩和解压。WinRAR 的软件界面如下图所示。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/WinRAR_main_window.png" alt="WinRAR 的主界面" /></p>
+<p>WinRAR 是收费的商业软件——换言之，这款软件需要购买才能使用。不过，WinRAR 在中国也提供了一个个人免费版本，这个版本包含弹窗广告，在每次打开压缩文件的时候都会弹出，如下图所示。如果你能接受这样的弹窗广告，那么 WinRAR 也许是一个不错的选择。</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/WinRAR_ad.png" alt="WinRAR 的弹窗广告" /></p>
+<p>WinRAR 的国际官网是 <a href="https://www.rarlab.com/" target="_blank" rel="noopener nofollow">https://www.rarlab.com/</a>，但如果要下载个人免费版，请访问 WinRAR 国内代理官网 <a href="http://www.winrar.com.cn/index.htm" target="_blank" rel="noopener nofollow">http://www.winrar.com.cn/index.htm</a>。</p>
+<h3>国产压缩软件</h3>
+<p>最后我们来介绍一下压缩软件中的深水区——国产压缩软件们。和 <a href="browsers-and-how-to-choose.html">浏览器——网上冲浪必备</a> 一样，国产压缩软件也良莠不齐，其中不乏佳作也不少恶意软件。由于除了 RAR 之外的几乎所有压缩格式都是公开的，因此几乎所有的国产压缩软件都和前文介绍的 7-Zip 或 Bandizip 一样，支持绝大多数格式压缩文件的解压，但不支持 RAR 格式压缩文件的制作。例如，下面是360 压缩的客服人员对『360 压缩』能否压缩 RAR 格式这一问题的答复：</p>
+<p><img loading="lazy" decoding="async" src="https://static.criwits.top/images/archive-formats-and-tools/360Zip_not_supporting_rar_compress.png" alt="360 压缩不支持制作 RAR 压缩包" /></p>
+<p>与360 压缩这种大厂推出的压缩软件相比，有些软件等则表现出了许多恶意软件的特征——静默捆绑安装、大量的广告推送，以及难以卸载和清除。同时，如前文所言，一些国产压缩软件还推出了各种所谓的会员功能，用于所谓去除广告提升解压速度或支持设置密码分卷压缩等，为这些原本就是免费的内容付费，实无任何必要。</p>
+<p>总而言之，和前文介绍浏览器时我们的态度一样，对于国产压缩软件，我们建议各取所需，审慎行事。</p>
+<h2>练习</h2>
+<ol>
+<li>用自己的话简要复述压缩这个过程。</li>
+<li>自己制作几个压缩文件，然后分别用解压到当前文件夹解压到 <code>&lt;文件名&gt;\</code>来解压它们，体会这两种解压方式的区别。思考 Bandizip 的智能解压到底有多智能。</li>
+<li>你正在使用什么压缩软件？它的使用体验（界面美观度、操作难易度、是否有广告……）如何？</li>
+</ol>
+<section class="footnotes">
+<ol>
+<li id="fn-1"><p>还有些压缩软件中的压缩率是 <span class="math">\((1 - {}\)</span>我们这里说的压缩率<span class="math">\()\)</span>。例如正文中那个压缩率为 <span class="math">\(86\%\)</span> 的例子，这些软件给出的压缩率值会是 <span class="math">\(14\%\)</span>。这样定义的压缩率则是越高越好，使用压缩软件时要注意区分。<a href="#fnref-1" class="footnote">&#8617;</a></p></li>
+<li id="fn-2"><p>对于一般的加密压缩文件，即使我们手中没有密码，仍然可以查看其中的文件列表；但如果在加密时选择了加密文件名，那么没有密码的情况下，连文件列表也无法查看。<a href="#fnref-2" class="footnote">&#8617;</a></p></li>
+<li id="fn-3"><p>其实 PeaZip 提供了一些注册表文件让你在新式右键菜单添加选项，但原理是抢占原本 Windows 给一些系统应用准备的位置，着实不太优雅。<a href="#fnref-3" class="footnote">&#8617;</a></p></li>
+</ol>
+</section>
+
+  </article>
+  <div class="rel"><a href="index.html">目录</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="mail-and-instant-messaging.html">← 电子邮件与即时通信</a><a href="tools-software.html">工具类软件推荐 →</a></div>
+  <div class="foot">原文出自《你缺失的那门计算机课》（criwits/missing-web，CC BY-NC-SA 4.0），按原文搬运，图片为源站外链。</div>
+</div>
+</body>
+</html>

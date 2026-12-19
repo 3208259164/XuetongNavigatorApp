@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>Packaging and Shipping Code | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="Packaging and Shipping Code：Getting code to work as intended is hard; getting that same …">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Packaging and Shipping Code | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="Packaging and Shipping Code：Getting code to work as intended is hard; getting that same …">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-shipping-code.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-shipping-code.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">7 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">Packaging and Shipping Code</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=KBMiB-8P4Ns" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html" class="cur">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>Getting code to work as intended is hard; getting that same code to run on a machine different from your own is often harder.</p>
+<p>Shipping code means taking the code you wrote and converting it into a usable form that someone else can run without your computer's exact setup.
+Shipping code takes many forms and depends on the choices of programming language, system libraries, and operating system, among many other factors.
+It also depends on what you are building: a software library, a command line tool, and a web service all have different requirements and deployment steps.
+Regardless, there is a common pattern between all these scenarios: we need to define what the deliverable is --- a.k.a. the <em>artifact</em> --- and what assumptions it makes about the environment around it.</p>
+<p>In this lecture, we'll cover:</p>
+<ul>
+<li><a href="#dependencies--environments">Dependencies &amp; Environments</a></li>
+<li><a href="#artifacts--packaging">Artifacts &amp; Packaging</a></li>
+<li><a href="#releases--versioning">Releases &amp; Versioning</a></li>
+<li><a href="#reproducibility">Reproducibility</a></li>
+<li><a href="#vms--containers">VMs &amp; Containers</a></li>
+<li><a href="#configuration">Configuration</a></li>
+<li><a href="#services--orchestration">Services &amp; Orchestration</a></li>
+<li><a href="#publishing">Publishing</a></li>
+</ul>
+<p>We'll explain these concepts through examples from the Python ecosystem, as concrete examples are helpful for understanding. While the tools are different for other programming language ecosystems, the concepts will largely be the same.</p>
+<h2 id="dependencies--environments">Dependencies &amp; Environments</h2>
+<p>In modern software development, layers of abstraction are ubiquitous.
+Programs naturally offload logic to other libraries or services.
+However, this introduces a <em>dependency</em> relationship between your program and the libraries it requires to function.
+For instance, in Python, to fetch the content of a website we often do:</p>
+<pre><code class="language-python">import requests
+
+response = requests.get(&quot;https://missing.csail.mit.edu&quot;)
+</code></pre>
+<p>Yet the <code>requests</code> library does not come bundled with the Python runtime, so if we try to run this code without having <code>requests</code> installed, Python will raise an error:</p>
+<pre><code class="language-console">$ python fetch.py
+Traceback (most recent call last):
+  File &quot;fetch.py&quot;, line 1, in &lt;module&gt;
+    import requests
+ModuleNotFoundError: No module named 'requests'
+</code></pre>
+<p>To make this library available we need to first run <code>pip install requests</code> to install it.
+<code>pip</code> is the command line tool that the Python programming language provides for installing packages.
+Executing <code>pip install requests</code> produces the following sequence of actions:</p>
+<ol>
+<li>Search for requests in the Python Package Index (<a href="https://pypi.org/" target="_blank" rel="noopener nofollow">PyPI</a>)</li>
+<li>Search for the appropriate artifact for the platform we are running under</li>
+<li>Resolve dependencies --- the <code>requests</code> library itself depends on other packages, so the installer must find compatible versions of all transitive dependencies and install them beforehand</li>
+<li>Download the artifacts, then unpack and copy the files into the right places in our filesystem</li>
+</ol>
+<pre><code class="language-console">$ pip install requests
+Collecting requests
+  Downloading requests-2.32.3-py3-none-any.whl (64 kB)
+Collecting charset-normalizer&lt;4,&gt;=2
+  Downloading charset_normalizer-3.4.0-cp311-cp311-manylinux_x86_64.whl (142 kB)
+Collecting idna&lt;4,&gt;=2.5
+  Downloading idna-3.10-py3-none-any.whl (70 kB)
+Collecting urllib3&lt;3,&gt;=1.21.1
+  Downloading urllib3-2.2.3-py3-none-any.whl (126 kB)
+Collecting certifi&gt;=2017.4.17
+  Downloading certifi-2024.8.30-py3-none-any.whl (167 kB)
+Installing collected packages: urllib3, idna, charset-normalizer, certifi, requests
+Successfully installed certifi-2024.8.30 charset-normalizer-3.4.0 idna-3.10 requests-2.32.3 urllib3-2.2.3
+</code></pre>
+<p>Here we can see that <code>requests</code> has its own dependencies such as <code>certifi</code> or <code>charset-normalizer</code> and that they have to be installed before <code>requests</code> can be installed.
+Once installed, the Python runtime can find this library when importing it.</p>
+<pre><code class="language-console">$ python -c 'import requests; print(requests.__path__)'
+['/usr/local/lib/python3.11/dist-packages/requests']
+
+$ pip list | grep requests
+requests        2.32.3
+</code></pre>
+<p>Programming languages have different tools, conventions and practices for installing and publishing libraries.
+In some languages like Rust, the toolchain is unified --- <code>cargo</code> handles building, testing, dependency management, and publishing.
+In others like Python, the unification happens at a specification level --- rather than a single tool, there are standardized specifications that define how packaging works, allowing multiple competing tools for each task (<code>pip</code> vs <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener nofollow"><code>uv</code></a>, <code>setuptools</code> vs <a href="https://hatch.pypa.io/" target="_blank" rel="noopener nofollow"><code>hatch</code></a> vs <a href="https://python-poetry.org/" target="_blank" rel="noopener nofollow"><code>poetry</code></a>).
+And in some ecosystems like LaTeX, distributions like TeX Live or MacTeX come bundled with thousands of packages pre-installed.</p>
+<p>Introducing dependencies also introduces dependency conflicts.
+Conflicts happen when programs require incompatible versions of the same dependency.
+For example, if <code>tensorflow==2.3.0</code> requires <code>numpy&gt;=1.16.0,&lt;1.19.0</code> and <code>pandas==1.2.0</code>  requires <code>numpy&gt;=1.16.5</code>, then any version satisfying <code>numpy&gt;=1.16.5,&lt;1.19.0</code> will be valid.
+But if another package in your project requires <code>numpy&gt;=1.19</code>, you have a conflict with no valid version that satisfies all constraints.</p>
+<p>This situation --- where multiple packages require mutually incompatible versions of shared dependencies --- is commonly referred to as <em>dependency hell</em>.
+One way to deal with conflicts is to isolate the dependencies of each program into their own <em>environment</em>.
+In Python we create a virtual environment by running:</p>
+<pre><code class="language-console">$ which python
+/usr/bin/python
+$ pwd
+/home/missingsemester
+$ python -m venv venv
+$ source venv/bin/activate
+$ which python
+/home/missingsemester/venv/bin/python
+$ which pip
+/home/missingsemester/venv/bin/pip
+$ python -c 'import requests; print(requests.__path__)'
+['/home/missingsemester/venv/lib/python3.11/site-packages/requests']
+
+$ pip list
+Package Version
+------- -------
+pip     24.0
+</code></pre>
+<p>You can think of an environment as an entire standalone version of the language runtime with its own set of installed packages.
+This virtual environment or venv isolates the installed dependencies from the global Python installation.
+It is a good practice to have a virtual environment for each project, containing the dependencies it requires.</p>
+<blockquote>
+<p>While many modern operating systems ship with installations of programming language runtimes like Python, it is unwise to modify these installations since the OS might rely on them for its own functionality. Prefer using separate environments instead.</p>
+</blockquote>
+<p>In some languages, the installation protocol is not defined by a tool but as a specification.
+In Python <a href="https://peps.python.org/pep-0517/" target="_blank" rel="noopener nofollow">PEP 517</a> defines the build system interface and <a href="https://peps.python.org/pep-0621/" target="_blank" rel="noopener nofollow">PEP 621</a> specifies how project metadata is stored in <code>pyproject.toml</code>.
+This has enabled developers to improve upon <code>pip</code> and produce more optimized tools like <code>uv</code>. To install <code>uv</code> it suffices to do <code>pip install uv</code>.</p>
+<p>Using <code>uv</code> instead of <code>pip</code> follows the same interface but is significantly faster:</p>
+<pre><code class="language-console">$ uv pip install requests
+Resolved 5 packages in 12ms
+Prepared 5 packages in 0.45ms
+Installed 5 packages in 8ms
+ + certifi==2024.8.30
+ + charset-normalizer==3.4.0
+ + idna==3.10
+ + requests==2.32.3
+ + urllib3==2.2.3
+</code></pre>
+<blockquote>
+<p>We strongly recommend using <code>uv pip</code> instead of <code>pip</code> whenever possible as it dramatically reduces the installation time.</p>
+</blockquote>
+<p>Beyond dependency isolation, environments also allow you to have different versions of your programming language runtime.</p>
+<pre><code class="language-console">$ uv venv --python 3.12 venv312
+Using CPython 3.12.7
+Creating virtual environment at: venv312
+
+$ source venv312/bin/activate &amp;&amp; python --version
+Python 3.12.7
+
+$ uv venv --python 3.11 venv311
+Using CPython 3.11.10
+Creating virtual environment at: venv311
+
+$ source venv311/bin/activate &amp;&amp; python --version
+Python 3.11.10
+</code></pre>
+<p>This helps when you need to test your code across multiple Python versions or when a project requires a specific version.</p>
+<blockquote>
+<p>In some programming languages, each project automatically gets its own environment for its dependencies rather than you creating it manually, but the principle is the same. Most languages these days also have a mechanism for managing multiple versions of the language on a single system, and then specifying which version to use for individual projects.</p>
+</blockquote>
+<h2 id="artifacts--packaging">Artifacts &amp; Packaging</h2>
+<p>In software development we differentiate between source code and artifacts. Developers write and read source code, while artifacts are the packaged, distributable outputs produced from that source code --- ready to be installed or deployed.
+An artifact can be as simple as a file of code that we run, and as complex as an entire Virtual Machine that contains all the necessary bits and bobs of an application.
+Consider this example where we have a Python file <code>greet.py</code> in our current directory:</p>
+<pre><code class="language-console">$ cat greet.py
+def greet(name):
+    return f&quot;Hello, {name}!&quot;
+
+$ python -c &quot;from greet import greet; print(greet('World'))&quot;
+Hello, World!
+
+$ cd /tmp
+$ python -c &quot;from greet import greet; print(greet('World'))&quot;
+ModuleNotFoundError: No module named 'greet'
+</code></pre>
+<p>The import fails once we move to a different directory because Python only searches for modules in specific locations (the current directory, installed packages, and paths in <code>PYTHONPATH</code>). Packaging solves this by installing the code into a known location.</p>
+<p>In Python, packaging a library involves producing an artifact that package installers like <code>pip</code> or <code>uv</code> can use to install the relevant files.
+Python artifacts are called <em>wheels</em> and contain all the necessary information to install a package: the code files, metadata about the package (name, version, dependencies), and instructions for where to place files in the environment.
+Building an artifact requires that we write a project file (also often known as manifest) detailing the specifics of the project, the required dependencies, the version of the package, and other information. In Python, we use <code>pyproject.toml</code> for this purpose.</p>
+<blockquote>
+<p><code>pyproject.toml</code> is the modern and recommended way. While earlier packaging methods like <code>requirements.txt</code> or <code>setup.py</code> are still supported, you should prefer <code>pyproject.toml</code> whenever possible.</p>
+</blockquote>
+<p>Here's a minimal <code>pyproject.toml</code> for a library that also provides a command-line tool:</p>
+<pre><code class="language-toml">[project]
+name = &quot;greeting&quot;
+version = &quot;0.1.0&quot;
+description = &quot;A simple greeting library&quot;
+dependencies = [&quot;typer&gt;=0.9&quot;]
+
+[project.scripts]
+greet = &quot;greeting:main&quot;
+
+[build-system]
+requires = [&quot;setuptools&gt;=61.0&quot;]
+build-backend = &quot;setuptools.build_meta&quot;
+</code></pre>
+<p>The <code>typer</code> library is a popular Python package for creating command-line interfaces with minimal boilerplate.</p>
+<p>And the corresponding <code>greeting.py</code>:</p>
+<pre><code class="language-python">import typer
+
+
+def greet(name: str) -&gt; str:
+    return f&quot;Hello, {name}!&quot;
+
+
+def main(name: str):
+    print(greet(name))
+
+
+if __name__ == &quot;__main__&quot;:
+    typer.run(main)
+</code></pre>
+<p>With this file, we can now build the wheel:</p>
+<pre><code class="language-console">$ uv build
+Building source distribution...
+Building wheel from source distribution...
+Successfully built dist/greeting-0.1.0.tar.gz
+Successfully built dist/greeting-0.1.0-py3-none-any.whl
+
+$ ls dist/
+greeting-0.1.0-py3-none-any.whl
+greeting-0.1.0.tar.gz
+</code></pre>
+<p>The <code>.whl</code> file is the wheel (a zip archive with a specific structure), and the <code>.tar.gz</code> is a source distribution for systems that need to build from source.</p>
+<p>You can inspect the contents of a wheel to see what gets packaged:</p>
+<pre><code class="language-console">$ unzip -l dist/greeting-0.1.0-py3-none-any.whl
+Archive:  dist/greeting-0.1.0-py3-none-any.whl
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+      150  2024-01-15 10:30   greeting.py
+      312  2024-01-15 10:30   greeting-0.1.0.dist-info/METADATA
+       92  2024-01-15 10:30   greeting-0.1.0.dist-info/WHEEL
+        9  2024-01-15 10:30   greeting-0.1.0.dist-info/top_level.txt
+      435  2024-01-15 10:30   greeting-0.1.0.dist-info/RECORD
+---------                     -------
+      998                     5 files
+</code></pre>
+<p>Now if we were to give this wheel to someone else, they could install it by running:</p>
+<pre><code class="language-console">$ uv pip install ./greeting-0.1.0-py3-none-any.whl
+$ greet Alice
+Hello, Alice!
+</code></pre>
+<p>This would install the library we built earlier into their environment, including the <code>greet</code> cli tool.</p>
+<p>There are limitations to this approach. In particular if our library depends on platform-specific libraries, e.g. CUDA for GPU acceleration, then our artifact only works on systems with those specific libraries installed, and we may need to build separate wheels for different platforms (Linux, macOS, Windows) and architectures (x86, ARM).</p>
+<p>When installing software, there's an important distinction between installing from source and installing a prebuilt binary. Installing from source means downloading the original code and compiling it on your machine --- this requires having a compiler and build tools installed, and can take significant time for large projects.</p>
+<p>Installing a prebuilt binary means downloading an artifact that was already compiled by someone else --- faster and simpler, but the binary must match your platform and architecture.
+For example, <a href="https://github.com/BurntSushi/ripgrep/releases" target="_blank" rel="noopener nofollow">ripgrep's releases page</a> shows prebuilt binaries for Linux (x86_64, ARM), macOS (Intel, Apple Silicon), and Windows.</p>
+<h2 id="releases--versioning">Releases &amp; Versioning</h2>
+<p>Code is built in a continuous process but is released on a discrete basis.
+In software development there is a clear distinction between development and production environments.
+Code needs to be proven to work in a dev environment before getting <em>shipped</em> to prod.
+The release process involves many steps, including testing, dependency management, versioning, configuration, deployment and publishing.</p>
+<p>Software libraries are not static and evolve over time getting fixes and new features.
+We track this evolution by discrete version identifiers that correspond to the state of the library at a certain point in time.
+Changes in the behavior of a library can range from patches that fix noncritical functionality, new features that extend its functionality, to changes breaking backwards compatibility.
+Changelogs document what changes a version introduces --- these are documents that software developers use to communicate the changes associated with a new release.</p>
+<p>However, keeping track of the ongoing changes in each and every dependency is impractical, even more so when we consider the transitive dependencies --- i.e. the dependencies of our dependencies.</p>
+<blockquote>
+<p>You can visualize the entire dependency tree of your project with <code>uv tree</code>, which shows all packages and their transitive dependencies in a tree format.</p>
+</blockquote>
+<p>To simplify this problem there are conventions on how to version software, and one of the most prevalent is <a href="https://semver.org/" target="_blank" rel="noopener nofollow">Semantic Versioning</a> or SemVer.
+Under Semantic Versioning a version has an identifier of the form MAJOR.MINOR.PATCH where each one of the values takes an integer value. The short version is that upgrading:</p>
+<ul>
+<li>PATCH (e.g., 1.2.3 → 1.2.4) should only contain bug fixes and be fully backwards compatible</li>
+<li>MINOR (e.g., 1.2.3 → 1.3.0) adds new functionality in a backwards-compatible way</li>
+<li>MAJOR (e.g., 1.2.3 → 2.0.0) indicates breaking changes that may require code modifications</li>
+</ul>
+<blockquote>
+<p>This is a simplification and we encourage reading the full SemVer specification to understand for instance why going from 0.1.3 to 0.2.0 might cause breaking changes or what 1.0.0-rc.1 means.
+Python packaging supports semantic versioning natively, so when we specify the versions of our dependencies we can use various specifiers:</p>
+</blockquote>
+<p>In the <code>pyproject.toml</code> we have different ways of constraining the ranges of compatible versions of our dependencies:</p>
+<pre><code class="language-toml">[project]
+dependencies = [
+    &quot;requests==2.32.3&quot;,  # Exact version - only this specific version
+    &quot;click&gt;=8.0&quot;,        # Minimum version - 8.0 or newer
+    &quot;numpy&gt;=1.24,&lt;2.0&quot;,  # Range - at least 1.24 but less than 2.0
+    &quot;pandas~=2.1.0&quot;,     # Compatible release - &gt;=2.1.0 and &lt;2.2.0
+]
+</code></pre>
+<p>Version specifiers exist across many package managers (npm, cargo, etc.) with varying exact semantics. The <code>~=</code> operator is Python's &quot;compatible release&quot; operator --- <code>~=2.1.0</code> means &quot;any version that is compatible with 2.1.0&quot;, which translates to <code>&gt;=2.1.0</code> and <code>&lt;2.2.0</code>. This is roughly equivalent to the caret (<code>^</code>) operator in npm and cargo, which follows SemVer's notion of compatibility.</p>
+<p>Not all software uses semantic versioning. A common alternative is Calendar Versioning (CalVer), where versions are based on release dates rather than semantic meaning. For example, Ubuntu uses versions like <code>24.04</code> (April 2024) and <code>24.10</code> (October 2024). CalVer makes it easy to see how old a release is, though it doesn't communicate anything about compatibility.  Lastly, semantic versioning is not infallible, and sometimes maintainers inadvertently introduce breaking changes in minor or patch releases.</p>
+<h2 id="reproducibility">Reproducibility</h2>
+<p>In modern software development the code you write sits atop a significant number of layers of abstraction.
+This includes things like your programming language runtime, third party libraries, the operating system, or even the hardware itself.
+Any difference across any of these layers might change the behavior of your code or even prevent it from working as intended.
+Furthermore, even differences in the underlying hardware impact your ability to ship software.</p>
+<p>Pinning a library refers to specifying an exact version rather than a range, e.g. <code>requests==2.32.3</code> instead of <code>requests&gt;=2.0</code>.</p>
+<p>Part of the job of a package manager is to consider all the constraints provided by the dependencies --- and transitive dependencies --- and then produce a valid list of versions that will satisfy all the constraints.
+The specific list of versions can then be saved to a file for reproducibility purposes; these files are referred to as <em>lock files</em>.</p>
+<pre><code class="language-console">$ uv lock
+Resolved 12 packages in 45ms
+
+$ cat uv.lock | head -20
+version = 1
+requires-python = &quot;&gt;=3.11&quot;
+
+[[package]]
+name = &quot;certifi&quot;
+version = &quot;2024.8.30&quot;
+source = { registry = &quot;https://pypi.org/simple&quot; }
+sdist = { url = &quot;https://files.pythonhosted.org/...&quot;, hash = &quot;sha256:...&quot; }
+wheels = [
+    { url = &quot;https://files.pythonhosted.org/...&quot;, hash = &quot;sha256:...&quot; },
+]
+...
+</code></pre>
+<p>One critical distinction when dealing with dependency versioning and reproducibility is the difference between libraries and applications/services.
+A library is intended to be imported and used by other code which might have its own dependencies, so specifying overly strict version constraints can cause conflicts with the user's other dependencies.
+In contrast, applications or services are final consumers of the software and typically expose their functionality through a user interface or an API, not through a programming interface.
+For libraries, it is good practice to specify version ranges to maximize compatibility with the wider package ecosystem. For applications, pinning exact versions ensures reproducibility --- everyone running the application uses the exact same dependencies.</p>
+<p>For projects requiring maximum reproducibility, tools like <a href="https://nixos.org/" target="_blank" rel="noopener nofollow">Nix</a> and <a href="https://bazel.build/" target="_blank" rel="noopener nofollow">Bazel</a> provide <em>hermetic</em> builds --- where every input including compilers, system libraries, and even the build environment itself is pinned and content-addressed. This guarantees bit-for-bit identical outputs regardless of when or where the build runs.</p>
+<blockquote>
+<p>You can even use NixOS to manage your entire computer install so that you can trivially spin up new copies of your computer setup and manage their complete configuration through version-controlled configuration files.</p>
+</blockquote>
+<p>A neverending tension in software development is that new software versions introduce breakage either intentionally or unintentionally, while on the other hand, old software versions become compromised with security vulnerabilities over time.
+We can address this by using continuous integration pipelines (we'll see more in the <a href="2026-code-quality.html">Code Quality and CI</a> lecture) that test our application against new software versions and having automation in place for detecting when new versions of our dependencies are released, such as <a href="https://github.com/dependabot" target="_blank" rel="noopener nofollow">Dependabot</a>.</p>
+<p>Even with CI testing in place, issues still occur when upgrading software versions, often because of the inevitable mismatch between dev and prod environments.
+In those circumstances the best course of action is to have a <em>rollback</em> plan, where the version upgrade is reverted and a known good version is redeployed instead.</p>
+<h2 id="vms--containers">VMs &amp; Containers</h2>
+<p>As you start relying on more complex dependencies, it is likely that the dependencies of your code will span beyond the boundaries of what the package manager can handle.
+One common reason is having to interface with specific system libraries or hardware drivers.
+For example, in scientific computing and AI, programs often need specialized libraries and drivers to utilize GPU hardware.
+Many system-level dependencies (GPU drivers, specific compiler versions, shared libraries like OpenSSL) still require system-wide installation.</p>
+<p>Traditionally this wider dependency problem was solved with Virtual Machines (VMs).
+VMs abstract the entire computer and provide a completely isolated environment with its own dedicated operating system.
+A more modern approach is containers, which package an application along with its dependencies, libraries, and filesystem, but share the host's operating system kernel rather than virtualizing an entire computer.
+Containers are lighter weight than VMs because they share the kernel, making them faster to start and more efficient to run.</p>
+<p>The most popular container platform is <a href="https://www.docker.com/" target="_blank" rel="noopener nofollow">Docker</a>. Docker introduced a standardized way to build, distribute, and run containers. Under the hood, Docker uses containerd as its container runtime --- an industry standard that other tools like Kubernetes also use.</p>
+<p>Running a container is straightforward. For example, to run a Python interpreter inside a container we use <code>docker run</code> (The <code>-it</code> flags make the container interactive with a terminal. When you exit, the container stops.).</p>
+<pre><code class="language-console">$ docker run -it python:3.12 python
+Python 3.12.7 (main, Nov  5 2024, 02:53:25) [GCC 12.2.0] on linux
+&gt;&gt;&gt; print(&quot;Hello from inside a container!&quot;)
+Hello from inside a container!
+</code></pre>
+<p>In practice your program might depend on the entire filesystem.
+To overcome this, we can use container images that ship the entire filesystem of the application as the artifact.
+The container images are created programmatically. With docker we specify exactly the dependencies, system libraries, and configuration of the image using a Dockerfile syntax:</p>
+<pre><code class="language-dockerfile">FROM python:3.12
+RUN apt-get update
+RUN apt-get install -y gcc
+RUN apt-get install -y libpq-dev
+RUN pip install numpy
+RUN pip install pandas
+COPY . /app
+WORKDIR /app
+RUN pip install .
+</code></pre>
+<p>An important distinction: a Docker <strong>image</strong> is the packaged artifact (like a template), while a <strong>container</strong> is a running instance of that image. You can run multiple containers from the same image. Images are built in layers, where each instruction (<code>FROM</code>, <code>RUN</code>, <code>COPY</code>, etc) in a Dockerfile creates a new layer. Docker caches these layers, so if you change a line in your Dockerfile, only that layer and subsequent layers need to be rebuilt.</p>
+<p>The previous Dockerfile has several issues: it uses the full Python image instead of a slim variant, runs separate <code>RUN</code> commands creating unnecessary layers, versions are not pinned, and it doesn't clean up package manager caches, shipping unnecessary files. Other frequent mistakes include insecurely running containers as root and accidentally embedding secrets in layers.</p>
+<p>Here's an improved version</p>
+<pre><code class="language-dockerfile">FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+RUN apt-get update &amp;&amp; \
+    apt-get install -y --no-install-recommends gcc libpq-dev &amp;&amp; \
+    rm -rf /var/lib/apt/lists/*
+COPY pyproject.toml uv.lock ./
+RUN uv pip install --system -r uv.lock
+COPY . /app
+</code></pre>
+<p>In the previous example we see that instead of installing <code>uv</code> from source, we are copying the prebuilt binary from the <code>ghcr.io/astral-sh/uv:latest</code> image. This is known as the <em>builder</em> pattern. With this pattern we do not need to ship all the tools needed to compile our code, just the final binary that is needed to run the application (<code>uv</code> in this case).</p>
+<p>Docker has important limitations to be aware of. First, container images are often platform-specific --- an image built for <code>linux/amd64</code> won't run natively on <code>linux/arm64</code> (Apple Silicon Macs) without emulation, which is slow. Second, Docker containers require a Linux kernel, so on macOS and Windows, Docker actually runs a lightweight Linux VM under the hood, adding overhead. Third, Docker's isolation is weaker than VMs --- containers share the host kernel, which is a security concern in multi-tenant environments.</p>
+<blockquote>
+<p>These days, more projects are also making use of nix to manage even &quot;system-wide&quot; libraries and applications per project through <a href="https://serokell.io/blog/practical-nix-flakes" target="_blank" rel="noopener nofollow">nix flakes</a>.</p>
+</blockquote>
+<h2 id="configuration">Configuration</h2>
+<p>Software is inherently configurable. In the <a href="2026-command-line-environment.html">command line environment</a> lecture we saw programs receiving options via flags, environment variables or even configuration files a.k.a. dotfiles. This holds true even for more complex applications, and there are established patterns for managing configuration at scale.
+Software configuration should not be embedded in the code but be provided at runtime.
+A couple of common ones being environment variables and config files.</p>
+<p>Here's an example of an application that is configured via environment variables:</p>
+<pre><code class="language-python">import os
+
+DATABASE_URL = os.environ.get(&quot;DATABASE_URL&quot;, &quot;sqlite:///local.db&quot;)
+DEBUG = os.environ.get(&quot;DEBUG&quot;, &quot;false&quot;).lower() == &quot;true&quot;
+API_KEY = os.environ[&quot;API_KEY&quot;]  # Required - will raise if not set
+</code></pre>
+<p>An application could also be configured via a configuration file (e.g., a Python program that loads a config via <code>yaml.load</code>), <code>config.yaml</code>:</p>
+<pre><code class="language-yaml">database:
+  url: &quot;postgresql://localhost/myapp&quot;
+  pool_size: 5
+server:
+  host: &quot;0.0.0.0&quot;
+  port: 8080
+  debug: false
+</code></pre>
+<p>A good right-hand rule for thinking about configuration is that the same codebase should be deployable to different environments (development, staging, production) with only configuration changes, never code changes.</p>
+<p>Among the many configuration options there is often sensitive data such as API keys.
+Secrets need to be handled with care to avoid exposing them accidentally, and must not be included in version control.</p>
+<h2 id="services--orchestration">Services &amp; Orchestration</h2>
+<p>Modern applications rarely exist in isolation. A typical web application might need a database for persistent storage, a cache for performance, a message queue for background tasks, and various other supporting services. Rather than bundling everything into a single monolithic application, modern architectures often decompose functionality into separate services that can be developed, deployed, and scaled independently.</p>
+<p>As an example, if we determine our application might benefit from using a cache, instead of rolling our own we can leverage existing battle tested solutions like <a href="https://redis.io/" target="_blank" rel="noopener nofollow">Redis</a> or <a href="https://memcached.org/" target="_blank" rel="noopener nofollow">Memcached</a>.
+We could embed Redis in our application dependencies by building it as part of the container, but that means harmonizing all the dependencies between Redis and our application which could be challenging or even unfeasible.
+Instead what we can do is deploy each application separately in its own container.
+This is commonly referred to as a microservice architecture where each component runs as an independent service that communicates over the network, typically via HTTP APIs.</p>
+<p><a href="https://docs.docker.com/compose/" target="_blank" rel="noopener nofollow">Docker Compose</a> is a tool for defining and running multi-container applications. Rather than managing containers individually, you declare all services in a single YAML file and orchestrate them together. Now our full application encompasses more than one container:</p>
+<pre><code class="language-yaml">## docker-compose.yml
+services:
+  web:
+    build: .
+    ports:
+      - &quot;8080:8080&quot;
+    environment:
+      - REDIS_URL=redis://cache:6379
+    depends_on:
+      - cache
+
+  cache:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:
+</code></pre>
+<p>With <code>docker compose up</code>, both services start together, and the web application can connect to Redis using the hostname <code>cache</code> (Docker's internal DNS resolves service names automatically).
+Docker Compose lets us declare how we want to deploy one or more services, and handles the orchestration of starting them together, setting up networking between them, and managing shared volumes for data persistence.</p>
+<p>For production deployments, you often want your docker compose services to start automatically on boot and restart on failure. A common approach is to use systemd to manage the docker compose deployment:</p>
+<pre><code class="language-ini">## /etc/systemd/system/myapp.service
+[Unit]
+Description=My Application
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose down
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<p>This systemd unit file ensures your application starts when the system boots (after Docker is ready), and provides standard controls like <code>systemctl start myapp</code>, <code>systemctl stop myapp</code>, and <code>systemctl status myapp</code>.</p>
+<p>As deployment requirements grow more complex --- needing scalability across multiple machines, fault tolerance when services crash, and high availability guarantees --- organizations turn to sophisticated container orchestration platforms like Kubernetes (k8s), which can manage thousands of containers across clusters of machines. That said, Kubernetes has a steep learning curve and significant operational overhead, so it's often overkill for smaller projects.</p>
+<p>This multi-container setup is partly feasible because modern services communicate with each other via standardized APIs, with HTTP REST APIs. For example, whenever a program interacts with an LLM provider like OpenAI or Anthropic, under the hood it is sending an HTTP request to their servers and parsing the response:</p>
+<pre><code class="language-console">$ curl https://api.anthropic.com/v1/messages \
+    -H &quot;x-api-key: $ANTHROPIC_API_KEY&quot; \
+    -H &quot;content-type: application/json&quot; \
+    -H &quot;anthropic-version: 2023-06-01&quot; \
+    -d '{&quot;model&quot;: &quot;claude-sonnet-4-20250514&quot;, &quot;max_tokens&quot;: 256,
+         &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Explain containers vs VMs in one sentence.&quot;}]}'
+</code></pre>
+<h2 id="publishing">Publishing</h2>
+<p>Once you have shown your code to work, you might be interested in distributing it for others to download and install.
+Distribution takes many forms and is intrinsically tied to the programming language and environments that you operate with.</p>
+<p>The simplest form of distribution is uploading artifacts for people to download and install locally.
+This is still common and you can find it in places like <a href="http://archive.ubuntu.com/ubuntu/pool/main/" target="_blank" rel="noopener nofollow">Ubuntu's package archive</a>, which is essentially an HTTP directory listing of <code>.deb</code> files.</p>
+<p>These days, GitHub has become the de facto platform for publishing source code and artifacts.
+While the source code is often publicly available, GitHub Releases allow maintainers to attach prebuilt binaries and other artifacts to tagged versions.</p>
+<p>Package managers sometimes support installing directly from GitHub, either from source or from a pre-built wheel:</p>
+<pre><code class="language-console">## Install from source (will clone and build)
+$ pip install git+https://github.com/psf/requests.git
+
+## Install from a specific tag/branch
+$ pip install git+https://github.com/psf/requests.git@v2.32.3
+
+## Install a wheel directly from a GitHub release
+$ pip install https://github.com/user/repo/releases/download/v1.0/package-1.0-py3-none-any.whl
+</code></pre>
+<p>In fact, some languages like Go use a decentralized distribution model --- rather than a central package repository, Go modules are distributed directly from their source code repositories.
+Module paths like <code>github.com/gorilla/mux</code> indicate where the code lives, and <code>go get</code> fetches directly from there. However, most package managers like <code>pip</code>, <code>cargo</code>, or <code>brew</code> have central indexes of pre-packaged projects for ease of distribution and installation. If we run</p>
+<pre><code class="language-console">$ uv pip install requests --verbose --no-cache 2&gt;&amp;1 | grep -F '.whl'
+DEBUG Selecting: requests==2.32.5 [compatible] (requests-2.32.5-py3-none-any.whl)
+DEBUG No cache entry for: https://files.pythonhosted.org/packages/1e/db/4254e3eabe8020b458f1a747140d32277ec7a271daf1d235b70dc0b4e6e3/requests-2.32.5-py3-none-any.whl.metadata
+DEBUG No cache entry for: https://files.pythonhosted.org/packages/1e/db/4254e3eabe8020b458f1a747140d32277ec7a271daf1d235b70dc0b4e6e3/requests-2.32.5-py3-none-any.whl
+</code></pre>
+<p>we see where we are fetching the <code>requests</code> wheel from. Notice the <code>py3-none-any</code> in the filename --- this means the wheel works with any Python 3 version, on any OS, on any architecture. For packages with compiled code, the wheel is platform-specific:</p>
+<pre><code class="language-console">$ uv pip install numpy --verbose --no-cache 2&gt;&amp;1 | grep -F '.whl'
+DEBUG Selecting: numpy==2.2.1 [compatible] (numpy-2.2.1-cp312-cp312-macosx_14_0_arm64.whl)
+</code></pre>
+<p>Here <code>cp312-cp312-macosx_14_0_arm64</code> indicates this wheel is specifically for CPython 3.12 on macOS 14+ for ARM64 (Apple Silicon). If you're on a different platform, <code>pip</code> will download a different wheel or build from source.</p>
+<p>Conversely, for people to be able to find a package we've created, we need to publish it to one of these registries.
+In Python, the main registry is the <a href="https://pypi.org" target="_blank" rel="noopener nofollow">Python Package Index (PyPI)</a>.
+Like with installing, there are multiple ways of publishing packages. The <code>uv publish</code> command provides a modern interface for uploading packages to PyPI:</p>
+<pre><code class="language-console">$ uv publish --publish-url https://test.pypi.org/legacy/
+Publishing greeting-0.1.0.tar.gz
+Publishing greeting-0.1.0-py3-none-any.whl
+</code></pre>
+<p>Here we are using <a href="https://test.pypi.org" target="_blank" rel="noopener nofollow">TestPyPI</a> --- a separate package registry intended for testing your publishing workflow without polluting the real PyPI. Once uploaded, you can install from TestPyPI:</p>
+<pre><code class="language-console">$ uv pip install --index-url https://test.pypi.org/simple/ greeting
+</code></pre>
+<p>A key consideration when publishing software is trust. How do users verify that the package they download actually comes from you and hasn't been tampered with? Package registries use checksums to verify integrity, and some ecosystems support package signing to provide cryptographic proof of authorship.</p>
+<p>Different languages have their own package registries: <a href="https://crates.io" target="_blank" rel="noopener nofollow">crates.io</a> for Rust, <a href="https://www.npmjs.com" target="_blank" rel="noopener nofollow">npm</a> for JavaScript, <a href="https://rubygems.org" target="_blank" rel="noopener nofollow">RubyGems</a> for Ruby, and <a href="https://hub.docker.com" target="_blank" rel="noopener nofollow">Docker Hub</a> for container images. Meanwhile, for private or internal packages, organizations often deploy their own package repositories (such as a private PyPI server or a private Docker registry) or use managed solutions from cloud providers.</p>
+<p>Deploying a web service to the internet involves additional infrastructure: domain name registration, DNS configuration to point your domain to your server, and often a reverse proxy like nginx to handle HTTPS and route traffic. For simpler use cases like documentation or static sites, <a href="https://pages.github.com/" target="_blank" rel="noopener nofollow">GitHub Pages</a> provides free hosting directly from a repository.</p>
+<!--
+### Documentation
+
+So far we have emphasized the deliverable _artifact_ as the main output of packaging and shipping code.
+In addition to the artifact, we need to document for users the code's functionality, installation instructions, and usage examples.
+
+Tools like [Sphinx](https://www.sphinx-doc.org/) (Python) and [MkDocs](https://www.mkdocs.org/) can automatically generate browsable documentation from docstrings and markdown files, often hosted on services like [Read the Docs](https://readthedocs.org/).
+For HTTP-based APIs, the [OpenAPI specification](https://www.openapis.org/) (formerly Swagger) provides a standard format for describing API endpoints, which tools can use to generate interactive documentation and client libraries automatically. -->
+
+<h2 id="exercises">Exercises</h2>
+<ol>
+<li>Save your environment with <code>printenv</code> to a file, create a venv, activate it, <code>printenv</code> to another file and <code>diff before.txt after.txt</code>. What changed in the environment? Why does the shell prefer the venv? (Hint: look at <code>$PATH</code> before and after activation.) Run <code>which deactivate</code> and reason about what the deactivate bash function is doing.</li>
+<li>Create a Python package with a <code>pyproject.toml</code> and install it in a virtual environment. Create a lockfile and inspect it.</li>
+<li>Install Docker and use it to build the Missing Semester class website locally using docker compose.</li>
+<li>Write a Dockerfile for a simple Python application. Then write a <code>docker-compose.yml</code> that runs your application alongside a Redis cache.</li>
+<li>Publish a Python package to TestPyPI (don't publish to the real PyPI unless it's worth sharing!). Then build a Docker image with said package and push it to <code>ghcr.io</code>.</li>
+<li>Make a website using <a href="https://docs.github.com/en/pages/quickstart" target="_blank" rel="noopener nofollow">GitHub Pages</a>. Extra (non-)credit: configure it with a custom domain.</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2026-version-control.html">← Version Control and Git</a><a href="2026-agentic-coding.html">智能体编程 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

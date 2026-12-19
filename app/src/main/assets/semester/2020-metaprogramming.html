@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>元编程 | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="元编程：我们这里说的 “元编程（metaprogramming）” 是什么意思呢？好吧，对于本文要介绍的这些内容，这是我们能够想到的最能概括它们的词。因为我们今天要讲的东西，更…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="元编程 | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="元编程：我们这里说的 “元编程（metaprogramming）” 是什么意思呢？好吧，对于本文要介绍的这些内容，这是我们能够想到的最能概括它们的词。因为我们今天要讲的东西，更…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2020-metaprogramming.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2020-metaprogramming.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">18 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">元编程</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=_Ms1Z4xfqv4" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/missing-notes-and-solutions/2020/solutions/metaprogramming-solution" target="_blank" rel="noopener nofollow">习题解答</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html" class="cur">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>我们这里说的 “元编程（metaprogramming）” 是什么意思呢？好吧，对于本文要介绍的这些内容，这是我们能够想到的最能概括它们的词。因为我们今天要讲的东西，更多是关于 <em>流程</em> ，而不是写代码或更高效的工作。本节课我们会学习构建系统、代码测试以及依赖管理。在您还是学生的时候，这些东西看上去似乎对您来说没那么重要，不过当您开始实习或走进社会的时候，您将会接触到大型的代码库，本节课讲授的这些东西也会变得随处可见。必须要指出的是，“元编程” 也有 “<a href="https://en.wikipedia.org/wiki/Metaprogramming" target="_blank" rel="noopener nofollow">用于操作程序的程序</a>” 之含义，这和我们今天讲座所介绍的概念是完全不同的。</p>
+<h2 id="构建系统">构建系统</h2>
+<p>如果您使用 LaTeX 来编写论文，您需要执行哪些命令才能编译出您想要的论文呢？执行基准测试、绘制图表然后将其插入论文的命令又有哪些？或者，如何编译本课程提供的代码并执行测试呢？</p>
+<p>对于大多数系统来说，不论其是否包含代码，都会包含一个 “构建过程”。有时，您需要执行一系列操作。通常，这一过程包含了很多步骤，很多分支。执行一些命令来生成图表，然后执行另外的一些命令生成结果，然后再执行其他的命令来生成最终的论文。有很多事情需要我们完成，您并不是第一个因此感到苦恼的人，幸运的是，有很多工具可以帮助我们完成这些操作。</p>
+<p>这些工具通常被称为 &quot;构建系统&quot;，而且这些工具还不少。如何选择工具完全取决于您当前手头上要完成的任务以及项目的规模。从本质上讲，这些工具都是非常类似的。您需要定义 <em>依赖</em>、<em>目标</em> 和 <em>规则</em>。您必须告诉构建系统您具体的构建目标，系统的任务则是找到构建这些目标所需要的依赖，并根据规则构建所需的中间产物，直到最终目标被构建出来。理想的情况下，如果目标的依赖没有发生改动，并且我们可以从之前的构建中复用这些依赖，那么与其相关的构建规则并不会被执行。</p>
+<p><code>make</code> 是最常用的构建系统之一，您会发现它通常被安装到了几乎所有基于 UNIX 的系统中。<code>make</code> 并不完美，但是对于中小型项目来说，它已经足够好了。当您执行 <code>make</code> 时，它会去参考当前目录下名为 <code>Makefile</code> 的文件。所有构建目标、相关依赖和规则都需要在该文件中定义，它看上去是这样的：</p>
+<pre><code class="language-make">paper.pdf: paper.tex plot-data.png
+	pdflatex paper.tex
+
+plot-%.png: %.dat plot.py
+	./plot.py -i $*.dat -o $@
+</code></pre>
+<p>这个文件中的指令，即如何使用右侧文件构建左侧文件的规则。或者，换句话说，冒号左侧的是构建目标，冒号右侧的是构建它所需的依赖。缩进的部分是从依赖构建目标时需要用到的一段命令。在 <code>make</code> 中，第一条指令还指明了构建的目的，如果您使用不带参数的 <code>make</code>，这便是我们最终的构建结果。或者，您可以使用这样的命令来构建其他目标：<code>make plot-data.png</code>。</p>
+<p>规则中的 <code>%</code> 是一种模式，它会匹配其左右两侧相同的字符串。例如，如果目标是 <code>plot-foo.png</code>， <code>make</code> 会去寻找 <code>foo.dat</code> 和 <code>plot.py</code> 作为依赖。现在，让我们看看如果在一个空的源码目录中执行 <code>make</code> 会发生什么？</p>
+<pre><code class="language-console">$ make
+make: *** No rule to make target 'paper.tex', needed by 'paper.pdf'.  Stop.
+</code></pre>
+<p><code>make</code> 会告诉我们，为了构建出 <code>paper.pdf</code>，它需要 <code>paper.tex</code>，但是并没有一条规则能够告诉它如何构建该文件。让我们构建它吧！</p>
+<pre><code class="language-console">$ touch paper.tex
+$ make
+make: *** No rule to make target 'plot-data.png', needed by 'paper.pdf'.  Stop.
+</code></pre>
+<p>哟，有意思，我们是 <strong>有</strong> 构建 <code>plot-data.png</code> 的规则的，但是这是一条模式规则。因为源文件 <code>data.dat</code> 并不存在，因此 <code>make</code> 就会告诉您它不能构建 <code>plot-data.png</code>，让我们创建这些文件：</p>
+<pre><code class="language-console">$ cat paper.tex
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[scale=0.65]{plot-data.png}
+\end{document}
+$ cat plot.py
+#!/usr/bin/env python
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+import argparse
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-i', type=argparse.FileType('r'))
+parser.add_argument('-o')
+args = parser.parse_args()
+
+data = np.loadtxt(args.i)
+plt.plot(data[:, 0], data[:, 1])
+plt.savefig(args.o)
+$ cat data.dat
+1 1
+2 2
+3 3
+4 4
+5 8
+</code></pre>
+<p>当我们执行 <code>make</code> 时会发生什么？</p>
+<pre><code class="language-console">$ make
+./plot.py -i data.dat -o plot-data.png
+pdflatex paper.tex
+... lots of output ...
+</code></pre>
+<p>看！PDF ！</p>
+<p>如果再次执行 <code>make</code> 会怎样？</p>
+<pre><code class="language-console">$ make
+make: 'paper.pdf' is up to date.
+</code></pre>
+<p>什么事情都没做！为什么？好吧，因为它什么都不需要做。make 检查出所有之前构建的目标仍然与其列出的依赖项保持最新状态。让我们试试修改 <code>paper.tex</code> 后再重新执行 <code>make</code>：</p>
+<pre><code class="language-console">$ vim paper.tex
+$ make
+pdflatex paper.tex
+...
+</code></pre>
+<p>注意 <code>make</code> 并 <strong>没有</strong> 重新构建 <code>plot.py</code>，因为没必要；<code>plot-data.png</code> 的所有依赖都没有发生改变。</p>
+<h2 id="依赖管理">依赖管理</h2>
+<p>就您的项目来说，它的依赖可能本身也是其他的项目。您也许会依赖某些程序（例如 <code>python</code>）、系统包（例如 <code>openssl</code>）或相关编程语言的库（例如 <code>matplotlib</code>）。 现在，大多数的依赖可以通过某些 <strong>软件仓库</strong> 来获取，这些仓库会在一个地方托管大量的依赖，我们则可以通过一套非常简单的机制来安装依赖。例如 Ubuntu 系统下面有 Ubuntu 软件包仓库，您可以通过 <code>apt</code> 这个工具来访问， RubyGems 则包含了 Ruby 的相关库，PyPi 包含了 Python 库， Arch Linux 用户贡献的库则可以在 Arch User Repository 中找到。</p>
+<p>由于每个仓库、每种工具的运行机制都不太一样，因此我们并不会在本节课深入讲解具体的细节。我们会介绍一些通用的术语，例如 <em>版本控制</em>。大多数被其他项目所依赖的项目都会在每次发布新版本时创建一个 <em>版本号</em>。通常看上去像 8.1.3 或 64.1.20192004。版本号一般是数字构成的，但也并不绝对。版本号有很多用途，其中最重要的作用是保证软件能够运行。试想一下，假如我的库要发布一个新版本，在这个版本里面我重命名了某个函数。如果有人在我的库升级版本后，仍希望基于它构建新的软件，那么很可能构建会失败，因为它希望调用的函数已经不复存在了。有了版本控制就可以很好的解决这个问题，我们可以指定当前项目需要基于某个版本，甚至某个范围内的版本，或是某些项目来构建。这么做的话，即使某个被依赖的库发生了变化，依赖它的软件可以基于其之前的版本进行构建。</p>
+<p>这样还并不理想！如果我们发布了一项和安全相关的升级，它并 <em>没有</em> 影响到任何公开接口（API），但是处于安全的考虑，依赖它的项目都应该立即升级，那应该怎么做呢？这也是版本号包含多个部分的原因。不同项目所用的版本号其具体含义并不完全相同，但是一个相对比较常用的标准是 <a href="https://semver.org/" target="_blank" rel="noopener nofollow">语义版本号</a>，这种版本号具有不同的语义，它的格式是这样的：主版本号.次版本号.补丁号。相关规则有：</p>
+<ul>
+<li>如果新的版本没有改变 API，请将补丁号递增；</li>
+<li>如果您添加了 API 并且该改动是向后兼容的，请将次版本号递增；</li>
+<li>如果您修改了 API 但是它并不向后兼容，请将主版本号递增。</li>
+</ul>
+<p>这么做有很多好处。现在如果我们的项目是基于您的项目构建的，那么只要最新版本的主版本号只要没变就是安全的 ，次版本号不低于之前我们使用的版本即可。换句话说，如果我依赖的版本是 <code>1.3.7</code>，那么使用 <code>1.3.8</code>、<code>1.6.1</code>，甚至是 <code>1.3.0</code> 都是可以的。如果版本号是 <code>2.2.4</code> 就不一定能用了，因为它的主版本号增加了。我们可以将 Python 的版本号作为语义版本号的一个实例。您应该知道，Python 2 和 Python 3 的代码是不兼容的，这也是为什么 Python 的主版本号改变的原因。类似的，使用 Python 3.5 编写的代码在 3.7 上可以运行，但是在 3.4 上可能会不行。</p>
+<p>使用依赖管理系统的时候，您可能会遇到锁文件（<em>lock files</em>）这一概念。锁文件列出了您当前每个依赖所对应的具体版本号。通常，您需要执行升级程序才能更新依赖的版本。这么做的原因有很多，例如避免不必要的重新编译、创建可复现的软件版本或禁止自动升级到最新版本（可能会包含 bug）。还有一种极端的依赖锁定叫做 <em>vendoring</em>，它会把您的依赖中的所有代码直接拷贝到您的项目中，这样您就能够完全掌控代码的任何修改，同时您也可以将自己的修改添加进去，不过这也意味着如果该依赖的维护者更新了某些代码，您也必须要自己去拉取这些更新。</p>
+<h2 id="持续集成系统">持续集成系统</h2>
+<p>随着您接触到的项目规模越来越大，您会发现修改代码之后还有很多额外的工作要做。您可能需要上传一份新版本的文档、上传编译后的文件到某处、发布代码到 pypi，执行测试套件等等。或许您希望每次有人提交代码到 GitHub 的时候，他们的代码风格被检查过并执行过某些基准测试？如果您有这方面的需求，那么请花些时间了解一下持续集成。</p>
+<p>持续集成（Continuous integration），或者叫做 CI 是一种雨伞术语（umbrella term，涵盖了一组术语的术语），它指的是那些“当您的代码变动时，自动运行的东西”，市场上有很多提供各式各样 CI 工具的公司，这些工具大部分都是免费或开源的。比较大的有 Travis CI、Azure Pipelines 和 GitHub Actions。它们的工作原理都是类似的：您需要在代码仓库中添加一个文件，描述当前仓库发生任何修改时，应该如何应对。目前为止，最常见的规则是：如果有人提交代码，执行测试套件。当这个事件被触发时，CI 提供方会启动一个（或多个）虚拟机，执行您制定的规则，并且通常会记录下相关的执行结果。您可以进行某些设置，这样当测试套件失败时您能够收到通知或者当测试全部通过时，您的仓库主页会显示一个徽标。</p>
+<p>本课程的网站基于 GitHub Pages 构建，这就是一个很好的例子。Pages 在每次 <code>master</code> 有代码更新时，会执行 Jekyll 博客软件，然后使您的站点可以通过某个 GitHub 域名来访问。对于我们来说这些事情太琐碎了，我现在我们只需要在本地进行修改，然后使用 git 提交代码，发布到远端。CI 会自动帮我们处理后续的事情。</p>
+<h3 id="测试简介">测试简介</h3>
+<p>多数的大型软件都有“测试套件”。您可能已经对测试的相关概念有所了解，但是我们觉得有些测试方法和测试术语还是应该再次提醒一下：</p>
+<ul>
+<li>测试套件（Test suite）：所有测试的统称。</li>
+<li>单元测试（Unit test）：一种“微型测试”，用于对某个封装的特性进行测试。</li>
+<li>集成测试（Integration test）：一种“宏观测试”，针对系统的某一大部分进行，测试其不同的特性或组件是否能 <em>协同</em> 工作。</li>
+<li>回归测试（Regression test）：一种实现特定模式的测试，用于保证之前引起问题的 bug 不会再次出现。</li>
+<li>模拟（Mocking）: 使用一个假的实现来替换函数、模块或类型，屏蔽那些和测试不相关的内容。例如，您可能会“模拟网络连接” 或 “模拟硬盘”。</li>
+</ul>
+<h2 id="课后练习">课后练习</h2>
+<p><a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">习题解答</a></p>
+<ol>
+<li><p>大多数的 makefiles 都提供了 一个名为 <code>clean</code> 的构建目标，这并不是说我们会生成一个名为 <code>clean</code> 的文件，而是我们可以使用它清理文件，让 make 重新构建。您可以理解为它的作用是“撤销”所有构建步骤。在上面的 makefile 中为 <code>paper.pdf</code> 实现一个 <code>clean</code> 目标。您需要将构建目标设置为 <a href="https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html" target="_blank" rel="noopener nofollow">phony</a>。您也许会发现 <a href="https://git-scm.com/docs/git-ls-files" target="_blank" rel="noopener nofollow"><code>git ls-files</code></a> 子命令很有用。其他一些有用的 make 构建目标可以在 <a href="https://www.gnu.org/software/make/manual/html_node/Standard-Targets.html#Standard-Targets" target="_blank" rel="noopener nofollow">这里</a> 找到；</p>
+</li>
+<li><p>指定版本要求的方法很多，让我们学习一下 <a href="https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html" target="_blank" rel="noopener nofollow">Rust 的构建系统</a> 的依赖管理。大多数的包管理仓库都支持类似的语法。对于每种语法(尖号、波浪号、通配符、比较、多个版本要求)，构建一种场景使其具有实际意义；</p>
+</li>
+<li><p>Git 可以作为一个简单的 CI 系统来使用，在任何 git 仓库中的 <code>.git/hooks</code> 目录中，您可以找到一些文件（当前处于未激活状态），它们的作用和脚本一样，当某些事件发生时便可以自动执行。请编写一个 <a href="https://git-scm.com/docs/githooks#_pre_commit" target="_blank" rel="noopener nofollow"><code>pre-commit</code></a> 钩子，它会在提交前执行 <code>make paper.pdf</code> 并在出现构建失败的情况拒绝您的提交。这样做可以避免产生包含不可构建版本的提交信息；</p>
+</li>
+<li><p>基于 <a href="https://pages.github.com/" target="_blank" rel="noopener nofollow">GitHub Pages</a> 创建任意一个可以自动发布的页面。添加一个 <a href="https://github.com/features/actions" target="_blank" rel="noopener nofollow">GitHub Action</a> 到该仓库，对仓库中的所有 shell 文件执行  <code>shellcheck</code>(<a href="https://github.com/marketplace/actions/shellcheck" target="_blank" rel="noopener nofollow">方法之一</a>)；</p>
+</li>
+<li><p><a href="https://help.github.com/en/actions/automating-your-workflow-with-github-actions/building-actions" target="_blank" rel="noopener nofollow">构建属于您的</a> GitHub action，对仓库中所有的 <code>.md</code> 文件执行 <a href="http://proselint.com/" target="_blank" rel="noopener nofollow"><code>proselint</code></a> 或 <a href="https://github.com/btford/write-good" target="_blank" rel="noopener nofollow"><code>write-good</code></a>，在您的仓库中开启这一功能，提交一个包含错误的文件看看该功能是否生效。</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2020-debugging-profiling.html">← 调试及性能分析</a><a href="2020-security.html">安全和密码学 →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>

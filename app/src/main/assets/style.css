@@ -144,6 +144,14 @@ input{font-family:inherit}
 html[data-theme="dark"] .chip.on{color:#0e1116}
 
 .stat{padding:12px 20px 0;font-size:12px;color:var(--faint)}
+.fav-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fav-act{
+  padding:6px 13px;border-radius:999px;font-size:12.5px;
+  background:var(--panel);border:1px solid var(--line);color:var(--sub);
+  transition:all .16s;white-space:nowrap;cursor:pointer;
+}
+.fav-act:hover{border-color:var(--brand);color:var(--brand)}
+.fav-tip{font-size:12px;color:var(--faint)}
 
 /* ---------- 卡片网格 ---------- */
 .grid{
@@ -414,3 +422,17 @@ html[data-theme="dark"] .pill.warn{background:#3a2a12;color:#e0a23c}
   background:var(--panel);border:1px solid var(--line);color:var(--text);
 }
 .his-item:hover{border-color:var(--brand);color:var(--brand)}
+
+/* 侧栏专题分组与收起 */
+.lib-group{display:flex;flex-direction:column}
+.lib-head{display:flex;align-items:center;justify-content:space-between;margin:2px 12px 8px;padding:5px 6px;
+ font-size:12px;color:var(--faint);letter-spacing:.4px;border-radius:8px}
+.lib-head:hover{color:var(--sub);background:var(--brand-soft)}
+.lib-arrow{font-size:11px}
+.lib-group.collapsed .lib-link{display:none}
+.lib-group.collapsed .lib-head{margin-bottom:10px}
+.lib-group.collapsed .lib-head .lib-arrow{color:var(--brand)}
+
+/* 跨页面切换过渡（支持 View Transitions 的浏览器生效，其余忽略） */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}

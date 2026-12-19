@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>Debugging and Profiling | 计算机教育中缺失的一课 | 学通资源导航</title>
+<meta name="description" content="Debugging and Profiling：A golden rule in programming is that code does not do what you e…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Debugging and Profiling | 计算机教育中缺失的一课 | 学通资源导航">
+<meta property="og:description" content="Debugging and Profiling：A golden rule in programming is that code does not do what you e…">
+<meta property="og:url" content="https://3208259164.github.io/XuetongNavigator/semester/2026-debugging-profiling.html">
+<meta property="og:site_name" content="学通资源导航">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6BFF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../fq.css">
+<link rel="stylesheet" href="../missing.css">
+<link rel="canonical" href="https://3208259164.github.io/XuetongNavigator/semester/2026-debugging-profiling.html">
+</head>
+<body>
+<header class="bhead">
+  <a href="index.html">&#8592;</a>
+  <h1>计算机教育中缺失的一课</h1>
+  <span class="cnt">5 / 23 篇</span>
+</header>
+<div class="wrap">
+  <h1 class="t">Debugging and Profiling</h1>
+  <div class="meta">MIT IAP 课程中文版 · <a href="https://www.youtube.com/watch?v=8VYT9TcUmKs" target="_blank" rel="noopener nofollow">视频</a> · <a href="https://missing-semester-cn.github.io/" target="_blank" rel="noopener nofollow">原站</a></div>
+  <details class="toc"><summary>目录</summary>
+<div class="toc-body">
+<div class="tg">课程首页</div>
+<a href="index.html">课程概览</a>
+<div class="tg">2026 年课程</div>
+<a href="2026-course-shell.html">课程概览 + Shell 入门</a>
+<a href="2026-command-line-environment.html">命令行环境</a>
+<a href="2026-development-environment.html">开发环境与工具</a>
+<a href="2026-debugging-profiling.html" class="cur">Debugging and Profiling</a>
+<a href="2026-version-control.html">Version Control and Git</a>
+<a href="2026-shipping-code.html">Packaging and Shipping Code</a>
+<a href="2026-agentic-coding.html">智能体编程</a>
+<a href="2026-beyond-code.html">不止于代码</a>
+<a href="2026-code-quality.html">代码质量</a>
+<div class="tg">2020 年课程</div>
+<a href="2020-course-shell.html">课程概览与 shell</a>
+<a href="2020-shell-tools.html">Shell 工具和脚本</a>
+<a href="2020-editors.html">编辑器 (Vim)</a>
+<a href="2020-data-wrangling.html">数据整理</a>
+<a href="2020-command-line.html">命令行环境</a>
+<a href="2020-version-control.html">版本控制(Git)</a>
+<a href="2020-debugging-profiling.html">调试及性能分析</a>
+<a href="2020-metaprogramming.html">元编程</a>
+<a href="2020-security.html">安全和密码学</a>
+<a href="2020-potpourri.html">大杂烩</a>
+<a href="2020-qa.html">提问&amp;回答</a>
+<div class="tg">关于</div>
+<a href="about.html">开设此课程的动机</a>
+<a href="license.html">许可与翻译</a>
+</div></details>
+  <article class="art">
+<p>A golden rule in programming is that code does not do what you expect it to do, but what you tell it to do. Bridging that gap can sometimes be a quite difficult feat. In this lecture we are going to cover useful techniques for dealing with buggy and resource hungry code: debugging and profiling.</p>
+<h2 id="debugging">Debugging</h2>
+<h3 id="printf-debugging-and-logging">Printf Debugging and Logging</h3>
+<blockquote>
+<p>&quot;The most effective debugging tool is still careful thought, coupled with judiciously placed print statements&quot; — Brian Kernighan, <em>Unix for Beginners</em>.</p>
+</blockquote>
+<p>A first approach to debug a program is to add print statements around where you have detected the problem, and keep iterating until you have extracted enough information to understand what is responsible for the issue.</p>
+<p>A second approach is to use logging in your program, instead of ad hoc print statements. Logging is essentially &quot;printing with more care&quot;, and is usually done through a logging framework that includes built-in support for things like:</p>
+<ul>
+<li>the ability to direct the logs (or subsets of the logs) to other output locations;</li>
+<li>setting severity levels (such as INFO, DEBUG, WARN, ERROR, etc.) and allow you to filter the output according to those; and</li>
+<li>support for structured logging of data related to the log entries, which can then be extracted more easily after the fact.</li>
+</ul>
+<p>Logging statements you'll also usually proactively put in while
+programming so that the data you need to debug may already be there!
+And indeed, once you've found and fixed a problem using print
+statements, it's often worthwhile to convert those prints into proper
+log statements before removing them. This way, if similar bugs occur
+in the future, you'll already have the diagnostic information you need
+without modifying the code.</p>
+<blockquote>
+<p><strong>Third-party logs</strong>: Many programs support the <code>-v</code> or <code>--verbose</code> flag to print more information when they run. This can be useful for discovering why a given command fails. Some even allow repeating the flag for more details. When debugging issues with services (databases, web servers, etc.), check their logs—often in <code>/var/log/</code> on Linux. Use <code>journalctl -u &lt;service&gt;</code> to view logs for systemd services. For third-party libraries, check if they support debug logging via environment variables or configuration.</p>
+</blockquote>
+<h3 id="debuggers">Debuggers</h3>
+<p>Print debugging works well when you know what to print and can easily modify and re-run your code. Debuggers become valuable when you're not sure what information you need, when the bug only manifests in hard-to-reproduce conditions, or when modifying and restarting the program is expensive (long startup times, complex state to recreate, etc.).</p>
+<p>Debuggers are programs that let you interact with the execution of a program as it happens, allowing you to:</p>
+<ul>
+<li>Halt execution when it reaches a certain line.</li>
+<li>Step through one instruction at a time.</li>
+<li>Inspect values of variables after a crash.</li>
+<li>Conditionally halt execution when a given condition is met.</li>
+<li>And many more advanced features.</li>
+</ul>
+<p>Most programming languages support (or come with) some form of debugger. The most versatile are <strong>general-purpose debuggers</strong> like <a href="https://www.gnu.org/software/gdb/" target="_blank" rel="noopener nofollow"><code>gdb</code></a> (GNU Debugger) and <a href="https://lldb.llvm.org/" target="_blank" rel="noopener nofollow"><code>lldb</code></a> (LLVM Debugger), which can debug any native binary. Many languages also have <strong>language-specific debuggers</strong> that integrate more tightly with the runtime (like Python's pdb or Java's jdb).</p>
+<p><code>gdb</code> is the de-facto standard debugger for C, C++, Rust, and other compiled languages. It lets you probe pretty much any process and get its current machine state: registers, stack, program counter, and more.</p>
+<p>Some useful GDB commands:</p>
+<ul>
+<li><code>run</code> - Start the program</li>
+<li><code>b {function}</code> or <code>b {file}:{line}</code> - Set a breakpoint</li>
+<li><code>c</code> - Continue execution</li>
+<li><code>step</code> / <code>next</code> / <code>finish</code> - Step in / step over / step out</li>
+<li><code>p {variable}</code> - Print value of variable</li>
+<li><code>bt</code> - Show backtrace (call stack)</li>
+<li><code>watch {expression}</code> - Break when the value changes</li>
+</ul>
+<blockquote>
+<p>Consider using GDB's TUI mode (<code>gdb -tui</code> or press <code>Ctrl-x a</code> inside GDB) for a split-screen view showing source code alongside the command prompt.</p>
+</blockquote>
+<h4 id="record-replay-debugging">Record-Replay Debugging</h4>
+<p>Some of the most frustrating bugs are <em>Heisenbugs</em>: bugs that seem to disappear or change behavior when you try to observe them. Race conditions, timing-dependent bugs, and issues that only appear under certain system conditions fall into this category. Traditional debugging is often useless here because running the program again produces different behavior (e.g., print statements may slow down the code sufficiently that the race no longer happens).</p>
+<p><strong>Record-replay debugging</strong> solves this by recording a program's execution and allowing you to replay it deterministically as many times as you need. Even better, you can <em>reverse</em> through the execution to find exactly where things went wrong.</p>
+<p><a href="https://rr-project.org/" target="_blank" rel="noopener nofollow">rr</a> is a powerful tool for Linux that records program execution and allows deterministic replay with full debugging capabilities. It works with GDB, so you already know the interface.</p>
+<p>Basic usage:</p>
+<pre><code class="language-bash">## Record a program execution
+rr record ./my_program
+
+## Replay the recording (opens GDB)
+rr replay
+</code></pre>
+<p>The magic happens during replay. Because the execution is deterministic, you can use <strong>reverse debugging</strong> commands:</p>
+<ul>
+<li><code>reverse-continue</code> (<code>rc</code>) - Run backwards until hitting a breakpoint</li>
+<li><code>reverse-step</code> (<code>rs</code>) - Step backwards one line</li>
+<li><code>reverse-next</code> (<code>rn</code>) - Step backwards, skipping function calls</li>
+<li><code>reverse-finish</code> - Run backwards until entering the current function</li>
+</ul>
+<p>This is incredibly powerful for debugging. Say you have a crash—instead of guessing where the bug is and setting breakpoints, you can:</p>
+<ol>
+<li>Run to the crash</li>
+<li>Inspect the corrupted state</li>
+<li>Set a watchpoint on the corrupted variable</li>
+<li><code>reverse-continue</code> to find exactly where it was corrupted</li>
+</ol>
+<p><strong>When to use rr:</strong></p>
+<ul>
+<li>Flaky tests that fail intermittently</li>
+<li>Race conditions and threading bugs</li>
+<li>Crashes that are hard to reproduce</li>
+<li>Any bug where you wish you could &quot;go back in time&quot;</li>
+</ul>
+<blockquote>
+<p>Note: rr only works on Linux and requires hardware performance counters. It doesn't work in VMs that don't expose these counters, such as on most AWS EC2 instances, and it doesn't support GPU access. For macOS, check out <a href="https://warpspeed.dev/" target="_blank" rel="noopener nofollow">Warpspeed</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>rr and concurrency</strong>: Because rr records execution deterministically, it serializes thread scheduling. This means some race conditions may not manifest under rr if they depend on specific timing. rr is still useful for debugging races—once you capture a failing run, you can replay it reliably—but you may need multiple recording attempts to catch an intermittent bug. For bugs that don't involve concurrency, rr shines brightest: you can always reproduce the exact execution and use reverse debugging to hunt down corruption.</p>
+</blockquote>
+<h3 id="system-call-tracing">System Call Tracing</h3>
+<p>Sometimes you need to understand how your program interacts with the operating system. Programs make <a href="https://en.wikipedia.org/wiki/System_call" target="_blank" rel="noopener nofollow">system calls</a> to request services from the kernel—opening files, allocating memory, creating processes, and more. Tracing these calls can reveal why a program is hanging, what files it's trying to access, or where it's spending time waiting.</p>
+<h4 id="strace-linux-and-dtruss-macos">strace (Linux) and dtruss (macOS)</h4>
+<p><a href="https://www.man7.org/linux/man-pages/man1/strace.1.html" target="_blank" rel="noopener nofollow"><code>strace</code></a> lets you observe every system call a program makes:</p>
+<pre><code class="language-bash">## Trace all system calls
+strace ./my_program
+
+## Trace only file-related calls
+strace -e trace=file ./my_program
+
+## Follow child processes (important for programs that start other programs)
+strace -f ./my_program
+
+## Trace a running process
+strace -p &lt;PID&gt;
+
+## Show timing information
+strace -T ./my_program
+</code></pre>
+<blockquote>
+<p>On macOS and BSD, use <a href="https://www.manpagez.com/man/1/dtruss/" target="_blank" rel="noopener nofollow"><code>dtruss</code></a> (which wraps <code>dtrace</code>) for similar functionality:</p>
+</blockquote>
+<blockquote>
+<p>For deeper dives into <code>strace</code>, check out Julia Evans' excellent <a href="https://jvns.ca/strace-zine-unfolded.pdf" target="_blank" rel="noopener nofollow">strace zine</a>.</p>
+</blockquote>
+<h4 id="bpftrace-and-ebpf">bpftrace and eBPF</h4>
+<p><a href="https://ebpf.io/" target="_blank" rel="noopener nofollow">eBPF</a> (extended Berkeley Packet Filter) is a powerful Linux technology that allows running sandboxed programs in the kernel. <a href="https://github.com/iovisor/bpftrace" target="_blank" rel="noopener nofollow"><code>bpftrace</code></a> provides a high-level syntax for writing eBPF programs. These are arbitrary programs running in the kernel, and thus have huge expressive power (though also a somewhat clumsy awk-like syntax). The most common use-case for them is to investigate what system calls are being invoked, including aggregations (like counts or latency statistics) or introspecting (or even filtering on) system call arguments.</p>
+<pre><code class="language-bash">## Trace file opens system-wide (prints immediately)
+sudo bpftrace -e 'tracepoint:syscalls:sys_enter_openat { printf(&quot;%s %s\n&quot;, comm, str(args-&gt;filename)); }'
+
+## Count system calls by name (prints summary on Ctrl-C)
+sudo bpftrace -e 'tracepoint:syscalls:sys_enter_* { @[probe] = count(); }'
+</code></pre>
+<p>However, you can also write eBPF programs directly in C using a toolchain like <a href="https://github.com/iovisor/bcc" target="_blank" rel="noopener nofollow"><code>bcc</code></a>, which also ships with <a href="https://www.brendangregg.com/blog/2015-09-22/bcc-linux-4.3-tracing.html" target="_blank" rel="noopener nofollow">many handy tools</a> like <code>biosnoop</code> for printing latency distributions for disk operations or <code>opensnoop</code> for printing all open files.</p>
+<p>Where <code>strace</code> is useful because it's easy to &quot;just get up and running&quot;, <code>bpftrace</code> is what you should reach for when you need lower overhead, want to trace through kernel functions, need to do any kind of aggregation, etc. Note that <code>bpftrace</code> has to run as <code>root</code> though, and that it generally monitors the entire kernel, not just a particular process. To target a specific program, you can filter by command name or PID:</p>
+<pre><code class="language-bash">## Filter by command name (prints summary on Ctrl-C)
+sudo bpftrace -e 'tracepoint:syscalls:sys_enter_* /comm == &quot;bash&quot;/ { @[probe] = count(); }'
+
+## Trace a specific command from startup using -c (cpid = child PID)
+sudo bpftrace -e 'tracepoint:syscalls:sys_enter_* /pid == cpid/ { @[probe] = count(); }' -c 'ls -la'
+</code></pre>
+<p>The <code>-c</code> flag runs the specified command and sets <code>cpid</code> to its PID, which is useful for tracing a program from the moment it starts. When the traced command exits, bpftrace prints the aggregated results.</p>
+<h4 id="network-debugging">Network Debugging</h4>
+<p>For network issues, <a href="https://www.man7.org/linux/man-pages/man1/tcpdump.1.html" target="_blank" rel="noopener nofollow"><code>tcpdump</code></a> and <a href="https://www.wireshark.org/" target="_blank" rel="noopener nofollow">Wireshark</a> let you capture and analyze network packets:</p>
+<pre><code class="language-bash">## Capture packets on port 80
+sudo tcpdump -i any port 80
+
+## Capture and save to file for Wireshark analysis
+sudo tcpdump -i any -w capture.pcap
+</code></pre>
+<p>For HTTPS traffic, the encryption makes tcpdump less useful. Tools like <a href="https://mitmproxy.org/" target="_blank" rel="noopener nofollow">mitmproxy</a> can act as an intercepting proxy to inspect encrypted traffic. Browser developer tools (Network tab) are often the easiest way to debug HTTPS requests from web applications—they show decrypted request/response data, headers, and timing.</p>
+<h3 id="memory-debugging">Memory Debugging</h3>
+<p>Memory bugs—buffer overflows, use-after-free, memory leaks—are among the most dangerous and difficult to debug. They often don't crash immediately but corrupt memory in ways that cause problems much later.</p>
+<h4 id="sanitizers">Sanitizers</h4>
+<p>One approach to finding memory bugs is to use <strong>sanitizers</strong>, which are compiler features that instrument your code to detect errors at runtime. For example, the widely used <strong>AddressSanitizer (ASan)</strong> detects:</p>
+<ul>
+<li>Buffer overflows (stack, heap, and global)</li>
+<li>Use-after-free</li>
+<li>Use-after-return</li>
+<li>Memory leaks</li>
+</ul>
+<pre><code class="language-bash">## Compile with AddressSanitizer
+gcc -fsanitize=address -g program.c -o program
+./program
+</code></pre>
+<p>There are a variety of useful sanitizers:</p>
+<ul>
+<li><strong>ThreadSanitizer (TSan)</strong>: Detects data races in multithreaded code (<code>-fsanitize=thread</code>)</li>
+<li><strong>MemorySanitizer (MSan)</strong>: Detects reads of uninitialized memory (<code>-fsanitize=memory</code>)</li>
+<li><strong>UndefinedBehaviorSanitizer (UBSan)</strong>: Detects undefined behavior like integer overflow (<code>-fsanitize=undefined</code>)</li>
+</ul>
+<p>Sanitizers require recompilation but are fast enough to use in CI pipelines and during regular development.</p>
+<h4 id="valgrind-when-you-cant-recompile">Valgrind: When You Can't Recompile</h4>
+<p><a href="https://valgrind.org/" target="_blank" rel="noopener nofollow">Valgrind</a> instead runs your program in something akin to a virtual machine to detect memory errors. It's slower than sanitizers but doesn't require recompilation:</p>
+<pre><code class="language-bash">valgrind --leak-check=full ./my_program
+</code></pre>
+<p>Use Valgrind when:</p>
+<ul>
+<li>You don't have source code</li>
+<li>You can't recompile (third-party libraries)</li>
+<li>You need specific tools not available as sanitizers</li>
+</ul>
+<p>Valgrind is actually a really powerful controlled execution environment, and we'll see more of it later when we get to profiling!</p>
+<h3 id="ai-for-debugging">AI for Debugging</h3>
+<p>Large language models have become surprisingly useful debugging assistants. They excel at certain debugging tasks that complement traditional tools.</p>
+<p><strong>Where LLMs shine:</strong></p>
+<ul>
+<li><p><strong>Explaining cryptic error messages</strong>: Compiler errors, especially from C++ templates or Rust's borrow checker, can be notoriously cryptic. LLMs can translate them into plain English and suggest fixes.</p>
+</li>
+<li><p><strong>Traversing language and abstraction boundaries</strong>: If you're debugging a problem that spans multiple languages (say, a bug in a C library that manifests through a Python binding), LLMs can help navigate the different layers. They're particularly good at understanding FFI boundaries, build system issues, and cross-language debugging (e.g., my program errors, but I believe it is because of a bug in one of my dependencies).</p>
+</li>
+<li><p><strong>Correlating symptoms with root causes</strong>: &quot;My program works fine but uses 10x more memory than expected&quot; is the kind of vague symptom that LLMs can help investigate, suggesting likely causes and what to look for.</p>
+</li>
+<li><p><strong>Analyzing crash dumps and stack traces</strong>: Paste a stack trace and ask what might have caused it.</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>Note on debug symbols</strong>: For meaningful stack traces and debugging, ensure your binaries (and any linked libraries) are compiled with debug symbols (<code>-g</code> flag). Debug information is typically stored in DWARF format. Additionally, compiling with frame pointers (<code>-fno-omit-frame-pointer</code>) makes stack traces more reliable, especially for profiling tools. Without these, stack traces may show only memory addresses or be incomplete. This matters more for natively compiled programs (C++, Rust) than Python or Java.</p>
+</blockquote>
+<p><strong>Limitations to keep in mind:</strong></p>
+<ul>
+<li>LLMs can hallucinate plausible-sounding but wrong explanations</li>
+<li>They may suggest fixes that mask the bug rather than fix it</li>
+<li>Always verify suggestions with actual debugging tools</li>
+<li>They work best as a complement to, not replacement for, understanding your code</li>
+</ul>
+<blockquote>
+<p>This is distinct from the <a href="2026-development-environment.html#ai-powered-development">general AI coding capabilities</a> covered in the Development Environment lecture. Here we're specifically talking about using LLMs as a debugging aid.</p>
+</blockquote>
+<h2 id="profiling">Profiling</h2>
+<p>Even if your code functionally behaves as you would expect, that might not be good enough if it takes all your CPU or memory in the process. Algorithms classes often teach big <em>O</em> notation but not how to find hot spots in your programs. Since <a href="https://wiki.c2.com/?PrematureOptimization" target="_blank" rel="noopener nofollow">premature optimization is the root of all evil</a>, you should learn about profilers and monitoring tools. They will help you understand which parts of your program are taking most of the time and/or resources so you can focus on optimizing those parts.</p>
+<h3 id="timing">Timing</h3>
+<p>The simplest way to measure performance is to time things. In many scenarios it can be enough to just print the time it took your code between two points.</p>
+<p>However, wall clock time can be misleading since your computer might be running other processes at the same time or waiting for events to happen. The <code>time</code> command distinguishes between <em>Real</em>, <em>User</em>, and <em>Sys</em> time:</p>
+<ul>
+<li><strong>Real</strong> - Wall clock time from start to finish, including time spent waiting</li>
+<li><strong>User</strong> - Time spent in the CPU running user code</li>
+<li><strong>Sys</strong> - Time spent in the CPU running kernel code</li>
+</ul>
+<pre><code class="language-bash">$ time curl https://missing.csail.mit.edu &amp;&gt; /dev/null
+real	0m0.272s
+user	0m0.079s
+sys	    0m0.028s
+</code></pre>
+<p>Here the request took nearly 300 milliseconds (real time) but only 107ms of CPU time (user + sys). The rest was waiting for the network.</p>
+<h3 id="resource-monitoring">Resource Monitoring</h3>
+<p>Sometimes the first step towards analyzing the performance of your program is to understand what its actual resource consumption is. Programs often run slowly when they are resource constrained.</p>
+<ul>
+<li><p><strong>General Monitoring</strong>: <a href="https://htop.dev/" target="_blank" rel="noopener nofollow"><code>htop</code></a> is an improved version of <code>top</code> that presents various statistics for currently running processes. Useful keybinds: <code>&lt;F6&gt;</code> to sort processes, <code>t</code> to show tree hierarchy, <code>h</code> to toggle threads. There's also <a href="https://github.com/aristocratos/btop" target="_blank" rel="noopener nofollow"><code>btop</code></a> which monitors <em>way</em> more things.</p>
+</li>
+<li><p><strong>I/O Operations</strong>: <a href="https://www.man7.org/linux/man-pages/man8/iotop.8.html" target="_blank" rel="noopener nofollow"><code>iotop</code></a> displays live I/O usage information.</p>
+</li>
+<li><p><strong>Memory Usage</strong>: <a href="https://www.man7.org/linux/man-pages/man1/free.1.html" target="_blank" rel="noopener nofollow"><code>free</code></a> displays total free and used memory.</p>
+</li>
+<li><p><strong>Open Files</strong>: <a href="https://www.man7.org/linux/man-pages/man8/lsof.8.html" target="_blank" rel="noopener nofollow"><code>lsof</code></a> lists file information about files opened by processes. Useful for checking which process has opened a specific file.</p>
+</li>
+<li><p><strong>Network Connections</strong>: <a href="https://www.man7.org/linux/man-pages/man8/ss.8.html" target="_blank" rel="noopener nofollow"><code>ss</code></a> lets you monitor network connections. A common use case is figuring out what process is using a given port: <code>ss -tlnp | grep :8080</code>.</p>
+</li>
+<li><p><strong>Network Usage</strong>: <a href="https://github.com/raboof/nethogs" target="_blank" rel="noopener nofollow"><code>nethogs</code></a> and <a href="https://pdw.ex-parrot.com/iftop/" target="_blank" rel="noopener nofollow"><code>iftop</code></a> are good interactive CLI tools for monitoring network usage per process.</p>
+</li>
+</ul>
+<h3 id="visualizing-performance-data">Visualizing Performance Data</h3>
+<p>Humans spot patterns in graphs much faster than in tables of numbers. When analyzing performance, plotting your data often reveals trends, spikes, and anomalies that would be invisible in raw numbers.</p>
+<p><strong>Making data plottable</strong>: When adding print or log statements for debugging, consider formatting the output so it can be easily graphed later. A simple timestamp and value in CSV format (<code>1705012345,42.5</code>) is much easier to plot than a prose sentence. JSON-structured logs can also be parsed and plotted with minimal effort. In other words, log your data <a href="https://vita.had.co.nz/papers/tidy-data.pdf" target="_blank" rel="noopener nofollow">in a tidy way</a>.</p>
+<p><strong>Quick plotting with gnuplot</strong>: For simple command-line plotting, <a href="http://www.gnuplot.info/" target="_blank" rel="noopener nofollow"><code>gnuplot</code></a> can generate graphs directly from data files:</p>
+<pre><code class="language-bash">## Plot a simple CSV with timestamp,value
+gnuplot -e &quot;set datafile separator ','; plot 'latency.csv' using 1:2 with lines&quot;
+</code></pre>
+<p><strong>Iterative exploration with matplotlib and ggplot2</strong>: For deeper analysis, Python's <a href="https://matplotlib.org/" target="_blank" rel="noopener nofollow"><code>matplotlib</code></a> and R's <a href="https://ggplot2.tidyverse.org/" target="_blank" rel="noopener nofollow"><code>ggplot2</code></a> enable iterative exploration. Unlike one-off plotting, these tools let you quickly slice and transform data to investigate hypotheses. ggplot2's facet plots are particularly powerful—you can split a single dataset across multiple subplots by category (e.g., faceting request latency by endpoint or time-of-day) to tease out patterns that would otherwise be hidden.</p>
+<p><strong>Example use cases:</strong></p>
+<ul>
+<li>Plotting request latency over time reveals periodic slowdowns (garbage collection, cron jobs, traffic patterns) that raw percentiles obscure</li>
+<li>Visualizing insert times for a growing data structure can expose algorithmic complexity issues—a plot of vector insertions will show characteristic spikes when the backing array doubles in size</li>
+<li>Faceting metrics by different dimensions (request type, user cohort, server) often reveals that a &quot;system-wide&quot; problem is actually isolated to one category</li>
+</ul>
+<h3 id="cpu-profilers">CPU Profilers</h3>
+<p>Most of the time when people refer to <em>profilers</em> they mean <em>CPU profilers</em>. There are two main types:</p>
+<ul>
+<li><strong>Tracing profilers</strong> keep a record of every function call your program makes</li>
+<li><strong>Sampling profilers</strong> probe your program periodically (commonly every millisecond) and record the program's stack</li>
+</ul>
+<p>Sampling profilers have lower overhead and are generally preferred for production use.</p>
+<h4 id="perf-the-sampling-profiler">perf: the sampling profiler</h4>
+<p><a href="https://www.man7.org/linux/man-pages/man1/perf.1.html" target="_blank" rel="noopener nofollow"><code>perf</code></a> is the standard Linux profiler. It can profile any program without recompilation:</p>
+<p><code>perf stat</code> gives you a quick overview of where time is spent:</p>
+<pre><code class="language-bash">$ perf stat ./slow_program
+
+ Performance counter stats for './slow_program':
+
+         3,210.45 msec task-clock                #    0.998 CPUs utilized
+               12      context-switches          #    3.738 /sec
+                0      cpu-migrations            #    0.000 /sec
+              156      page-faults               #   48.587 /sec
+   12,345,678,901      cycles                    #    3.845 GHz
+    9,876,543,210      instructions              #    0.80  insn per cycle
+    1,234,567,890      branches                  #  384.532 M/sec
+       12,345,678      branch-misses             #    1.00% of all branches
+</code></pre>
+<p>Profiler output for real world programs will contain large amounts of information. Humans are visual creatures and are quite terrible at reading large amounts of numbers. <a href="https://www.brendangregg.com/flamegraphs.html" target="_blank" rel="noopener nofollow">Flame graphs</a> are a visualization that makes profiling data much easier to understand.</p>
+<p>A flame graph displays a hierarchy of function calls across the Y axis and time taken proportional to the X axis. They're interactive—you can click to zoom into specific parts of the program.</p>
+<p><a href="https://www.brendangregg.com/FlameGraphs/cpu-bash-flamegraph.svg" target="_blank" rel="noopener nofollow"><img loading="lazy" decoding="async" src="https://www.brendangregg.com/FlameGraphs/cpu-bash-flamegraph.svg" alt="FlameGraph" /></a></p>
+<p>To generate a flame graph from <code>perf</code> data:</p>
+<pre><code class="language-bash">## Record profile
+perf record -g ./my_program
+
+## Generate flame graph (requires flamegraph scripts)
+perf script | stackcollapse-perf.pl | flamegraph.pl &gt; flamegraph.svg
+</code></pre>
+<blockquote>
+<p>Consider using <a href="https://www.speedscope.app/" target="_blank" rel="noopener nofollow">Speedscope</a> for an interactive web-based flame graph viewer, or <a href="https://perfetto.dev/" target="_blank" rel="noopener nofollow">Perfetto</a> for comprehensive system-level analysis.</p>
+</blockquote>
+<h4 id="valgrinds-callgrind-the-tracing-profiler">Valgrind's Callgrind: the tracing profiler</h4>
+<p><a href="https://valgrind.org/docs/manual/cl-manual.html" target="_blank" rel="noopener nofollow"><code>callgrind</code></a> is a profiling tool that records the call history and instruction counts of your program. Unlike sampling profilers, it provides exact call counts and can show the relationship between callers and callees:</p>
+<pre><code class="language-bash">## Run with callgrind
+valgrind --tool=callgrind ./my_program
+
+## Analyze with callgrind_annotate (text) or kcachegrind (GUI)
+callgrind_annotate callgrind.out.&lt;pid&gt;
+kcachegrind callgrind.out.&lt;pid&gt;
+</code></pre>
+<p>Callgrind is slower than sampling profilers but provides precise call counts and can optionally simulate cache behavior (with <code>--cache-sim=yes</code>) if you need that information.</p>
+<blockquote>
+<p>If you're using a particular language, there may be more specialized profilers. For example, Python has <a href="https://docs.python.org/3/library/profile.html" target="_blank" rel="noopener nofollow"><code>cProfile</code></a> and <a href="https://github.com/benfred/py-spy" target="_blank" rel="noopener nofollow"><code>py-spy</code></a>, Go has <a href="https://pkg.go.dev/cmd/pprof" target="_blank" rel="noopener nofollow"><code>go tool pprof</code></a>, and Rust has <a href="https://github.com/flamegraph-rs/flamegraph" target="_blank" rel="noopener nofollow"><code>cargo-flamegraph</code></a> (which actually works for any compiled program!).</p>
+</blockquote>
+<h3 id="memory-profilers">Memory Profilers</h3>
+<p>Memory profilers help you understand how your program uses memory over time and find memory leaks.</p>
+<h4 id="valgrinds-massif">Valgrind's Massif</h4>
+<p><a href="https://valgrind.org/docs/manual/ms-manual.html" target="_blank" rel="noopener nofollow"><code>massif</code></a> profiles heap memory usage:</p>
+<pre><code class="language-bash">valgrind --tool=massif ./my_program
+ms_print massif.out.&lt;pid&gt;
+</code></pre>
+<p>This shows you heap usage over time, helping identify memory leaks and excessive allocation.</p>
+<blockquote>
+<p>For Python, <a href="https://pypi.org/project/memory-profiler/" target="_blank" rel="noopener nofollow"><code>memory-profiler</code></a> provides line-by-line memory usage information.</p>
+</blockquote>
+<h3 id="benchmarking">Benchmarking</h3>
+<p>When you need to compare the performance of different implementations or tools, <a href="https://github.com/sharkdp/hyperfine" target="_blank" rel="noopener nofollow"><code>hyperfine</code></a> is excellent for benchmarking command-line programs:</p>
+<pre><code class="language-bash">$ hyperfine --warmup 3 'fd -e jpg' 'find . -iname &quot;*.jpg&quot;'
+Benchmark #1: fd -e jpg
+  Time (mean ± σ):      51.4 ms ±   2.9 ms    [User: 121.0 ms, System: 160.5 ms]
+  Range (min … max):    44.2 ms …  60.1 ms    56 runs
+
+Benchmark #2: find . -iname &quot;*.jpg&quot;
+  Time (mean ± σ):      1.126 s ±  0.101 s    [User: 141.1 ms, System: 956.1 ms]
+  Range (min … max):    0.975 s …  1.287 s    10 runs
+
+Summary
+  'fd -e jpg' ran
+   21.89 ± 2.33 times faster than 'find . -iname &quot;*.jpg&quot;'
+</code></pre>
+<blockquote>
+<p>For web development, browser developer tools include excellent profilers. See the <a href="https://profiler.firefox.com/docs/" target="_blank" rel="noopener nofollow">Firefox Profiler</a> and <a href="https://developers.google.com/web/tools/chrome-devtools/rendering-tools" target="_blank" rel="noopener nofollow">Chrome DevTools</a> documentation.</p>
+</blockquote>
+<h2 id="exercises">Exercises</h2>
+<h3>Debugging</h3>
+<ol>
+<li><p><strong>Debug a sorting algorithm</strong>: The following pseudocode implements merge sort but contains a bug. Implement it in a language of your choice, then use a debugger (gdb, lldb, pdb, or your IDE's debugger) to find and fix the bug.</p>
+<pre><code>function merge_sort(arr):
+    if length(arr) &lt;= 1:
+        return arr
+    mid = length(arr) / 2
+    left = merge_sort(arr[0..mid])
+    right = merge_sort(arr[mid..end])
+    return merge(left, right)
+
+function merge(left, right):
+    result = []
+    i = 0, j = 0
+    while i &lt; length(left) AND j &lt; length(right):
+        if left[i] &lt;= right[j]:
+            append result, left[i]
+            i = i + 1
+        else:
+            append result, right[i]
+            j = j + 1
+    append remaining elements from left and right
+    return result
+</code></pre>
+<p>Test vector: <code>merge_sort([3, 1, 4, 1, 5, 9, 2, 6])</code> should return <code>[1, 1, 2, 3, 4, 5, 6, 9]</code>. Use breakpoints and step through the merge function to find where the incorrect element is being selected.</p>
+</li>
+<li><p>Install <a href="https://rr-project.org/" target="_blank" rel="noopener nofollow"><code>rr</code></a> and use reverse debugging to find a corruption bug. Save this program as <code>corruption.c</code>:</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+typedef struct {
+    int id;
+    int scores[3];
+} Student;
+
+Student students[2];
+
+void init() {
+    students[0].id = 1001;
+    students[0].scores[0] = 85;
+    students[0].scores[1] = 92;
+    students[0].scores[2] = 78;
+
+    students[1].id = 1002;
+    students[1].scores[0] = 90;
+    students[1].scores[1] = 88;
+    students[1].scores[2] = 95;
+}
+
+void curve_scores(int student_idx, int curve) {
+    for (int i = 0; i &lt; 4; i++) {
+        students[student_idx].scores[i] += curve;
+    }
+}
+
+int main() {
+    init();
+    printf(&quot;=== Initial state ===\n&quot;);
+    printf(&quot;Student 0: id=%d\n&quot;, students[0].id);
+    printf(&quot;Student 1: id=%d\n&quot;, students[1].id);
+
+    curve_scores(0, 5);
+
+    printf(&quot;\n=== After curving ===\n&quot;);
+    printf(&quot;Student 0: id=%d\n&quot;, students[0].id);
+    printf(&quot;Student 1: id=%d\n&quot;, students[1].id);
+
+    if (students[1].id != 1002) {
+        printf(&quot;\nERROR: Student 1's ID was corrupted! Expected 1002, got %d\n&quot;,
+               students[1].id);
+        return 1;
+    }
+    return 0;
+}
+</code></pre>
+<p>Compile with <code>gcc -g corruption.c -o corruption</code> and run it. Student 1's ID gets corrupted, but the corruption happens in a function that only touches student 0. Use <code>rr record ./corruption</code> and <code>rr replay</code> to find the culprit. Set a watchpoint on <code>students[1].id</code> and use <code>reverse-continue</code> after the corruption to find exactly which line of code overwrote it.</p>
+</li>
+<li><p>Debug a memory error with AddressSanitizer. Save this as <code>uaf.c</code>:</p>
+<pre><code class="language-c">#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdio.h&gt;
+
+int main() {
+    char *greeting = malloc(32);
+    strcpy(greeting, &quot;Hello, world!&quot;);
+    printf(&quot;%s\n&quot;, greeting);
+
+    free(greeting);
+
+    greeting[0] = 'J';
+    printf(&quot;%s\n&quot;, greeting);
+
+    return 0;
+}
+</code></pre>
+<p>First compile and run without sanitizers: <code>gcc uaf.c -o uaf &amp;&amp; ./uaf</code>. It may appear to work. Now compile with AddressSanitizer: <code>gcc -fsanitize=address -g uaf.c -o uaf &amp;&amp; ./uaf</code>. Read the error report. What bug does ASan find? Fix the issue it identifies.</p>
+</li>
+<li><p>Use <code>strace</code> (Linux) or <code>dtruss</code> (macOS) to trace the system calls made by a command like <code>ls -l</code>. What system calls is it making? Try tracing a more complex program and see what files it opens.</p>
+</li>
+<li><p>Use an LLM to help debug a cryptic error message. Try copying a compiler error (especially from C++ templates or Rust) and asking for an explanation and fix. Try putting some of the output from <code>strace</code> or the address sanitizer into it.</p>
+</li>
+</ol>
+<h3>Profiling</h3>
+<ol>
+<li><p>Use <code>perf stat</code> to get basic performance statistics for a program of your choice. What do the different counters mean?</p>
+</li>
+<li><p>Profile with <code>perf record</code>. Save this as <code>slow.c</code>:</p>
+<pre><code class="language-c">#include &lt;math.h&gt;
+#include &lt;stdio.h&gt;
+
+double slow_computation(int n) {
+    double result = 0;
+    for (int i = 0; i &lt; n; i++) {
+        for (int j = 0; j &lt; 1000; j++) {
+            result += sin(i * j) * cos(i + j);
+        }
+    }
+    return result;
+}
+
+int main() {
+    double r = 0;
+    for (int i = 0; i &lt; 100; i++) {
+        r += slow_computation(1000);
+    }
+    printf(&quot;Result: %f\n&quot;, r);
+    return 0;
+}
+</code></pre>
+<p>Compile with debug symbols: <code>gcc -g -O2 slow.c -o slow -lm</code>. Run <code>perf record -g ./slow</code>, then <code>perf report</code> to see where time is spent. Try generating a flame graph using the flamegraph scripts.</p>
+</li>
+<li><p>Use <code>hyperfine</code> to benchmark two different implementations of the same task (e.g., <code>find</code> vs <code>fd</code>, <code>grep</code> vs <code>ripgrep</code>, or two versions of your own code).</p>
+</li>
+<li><p>Use <code>htop</code> to monitor your system while running a resource-intensive program. Try using <code>taskset</code> to limit which CPUs a process can use: <code>taskset --cpu-list 0,2 stress -c 3</code>. Why doesn't <code>stress</code> use three CPUs?</p>
+</li>
+<li><p>A common issue is that a port you want to listen on is already taken by another process. Learn how to discover that process: First execute <code>python -m http.server 4444</code> to start a minimal web server on port 4444. On a separate terminal run <code>ss -tlnp | grep 4444</code> to find the process. Terminate it with <code>kill &lt;PID&gt;</code>.</p>
+</li>
+</ol>
+
+  </article>
+  <div class="rel"><a href="index.html">课程概览</a><a href="../beginner.html">网络扫盲</a></div>
+  <div class="pn"><a href="2026-development-environment.html">← 开发环境与工具</a><a href="2026-version-control.html">Version Control and Git →</a></div>
+  <div class="foot">原文为 MIT《The Missing Semester of Your CS Education》中文版（missing-semester-cn），CC BY-NC-SA 4.0，按原文搬运。</div>
+</div>
+</body>
+</html>
