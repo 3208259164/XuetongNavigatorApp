@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -66,8 +67,8 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -104,6 +105,7 @@ import androidx.core.content.ContextCompat
 import com.yunx.app.R
 import com.yunx.app.data.announcement.AnnouncementReadStore
 import com.yunx.app.data.db.AppDatabase
+import com.yunx.app.data.db.HistoryEntity
 import com.yunx.app.data.download.ChunkDownloader
 import com.yunx.app.data.download.DownloadManager
 import com.yunx.app.data.download.DownloadPlatform
@@ -174,6 +176,7 @@ import com.yunx.app.ui.screens.DownloadScreen
 import com.yunx.app.ui.screens.DriveScreen
 import com.yunx.app.ui.screens.DownloadEngineScreen
 import com.yunx.app.ui.screens.DownloadSettingsScreen
+import com.yunx.app.ui.screens.HistoryScreen
 import com.yunx.app.ui.screens.LanguageScreen
 import com.yunx.app.ui.screens.LinkOpenScreen
 import com.yunx.app.ui.screens.MultiAccountDownloadScreen
@@ -192,6 +195,7 @@ import com.yunx.app.ui.viewmodel.C139AccountViewModel
 import com.yunx.app.ui.viewmodel.C139CloudViewModel
 import com.yunx.app.ui.viewmodel.GuangYaAccountViewModel
 import com.yunx.app.ui.viewmodel.GuangYaCloudViewModel
+import com.yunx.app.ui.viewmodel.HistoryViewModel
 import com.yunx.app.ui.viewmodel.ILanzouAccountViewModel
 import com.yunx.app.ui.viewmodel.ILanzouCloudViewModel
 import com.yunx.app.ui.viewmodel.LanzouAccountViewModel
@@ -233,6 +237,9 @@ internal const val OVERLAY_KEY_THEME = "overlay-theme"
 
 /** 收藏页从顶栏图标进入，没有"被点的那一项"，不做共享元素形变（普通淡入即可） */
 internal const val OVERLAY_KEY_BOOKMARKS = "overlay-bookmarks"
+
+/** 解析历史页从解析页顶栏历史图标进入。 */
+internal const val OVERLAY_KEY_HISTORY = "overlay-history"
 
 /** Gopeed 引擎页从设置页那一行进入，同样没有共享元素形变（普通淡入即可） */
 internal const val OVERLAY_KEY_GOPEED = "overlay-gopeed"
@@ -324,6 +331,10 @@ fun MainScreen(
     var showDownloadSettings by rememberSaveable { mutableStateOf(false) }
     var showNetworkUpdate by rememberSaveable { mutableStateOf(false) }
     var showBookmarks by rememberSaveable { mutableStateOf(false) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    // 从历史页选中链接后，复用解析页已有的「填入并自动解析」入口。
+    var pendingHistoryLink by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingHistoryPwd by rememberSaveable { mutableStateOf<String?>(null) }
     var showGopeed by rememberSaveable { mutableStateOf(false) }
     var showAnnouncements by rememberSaveable { mutableStateOf(false) }
     /** 启动公告弹窗点「查看详情」时带进去的公告 id（null = 从图标进来先看列表） */
@@ -414,11 +425,13 @@ fun MainScreen(
     val popupAnnouncement by announcementViewModel.popup.collectAsState()
     LaunchedEffect(Unit) { announcementViewModel.checkStartup() }
 
-
+    val settings = remember { SettingsRepository(context) }
     val api = remember { QuarkApi() }
     val ucApi = remember { UCApi() }
     val xunleiApi = remember { XunleiApi() }
-    val baiduApi = remember { BaiduApi() }
+    val baiduApi = remember {
+        BaiduApi(downloadModeProvider = { settings.baiduDownloadMode })
+    }
     val appContext = context.applicationContext
     val c139Api = remember(appContext) {
         C139Api(deviceInfoProvider = { C139DeviceInfo.from(appContext) })
@@ -430,7 +443,6 @@ fun MainScreen(
     val lanzouApi = remember { LanzouApi() }
     val db = remember { AppDatabase.get(context) }
 
-    val settings = remember { SettingsRepository(context) }
     val repository = remember {
         QuarkAccountRepository(db.quarkAccountDao(), api)
     }
@@ -501,22 +513,9 @@ fun MainScreen(
     // 下载管理器：OkHttp 分片下载器 + Room 任务持久化 + 可配置线程数（设置页动态生效）
     // 下载客户端由全局 HttpClients 统一管理（大 Dispatcher 保障分片并发，不锁死 CDN host；
     // 并支持隐藏菜单「忽略 SSL 证书」开关，抓包调试时即时生效，无需重启）
+    // 下载管理器：全局单例，保证主界面与控制中心快捷悬浮窗共享同一套调度池
     val downloadManager = remember {
-        DownloadManager(
-            context = context,
-            dao = db.downloadTaskDao(),
-            downloader = ChunkDownloader({ HttpClients.downloadClient() }),
-            threadProvider = { platform -> settings.downloadThreadsFor(platform) },
-            // 自定义下载保存目录（SAF tree Uri），设置页可选，动态生效
-            saveDirProvider = { settings.downloadDirUri },
-            // 网络与下载策略（设置页可调，动态生效）：并发任务数 / 全局限速 / 失败重试
-            concurrencyProvider = { settings.maxConcurrentDownloads },
-            speedLimitProvider = { settings.downloadSpeedLimit },
-            retryCountProvider = { settings.downloadRetryCount },
-            // 锁屏保持下载 / 通知栏速度开关
-            keepWhenLockedProvider = { settings.keepDownloadWhenLocked },
-            showSpeedProvider = { settings.notificationShowSpeed }
-        )
+        com.yunx.app.data.download.DownloadManagerHolder.get(context)
     }
     // Android 9- 写公共 Download 需要 WRITE_EXTERNAL_STORAGE 运行时授权：
     // 下载完成保存前由 DownloadManager.storagePermissionProvider 触发动态申请，授权后自动继续保存
@@ -769,7 +768,7 @@ fun MainScreen(
     }
     // 视频解析仓库：解析页「视频解析」入口使用（与视频账号页共用同一份 Cookie 账号表）
     val videoParseRepository = remember {
-        VideoParseRepository(VideoAccountRepository(db.videoAccountDao()))
+        VideoParseRepository(VideoAccountRepository(db.videoAccountDao()), settings)
     }
     val resolveViewModel: ResolveViewModel = viewModel(
         factory = ResolveViewModel.Factory(
@@ -802,8 +801,20 @@ fun MainScreen(
             multiAccountDownloadProvider = { settings.multiAccountDownload },
             // 用 multiSourceActive()：C2 依赖 C1，关掉 C1 后这里也自动为 false（见 SettingsRepository）
             multiSourceDownloadProvider = { settings.multiSourceActive() },
+            // 详细文件命名：「全部下载」的文件夹名（开=平台_作者(@ID)_时间；关=作品标题）
+            detailedNamingProvider = { settings.mediaNamingDetailed },
+            // 批量下载是否新建文件夹（默认开=原有行为；关=平铺到默认目录）
+            batchFolderProvider = { settings.batchDownloadFolderEnabled },
+            // GitHub 下载镜像：与「关于 → 网络与更新」里的设置保持一致（留空用内置默认）。
+            // ★ 之前这里没注入，GitHub 文件下载始终用内置默认镜像，用户在设置里换镜像只影响
+            //   APK 更新下载；内置镜像不可达时（issue #269 的 0%），用户没有任何可切换的入口。
+            mirrorPrefixProvider = {
+                settings.githubMirrorPrefix?.takeIf { it.isNotBlank() }
+                    ?: UpdateChecker.MIRROR_PREFIX
+            },
             // 视频解析仓库（抖音/小红书/快手/微博/AcFun/B站/Pixiv）
-            videoParseRepository = videoParseRepository
+            videoParseRepository = videoParseRepository,
+            historyDao = db.historyDao()
         )
     )
     val downloadViewModel: DownloadViewModel = viewModel(
@@ -811,6 +822,9 @@ fun MainScreen(
     )
     val bookmarkViewModel: BookmarkViewModel = viewModel(
         factory = BookmarkViewModel.Factory(db.bookmarkDao())
+    )
+    val historyViewModel: HistoryViewModel = viewModel(
+        factory = HistoryViewModel.Factory(db.historyDao())
     )
     val quarkAccount by viewModel.quarkAccount.collectAsState()
     val ucAccount by ucViewModel.ucAccount.collectAsState()
@@ -1077,6 +1091,7 @@ fun MainScreen(
         showLanguage -> OVERLAY_KEY_LANGUAGE
         showDownloadSettings -> OVERLAY_KEY_DOWNLOAD_SETTINGS
         showNetworkUpdate -> OVERLAY_KEY_NETWORK_UPDATE
+        showHistory -> OVERLAY_KEY_HISTORY
         showBookmarks -> OVERLAY_KEY_BOOKMARKS
         showGopeed -> OVERLAY_KEY_GOPEED
         showAnnouncements -> OVERLAY_KEY_ANNOUNCEMENTS
@@ -1218,6 +1233,22 @@ fun MainScreen(
                                     )
                                 }
                             }
+                            // 解析页标题右上角：解析历史入口，放在公告与收藏图标同一组。
+                            if (currentTab == MainTab.Resolve) {
+                                IconButton(
+                                    onClick = { showHistory = true },
+                                    // 与旁边的收藏入口共用容器变换，打开时展开成整页、返回时收回图标。
+                                    modifier = Modifier.sharedBounds(
+                                        rememberSharedContentState(OVERLAY_KEY_HISTORY),
+                                        animatedVisibilityScope = sourceScope
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.History,
+                                        contentDescription = stringResource(R.string.rs_history_title)
+                                    )
+                                }
+                            }
                             // 解析页标题右上角：收藏网盘链接入口
                             if (currentTab == MainTab.Resolve) {
                                 IconButton(
@@ -1292,9 +1323,17 @@ fun MainScreen(
                                     guangyaCloudViewModel,
                                     bookmarkViewModel = bookmarkViewModel,
                                     onOpenBookmarks = { showBookmarks = true },
-                                    // 深链接 / 分享进来的链接：解析页填进输入框并自动发起解析
-                                    incomingLink = incomingLink,
-                                    onIncomingLinkConsumed = onIncomingLinkConsumed
+                                    // 深链接 / 分享进来的链接，或从历史页选中的链接：填入解析页并自动解析
+                                    incomingLink = pendingHistoryLink ?: incomingLink,
+                                    incomingPwd = pendingHistoryPwd,
+                                    onIncomingLinkConsumed = {
+                                        if (pendingHistoryLink != null) {
+                                            pendingHistoryLink = null
+                                            pendingHistoryPwd = null
+                                        } else {
+                                            onIncomingLinkConsumed()
+                                        }
+                                    }
                                 )
                                 MainTab.Drive -> DriveScreen(
                                     scrollBehavior = scrollBehavior,
@@ -1584,7 +1623,18 @@ fun MainScreen(
                                 // 启动弹窗点了「查看详情」就直接落在详情页（列表 ↔ 详情的共享元素在页面内部）
                                 initialDetailId = announcementDetailId
                             )
-                            else -> BookmarkScreen(
+                            OVERLAY_KEY_HISTORY -> HistoryScreen(
+                                viewModel = historyViewModel,
+                                bookmarkViewModel = bookmarkViewModel,
+                                onBack = { showHistory = false },
+                                onResolve = { item ->
+                                    pendingHistoryLink = item.link
+                                    pendingHistoryPwd = item.pwd
+                                    showHistory = false
+                                    currentTab = MainTab.Resolve
+                                }
+                            )
+                            OVERLAY_KEY_BOOKMARKS -> BookmarkScreen(
                                 viewModel = bookmarkViewModel,
                                 onBack = { showBookmarks = false },
                                 onResolve = { link, pwd ->
@@ -1595,10 +1645,11 @@ fun MainScreen(
                                     if (github != null) {
                                         resolveViewModel.startGitHubResolve(github)
                                     } else {
-                                        resolveViewModel.startResolve(link, pwd)
+                                        resolveViewModel.startVideoResolve(link, pwd)
                                     }
                                 }
                             )
+                            else -> Unit
                         }
                     }
                 }

@@ -271,7 +271,7 @@ private fun SecCatPage(cat: SecCat, tools: Map<String, SecItem>, localIcons: Set
                 items(list, key = { it.slug }) { it ->
                     val local = localIcons.contains("s-" + it.slug + ".webp")
                     val model = if (local) "file:///android_asset/icons/s-" + it.slug + ".webp"
-                    else ICON_CDN + "s-" + it.slug + ".png"
+                    else ICON_CDN + "s-" + it.slug + ".webp"
                     Row(
                         Modifier
                             .fillMaxWidth()

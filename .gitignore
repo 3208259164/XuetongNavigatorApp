@@ -11,3 +11,6 @@
 local.properties
 *.apk
 *.aab
+
+# 本地 AI 协作上下文
+prompt.md

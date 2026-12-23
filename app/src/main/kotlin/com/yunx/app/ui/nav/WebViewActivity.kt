@@ -278,7 +278,7 @@ class WebViewActivity : Activity() {
                     // 包内没有时才走网络：先 jsDelivr 镜像，失败再回退 GitHub Pages
                     val dv = intent?.getStringExtra(EXTRA_DATA_VER) ?: ""
                     val cdn = if (id.isNotBlank())
-                        ICON_CDN + id + ".png" + (if (dv.isNotBlank()) "?v=" + dv else "") else null
+                        ICON_CDN + id + ".webp" + (if (dv.isNotBlank()) "?v=" + dv else "") else null
                     val pages = if (icon.isNotBlank()) ICON_BASE + icon else null
                     var bmp: android.graphics.Bitmap? = null
                     for (u in listOfNotNull(cdn, pages)) {

@@ -36,7 +36,7 @@ object NavStore {
     /** 可以后台更新的数据文件，均来自站点 data/ 目录 */
     private val SYNC_FILES = listOf(
         "links.json", "cats.json", "books.json", "bodies.json", "longdesc.json",
-        "health-lite.json", "security.json", "guides.json", "security-cats.json"
+        "health-lite.json", "security.json", "security-cats.json"
     )
 
     /** 每次进入都比对的文件：链接是主数据，改动最频繁 */

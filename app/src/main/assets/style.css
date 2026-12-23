@@ -376,6 +376,7 @@ html[data-theme="dark"] .pill.warn{background:#3a2a12;color:#e0a23c}
 .tag:hover{border-color:var(--brand);color:var(--brand)}
 .tag i{font-style:normal;font-size:10px;opacity:.6;margin-left:5px}
 .tag.on{background:var(--brand-soft);border-style:solid;border-color:var(--brand);color:var(--brand);font-weight:500}
+.tag-ok{border-style:dashed}
 @media(max-width:900px){
   .tag-bar{padding:8px 14px 0}
 }
@@ -436,3 +437,24 @@ html[data-theme="dark"] .pill.warn{background:#3a2a12;color:#e0a23c}
 /* 跨页面切换过渡（支持 View Transitions 的浏览器生效，其余忽略） */
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
+
+/* 收藏导出 / 导入弹层（Snug 式格式选择与导入预览） */
+.fav-modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:120;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
+.fav-modal.on{display:flex}
+.fav-modal-in{background:var(--panel);color:var(--text);border-radius:14px;max-width:460px;width:100%;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:var(--rise-hi)}
+.fav-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.fav-modal-head h3{margin:0;font-size:16px}
+.fav-fmts{display:flex;flex-direction:column;gap:8px}
+.fav-fmt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.fav-fmt:hover{border-color:var(--brand);color:var(--brand)}
+.fav-fmt b{font-size:14px}
+.fav-fmt span{font-size:12px;color:var(--faint)}
+.fav-sum p{font-size:13px;line-height:1.7;color:var(--sub);margin-bottom:6px}
+.fav-sum b{color:var(--text)}
+.fav-unm{margin-top:8px;font-size:12px;color:var(--faint)}
+.fav-unm ul{margin:4px 0 0 16px;line-height:1.7}
+.fav-unm li span{color:var(--faint);word-break:break-all}
+.fav-modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.fav-modal-btns button{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.fav-modal-btns button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.fav-modal-btns button[disabled]{opacity:.45;cursor:not-allowed}

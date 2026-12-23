@@ -134,7 +134,7 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
                 desc = o.optString("desc"),
                 // links.json 里没有 icon 字段，站点图标的规则是 ids 目录下的 <id>.png。
                 // 这里统一补成 "icons/<id>.png"，与站点侧图标路径同源；App 内实际读 assets/icons/<id>.webp。
-                icon = o.optString("icon").ifBlank { "icons/" + o.optString("id") + ".png" },
+                icon = o.optString("icon").ifBlank { "icons/" + o.optString("id") + ".webp" },
                 tags = runCatching {
                     val a = o.optJSONArray("tags") ?: org.json.JSONArray()
                     (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
@@ -576,7 +576,7 @@ private fun NavRow(item: NavItem, onClick: () -> Unit) {
                     ImageRequest.Builder(ctx)
                         .data(
                             if (item.iconLocal) "file:///android_asset/icons/" + item.id + ".webp"
-                            else "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/" + item.id + ".png" +
+                            else "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigator@main/icons/" + item.id + ".webp" +
                                 (if (item.dataVer.isNotBlank()) "?v=" + item.dataVer else "")
                         )
                         .build()
