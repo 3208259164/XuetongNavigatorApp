@@ -188,7 +188,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showSec by remember { mutableStateOf(false) }
     var showBeg by remember { mutableStateOf(false) }
     var showQq by remember { mutableStateOf(false) }
-    var showSecArt by remember { mutableStateOf(false) }
     // 列表视图：空为全部站点，fav 为收藏，hist 为最近浏览
     var viewMode by remember { mutableStateOf("") }
     // 清空历史等操作后自增，让列表重算
@@ -208,6 +207,12 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var favImportName by remember { mutableStateOf("") }
     var favImportMatch by remember { mutableStateOf<NavFavIO.MatchResult?>(null) }
     var pendingExportFmt by remember { mutableStateOf("") }
+    // 手动添加自定义链接（站外收藏）+ 导入时是否把站内没有的也存成自定义链接
+    var showCustomAdd by remember { mutableStateOf(false) }
+    var caName by remember { mutableStateOf("") }
+    var caUrl by remember { mutableStateOf("") }
+    var caCat by remember { mutableStateOf("") }
+    var favImportAddUnmatched by remember { mutableStateOf(true) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -312,8 +317,9 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         var r: List<NavItem>
         when (viewMode) {
             "fav" -> {
-                // 按收藏时间倒序：收藏时插入到列表头部
-                r = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } }
+                // 按收藏时间倒序：收藏时插入到列表头部；站外自定义链接也在收藏里
+                val cm = NavMarks.customLinks(ctx).associateBy { it.id }
+                r = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } ?: cm[id]?.toNavItem() }
             }
             "hist" -> {
                 r = NavMarks.historyIds(ctx).mapNotNull { id -> all.find { it.id == id } }
@@ -372,11 +378,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
 
     if (showQq) {
         NavQq { showQq = false }
-        return
-    }
-
-    if (showSecArt) {
-        NavArticles(title = "网络安全", assetPath = "o/index.html", trailing = "43 篇") { showSecArt = false }
         return
     }
 
@@ -448,12 +449,10 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     AssistChip(onClick = { showFilter = false; viewMode = "fav"; q = "" }, label = { Text("收藏") })
                     AssistChip(onClick = { showFilter = false; viewMode = "hist"; q = "" }, label = { Text("最近浏览") })
                     AssistChip(onClick = { showFilter = false; showLib = true }, label = { Text("书库") })
-                    AssistChip(onClick = { showFilter = false; showGuide = true }, label = { Text("指南") })
                     AssistChip(onClick = { showFilter = false; showSec = true }, label = { Text("隐私安全") })
                     AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
                     AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("网络扫盲") })
                     AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("搜索隐藏 Q群/Q号") })
-                    AssistChip(onClick = { showFilter = false; showSecArt = true }, label = { Text("网络安全") })
                 }
             }
         }
@@ -525,8 +524,10 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     modifier = Modifier.weight(1f)
                 )
                 if (viewMode == "fav") {
+                    TextButton(onClick = { showCustomAdd = true }) { Text("添加") }
                     TextButton(onClick = {
-                        val items = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } }
+                        val cm = NavMarks.customLinks(ctx).associateBy { it.id }
+                        val items = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } ?: cm[id]?.toNavItem() }
                         if (items.isEmpty()) {
                             Toast.makeText(ctx, "还没有收藏，先收藏几条再导出", Toast.LENGTH_SHORT).show()
                         } else {
@@ -619,6 +620,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     favImport?.let { parsed ->
         val m = favImportMatch
         val add = m?.add.orEmpty()
+        val extra = m?.unmatched.orEmpty().filter { it.url.isNotBlank() }
         AlertDialog(
             onDismissRequest = { favImport = null; favImportMatch = null },
             title = { Text(if (favImportName.isBlank()) "导入预览" else "导入预览 · " + favImportName) },
@@ -649,20 +651,89 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                             )
                         }
                     }
+                    if (extra.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Text(
+                                "站内没有的也加入为自定义链接（" + extra.size + " 条）",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = favImportAddUnmatched,
+                                onCheckedChange = { favImportAddUnmatched = it }
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
-                TextButton(enabled = add.isNotEmpty(), onClick = {
+                val nExtra = if (favImportAddUnmatched) extra.size else 0
+                TextButton(enabled = add.isNotEmpty() || nExtra > 0, onClick = {
                     for (id in add) NavMarks.addFav(ctx, id)
+                    if (nExtra > 0) for (e in extra) NavMarks.addCustom(ctx, e.title, e.url, "自定义")
                     marksVer++
                     favImport = null
                     favImportMatch = null
-                    Toast.makeText(ctx, "导入完成：新增 " + add.size + " 条收藏", Toast.LENGTH_LONG).show()
-                }) { Text("确认导入 " + add.size + " 条") }
+                    Toast.makeText(
+                        ctx,
+                        "导入完成：新增 " + add.size + " 条收藏" +
+                            (if (nExtra > 0) "，自定义链接 " + nExtra + " 条" else ""),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }) { Text("确认导入 " + (add.size + nExtra) + " 条") }
             },
             dismissButton = {
                 TextButton(onClick = { favImport = null; favImportMatch = null }) { Text("取消") }
             }
+        )
+    }
+
+    if (showCustomAdd) {
+        AlertDialog(
+            onDismissRequest = { showCustomAdd = false },
+            title = { Text("添加自定义链接") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = caName,
+                        onValueChange = { caName = it },
+                        label = { Text("名称") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = caUrl,
+                        onValueChange = { caUrl = it },
+                        label = { Text("网址") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = caCat,
+                        onValueChange = { caCat = it },
+                        label = { Text("分类（可不填，默认 自定义）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = caUrl.isNotBlank(), onClick = {
+                    var u = caUrl.trim()
+                    if (!u.startsWith("http://", true) && !u.startsWith("https://", true)) u = "https://" + u
+                    NavMarks.addCustom(ctx, caName.trim(), u, caCat.trim().ifBlank { "自定义" })
+                    caName = ""
+                    caUrl = ""
+                    caCat = ""
+                    showCustomAdd = false
+                    marksVer++
+                    Toast.makeText(ctx, "已加入收藏", Toast.LENGTH_SHORT).show()
+                }) { Text("添加") }
+            },
+            dismissButton = { TextButton(onClick = { showCustomAdd = false }) { Text("取消") } }
         )
     }
 }

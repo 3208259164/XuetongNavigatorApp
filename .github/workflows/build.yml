@@ -54,14 +54,24 @@ jobs:
           "$BT/aapt2" dump badging "$APK" | head -4
           "$BT/apksigner" verify --print-certs "$APK" | head -6
 
+      - name: Compose release notes
+        id: notes
+        run: |
+          NOTE="$RUNNER_TEMP/release_body.md"
+          if [ -f RELEASE_NOTES.md ]; then
+            cat RELEASE_NOTES.md > "$NOTE"
+          else
+            echo "学通导航更新" > "$NOTE"
+          fi
+          printf '\n---\n\n正式签名版 APK，点下方 Assets 里的 app-release.apk 下载安装。\n基于 YunX (云析) 修改，AGPL-3.0。\n' >> "$NOTE"
+          echo "path=$NOTE" >> "$GITHUB_OUTPUT"
+
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: 学通导航 v0.1.${{ github.run_number }}（release）
-          body: |
-            正式签名版 APK，点下方 Assets 里的 app-release.apk 下载安装。
-            基于 YunX (云析) 修改，AGPL-3.0。
+          body_path: ${{ steps.notes.outputs.path }}
           files: app/build/outputs/apk/release/app-release.apk
           draft: false
           prerelease: false
