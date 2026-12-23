@@ -1346,7 +1346,7 @@ private fun openSavedFile(context: android.content.Context, savePath: String) {
 }
 
 /** 安装 APK：检查「安装未知来源应用」权限（Android 8+），ACTION_VIEW 调起系统安装器 */
-private fun installApk(context: android.content.Context, savePath: String, fileName: String) {
+internal fun installApk(context: android.content.Context, savePath: String, fileName: String) {
     if (savePath.isBlank()) {
         SnackbarController.show(AppStrings.get(R.string.dl_snack_file_not_exist))
         return

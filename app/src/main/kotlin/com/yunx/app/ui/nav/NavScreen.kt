@@ -7,6 +7,7 @@
 package com.yunx.app.ui.nav
 
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,14 +19,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +71,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 
 /** 导航条目 */
@@ -178,7 +189,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showBeg by remember { mutableStateOf(false) }
     var showQq by remember { mutableStateOf(false) }
     var showSecArt by remember { mutableStateOf(false) }
-    var showJx by remember { mutableStateOf(false) }
     // 列表视图：空为全部站点，fav 为收藏，hist 为最近浏览
     var viewMode by remember { mutableStateOf("") }
     // 清空历史等操作后自增，让列表重算
@@ -189,6 +199,81 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var gBooks by remember { mutableStateOf<List<GlobalHit>?>(null) }
     var gGuides by remember { mutableStateOf<List<GlobalHit>?>(null) }
     var gTools by remember { mutableStateOf<List<GlobalHit>?>(null) }
+
+    val scope = rememberCoroutineScope()
+    // 收藏导出 / 导入：格式与网页版完全相同（Snug 式），导出文件可再导回网站，反之亦然
+    var favExportItems by remember { mutableStateOf<List<NavItem>>(emptyList()) }
+    var showFavExport by remember { mutableStateOf(false) }
+    var favImport by remember { mutableStateOf<NavFavIO.Parsed?>(null) }
+    var favImportName by remember { mutableStateOf("") }
+    var favImportMatch by remember { mutableStateOf<NavFavIO.MatchResult?>(null) }
+    var pendingExportFmt by remember { mutableStateOf("") }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { r ->
+        val uri = r.data?.data
+        val fmt = pendingExportFmt
+        if (uri != null && fmt.isNotBlank()) {
+            val items = favExportItems
+            val text = NavFavIO.exportText(fmt, items, NavMarks.favIds(ctx))
+            val ok = text != null && runCatching {
+                ctx.contentResolver.openOutputStream(uri)?.use { os ->
+                    os.write(text.toByteArray(Charsets.UTF_8))
+                } ?: error("no stream")
+            }.isSuccess
+            Toast.makeText(
+                ctx,
+                if (ok) "已导出 " + items.size + " 条收藏" else "导出失败，换一个保存位置再试",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        pendingExportFmt = ""
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text: String = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ctx.contentResolver.openInputStream(uri)?.use { ins ->
+                            ins.bufferedReader(Charsets.UTF_8).readText()
+                        }
+                    }.getOrNull().orEmpty()
+                }
+                if (text.isBlank()) {
+                    Toast.makeText(ctx, "导入失败：文件是空的", Toast.LENGTH_LONG).show()
+                } else {
+                    val parsed = NavFavIO.parseImportText(text)
+                    if (parsed.error.isNotBlank()) {
+                        Toast.makeText(ctx, "导入失败：" + parsed.error, Toast.LENGTH_LONG).show()
+                    } else {
+                        favImportName = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':').orEmpty()
+                        favImportMatch = NavFavIO.matchImport(parsed, all, NavMarks.favIds(ctx).toSet())
+                        favImport = parsed
+                    }
+                }
+            }
+        }
+    }
+
+    fun startFavExport(fmt: String) {
+        val f = NavFavIO.format(fmt) ?: return
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val name = if (fmt == "ids") "学通收藏-" + day + ".json" else "Bookmarks-" + day + "." + f.ext
+        pendingExportFmt = fmt
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = f.mime
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        runCatching { exportLauncher.launch(intent) }.onFailure {
+            pendingExportFmt = ""
+            Toast.makeText(ctx, "无法打开文件保存界面", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { NavStore.ensureFreshBundle(ctx) }
@@ -295,11 +380,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         return
     }
 
-    if (showJx) {
-        NavArticles(title = "在线解析", assetPath = "jx.html", trailing = "8 个") { showJx = false }
-        return
-    }
-
     if (showFilter) {
         ModalBottomSheet(onDismissRequest = { showFilter = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
@@ -374,7 +454,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("网络扫盲") })
                     AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("搜索隐藏 Q群/Q号") })
                     AssistChip(onClick = { showFilter = false; showSecArt = true }, label = { Text("网络安全") })
-                    AssistChip(onClick = { showFilter = false; showJx = true }, label = { Text("在线解析") })
                 }
             }
         }
@@ -445,6 +524,18 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
+                if (viewMode == "fav") {
+                    TextButton(onClick = {
+                        val items = NavMarks.favIds(ctx).mapNotNull { id -> all.find { it.id == id } }
+                        if (items.isEmpty()) {
+                            Toast.makeText(ctx, "还没有收藏，先收藏几条再导出", Toast.LENGTH_SHORT).show()
+                        } else {
+                            favExportItems = items
+                            showFavExport = true
+                        }
+                    }) { Text("导出") }
+                    TextButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) { Text("导入") }
+                }
                 if (viewMode.isNotEmpty()) {
                     TextButton(onClick = { viewMode = "" }) { Text("退出") }
                 }
@@ -493,6 +584,86 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 }
             }
         }
+    }
+
+    if (showFavExport) {
+        AlertDialog(
+            onDismissRequest = { showFavExport = false },
+            title = { Text("导出收藏（" + favExportItems.size + " 条）") },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    for (f in NavFavIO.FORMATS) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showFavExport = false
+                                    startFavExport(f.key)
+                                }
+                                .padding(vertical = 8.dp)
+                        ) {
+                            Text(f.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                f.desc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFavExport = false }) { Text("取消") } }
+        )
+    }
+
+    favImport?.let { parsed ->
+        val m = favImportMatch
+        val add = m?.add.orEmpty()
+        AlertDialog(
+            onDismissRequest = { favImport = null; favImportMatch = null },
+            title = { Text(if (favImportName.isBlank()) "导入预览" else "导入预览 · " + favImportName) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    Text("格式：" + parsed.kind)
+                    Text(
+                        "识别到 " + (parsed.ids.size + parsed.entries.size) + " 条：可加入收藏 " + add.size +
+                            " 条，已在收藏中跳过 " + (m?.dup ?: 0) + " 条，站内没有收录 " +
+                            (m?.unmatched?.size ?: 0) + " 条。",
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                    val sample = m?.unmatched.orEmpty().take(6)
+                    if (sample.isNotEmpty()) {
+                        Text(
+                            "站内没有收录的（最多列 6 条）：",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                        for (u in sample) {
+                            Text(
+                                "· " + u.title.ifBlank { u.url } +
+                                    if (u.url.isNotBlank() && u.url != u.title) "  " + u.url else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = add.isNotEmpty(), onClick = {
+                    for (id in add) NavMarks.addFav(ctx, id)
+                    marksVer++
+                    favImport = null
+                    favImportMatch = null
+                    Toast.makeText(ctx, "导入完成：新增 " + add.size + " 条收藏", Toast.LENGTH_LONG).show()
+                }) { Text("确认导入 " + add.size + " 条") }
+            },
+            dismissButton = {
+                TextButton(onClick = { favImport = null; favImportMatch = null }) { Text("取消") }
+            }
+        )
     }
 }
 

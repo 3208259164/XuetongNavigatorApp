@@ -820,6 +820,24 @@ fun MainScreen(
     val downloadViewModel: DownloadViewModel = viewModel(
         factory = DownloadViewModel.Factory(downloadManager)
     )
+    // 更新包下载完成 → 自动拉起系统安装器（「下载」按钮入队时在 pending_update_apk 记下文件名）
+    val dlTasks by downloadViewModel.tasks.collectAsState()
+    LaunchedEffect(dlTasks) {
+        val pref = context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
+        val pending = pref.getString("pending_update_apk", "").orEmpty()
+        if (pending.isBlank()) return@LaunchedEffect
+        val done = dlTasks.firstOrNull { t ->
+            t.fileName == pending &&
+                t.status == com.yunx.app.data.db.DownloadTaskEntity.STATUS_COMPLETED &&
+                t.savePath.isNotBlank()
+        } ?: return@LaunchedEffect
+        pref.edit().remove("pending_update_apk").apply()
+        val path = com.yunx.app.data.download.DownloadSaver.primaryPath(done.savePath)
+        if (path.isNotBlank()) {
+            SnackbarController.show(AppStrings.get(R.string.vm_main_update_auto_installing))
+            com.yunx.app.ui.screens.installApk(context, path, done.fileName)
+        }
+    }
     val bookmarkViewModel: BookmarkViewModel = viewModel(
         factory = BookmarkViewModel.Factory(db.bookmarkDao())
     )
@@ -1668,11 +1686,13 @@ fun MainScreen(
                     // 用内置下载功能下载更新 APK 到 Download 目录，并切到下载页
                     val apk = release.assets.firstOrNull { it.name.endsWith(".apk", true) }
                     if (apk != null) {
+                        context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("pending_update_apk", apk.name).apply()
                         scope.launch {
                             downloadManager.enqueue(url = apk.downloadUrl, fileName = apk.name)
                             currentTab = MainTab.Download
                         }
-                        SnackbarController.show(AppStrings.get(R.string.vm_main_added_download_install_hint))
+                        SnackbarController.show(AppStrings.get(R.string.vm_main_update_auto_install_hint))
                     } else {
                         SnackbarController.show(AppStrings.get(R.string.vm_main_apk_not_found))
                     }
@@ -1690,6 +1710,8 @@ fun MainScreen(
                         } else {
                             UpdateChecker.mirrorUrl(apk.downloadUrl, prefix)
                         }
+                        context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("pending_update_apk", apk.name).apply()
                         scope.launch {
                             downloadManager.enqueue(
                                 url = mirrorApkUrl,
@@ -1698,7 +1720,7 @@ fun MainScreen(
                             )
                             currentTab = MainTab.Download
                         }
-                        SnackbarController.show(AppStrings.get(R.string.vm_main_added_download_mirror_install_hint))
+                        SnackbarController.show(AppStrings.get(R.string.vm_main_update_auto_install_hint))
                     } else {
                         SnackbarController.show(AppStrings.get(R.string.vm_main_apk_not_found))
                     }
@@ -1713,7 +1735,7 @@ fun MainScreen(
                 onIgnore = {
                     context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
                         .edit()
-                        .putString("ignored_version", release.tagName)
+                        .putString("ignored_version", release.versionName)
                         .apply()
                     showUpdateSheet = false
                 }

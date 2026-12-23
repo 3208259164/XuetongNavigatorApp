@@ -38,6 +38,15 @@ object NavMarks {
         return on
     }
 
+    /** 加入收藏（已在收藏里则不动），导入时用 */
+    fun addFav(ctx: Context, id: String) {
+        if (id.isBlank()) return
+        val cur = favIds(ctx).toMutableList()
+        if (cur.contains(id)) return
+        cur.add(0, id)
+        prefs(ctx).edit().putString(KEY_FAV, JSONArray(cur).toString()).apply()
+    }
+
     fun historyIds(ctx: Context): List<String> = readList(ctx, KEY_HIST)
 
     /** 记一次浏览：同一站点不重复，最近的在最前 */

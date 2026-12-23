@@ -8,7 +8,7 @@
     python3 tools/sync_nav_assets.py --self-test  # 不联网，验证改写规则
 
 同步范围（站点 -> App assets，App 内是扁平化布局）:
-    beginner.html guides.html jx.html              -> 根目录同名文件
+    beginner.html guides.html                     -> 根目录同名文件
     a/ o/ fq/ missing/ 下的 *.html                 -> 同名目录
     semester/**（含 files/）                       -> 同名目录
     assets 下的 style.css guide.css fq.css missing.css math.js -> assets 根
@@ -44,7 +44,7 @@ API_HOST = "https://api.github.com"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ASSETS_DIR = REPO_ROOT / "app" / "src" / "main" / "assets"
 
-ROOT_PAGES = ("beginner.html", "guides.html", "jx.html")
+ROOT_PAGES = ("beginner.html", "guides.html")
 HTML_DIRS = ("a", "o", "fq", "missing")
 ALL_DIRS = ("semester",)
 ASSET_FILES = ("style.css", "guide.css", "fq.css", "missing.css", "math.js")
