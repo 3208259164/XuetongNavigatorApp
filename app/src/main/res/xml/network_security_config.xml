@@ -17,7 +17,14 @@
 -->
 
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <!--
+        学通导航 0.1.63：base 由 false 改为 true。
+        影视聚合的接口地址与播放流（m3u8/mp4）大量是 http 明文，且用户自行填源，
+        无法事先枚举域名；保持 false 会导致 OkHttp 直接抛 CLEARTEXT not permitted、
+        ExoPlayer 也无法播放 http 流。代价：全应用允许明文（图床/更新下载理论上可被降级），
+        这是支持用户自填 http 影视源的必要取舍。
+    -->
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

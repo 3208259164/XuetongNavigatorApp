@@ -29,6 +29,10 @@ data class Episode(val index: Int, val name: String, val url: String)
 
 data class PlayLine(val name: String, val episodes: List<Episode>)
 
+data class VodPage(val items: List<VideoItem>, val page: Int, val pageCount: Int)
+
+data class VodClass(val id: String, val name: String)
+
 data class VideoItem(
     val sourceId: String,
     val sourceName: String,
@@ -38,6 +42,7 @@ data class VideoItem(
     val remarks: String,
     val year: String,
     val typeName: String,
+    val score: String,
     val lines: List<PlayLine>
 ) {
     val episodes: List<Episode> get() = lines.firstOrNull()?.episodes ?: emptyList()
@@ -162,6 +167,36 @@ object VideoSourceStore {
         }.getOrNull()
     }
 
+    /** 最新/分类列表：?ac=videolist&pg=N（可带 t=分类编号） */
+    suspend fun listPage(source: VideoSource, page: Int, typeId: String = ""): VodPage? = withContext(Dispatchers.IO) {
+        val t = if (typeId.isBlank()) "" else "&t=$typeId"
+        val raw = httpGet(buildUrl(source.api, "ac=videolist&pg=$page$t")) ?: return@withContext null
+        runCatching {
+            val root = JSONObject(raw)
+            val list = root.optJSONArray("list") ?: JSONArray()
+            val items = (0 until list.length()).mapNotNull { i ->
+                val o = list.optJSONObject(i) ?: return@mapNotNull null
+                parseItem(source, o)
+            }
+            VodPage(items, root.optInt("page", page), root.optInt("pagecount", 1).coerceAtLeast(page))
+        }.getOrNull()
+    }
+
+    /** 分类：?ac=list 返回的 class 数组（只取一级分类） */
+    suspend fun classes(source: VideoSource): List<VodClass>? = withContext(Dispatchers.IO) {
+        val raw = httpGet(buildUrl(source.api, "ac=list")) ?: return@withContext null
+        runCatching {
+            val arr = JSONObject(raw).optJSONArray("class") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                if (o.optInt("type_pid", 0) != 0) return@mapNotNull null
+                val nm = o.optString("type_name").trim()
+                if (nm.isBlank()) return@mapNotNull null
+                VodClass(o.optString("type_id"), nm)
+            }
+        }.getOrNull()
+    }
+
     /** 可用性检测：拿着普通关键词请求一次，能解析出 list 即认为可用 */
     suspend fun check(source: VideoSource): Triple<Boolean, Long, String> = withContext(Dispatchers.IO) {
         val t0 = System.currentTimeMillis()
@@ -191,6 +226,7 @@ object VideoSourceStore {
             remarks = o.optString("vod_remarks"),
             year = o.optString("vod_year"),
             typeName = o.optString("type_name"),
+            score = o.optString("vod_score").let { v -> if (v == "0.0" || v == "0") "" else v },
             lines = lines
         )
     }
@@ -274,7 +310,12 @@ object VideoSourceStore {
     suspend fun fetchSubscription(url: String): List<Pair<String, String>>? = withContext(Dispatchers.IO) {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
         val raw = httpGet(url) ?: return@withContext null
-        parseSubscriptionJson(raw)
+        val list = parseSubscriptionJson(raw) ?: return@withContext null
+        if (list.isEmpty() && (raw.contains("\"list\"") || raw.contains("\"code\""))) {
+            // 填的是单个 MacCMS 接口本身的地址：直接当成一条源
+            return@withContext listOf(hostOf(url) to url.trim())
+        }
+        list
     }
 
     /** 把一批「名称-地址」并进现有列表（按接口地址去重），返回合并后的列表与新增条数 */

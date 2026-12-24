@@ -1,8 +1,9 @@
 /*
- * 学通导航 - 影视聚合页（源管理 / 订阅源 / 批量导入 / 多源搜索 / 线路切换 / 选集播放）
+ * 学通导航 - 影视聚合页（源管理 / 订阅源 / 批量导入 / 自动加载最新与分类 / 多源搜索 / 线路切换 / 选集播放）
  *
  * 播放走 App 已有的 Media3 预览页（PreviewLauncher.openMedia），支持 m3u8 与 mp4。
- * App 包内不写死任何影视源：源来自用户手动添加、批量粘贴，或从订阅地址拉取一份清单导入。
+ * 进入页面即自动拉取当前启用源的最新片单（海报网格，可翻页、按分类筛选）；
+ * 搜索时切到多源合并结果。App 包内不写死任何影视源。
  */
 
 package com.yunx.app.ui.screens
@@ -12,11 +13,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,13 +44,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.yunx.app.data.video.VideoItem
 import com.yunx.app.data.video.VideoSource
 import com.yunx.app.data.video.VideoSourceStore
+import com.yunx.app.data.video.VodClass
 import com.yunx.app.ui.preview.PreviewKind
 import com.yunx.app.ui.preview.PreviewLauncher
 import com.yunx.app.ui.preview.PreviewMedia
@@ -65,9 +76,20 @@ fun VideoScreen(onBack: () -> Unit) {
     var showMgmt by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var err by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<VideoItem?>(null) }
+
+    // 最新/分类（未搜索时显示）
+    var curSrcId by remember { mutableStateOf<String?>(null) }
+    var cats by remember { mutableStateOf<List<VodClass>>(emptyList()) }
+    var catId by remember { mutableStateOf("") }
+    var latest by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
+    var page by remember { mutableStateOf(1) }
+    var pageCount by remember { mutableStateOf(1) }
+    var latestLoading by remember { mutableStateOf(false) }
+    var latestErr by remember { mutableStateOf("") }
 
     if (showMgmt) {
         BackHandler(enabled = true) { showMgmt = false }
@@ -90,6 +112,38 @@ fun VideoScreen(onBack: () -> Unit) {
     }
 
     val active = sources.filter { it.on }
+    val curSrc = active.firstOrNull { it.id == curSrcId } ?: active.firstOrNull()
+
+    LaunchedEffect(curSrc?.id, active.size) {
+        if (curSrcId != curSrc?.id) {
+            curSrcId = curSrc?.id
+            catId = ""
+            cats = emptyList()
+        }
+    }
+
+    LaunchedEffect(curSrc?.id, catId, sources) {
+        latest = emptyList()
+        page = 1
+        pageCount = 1
+        latestErr = ""
+        val src = curSrc ?: return@LaunchedEffect
+        latestLoading = true
+        val res = VideoSourceStore.listPage(src, 1, catId)
+        if (res == null) {
+            latestErr = "加载最新失败：网络不通、源不可用或返回的不是接口数据"
+        } else {
+            latest = res.items
+            page = res.page
+            pageCount = res.pageCount
+        }
+        latestLoading = false
+        if (cats.isEmpty()) {
+            val cs = VideoSourceStore.classes(src)
+            if (!cs.isNullOrEmpty()) cats = cs
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
@@ -118,7 +172,8 @@ fun VideoScreen(onBack: () -> Unit) {
             TextButton(enabled = !loading, onClick = {
                 val kw = q.trim()
                 if (kw.isEmpty()) {
-                    err = "先输入片名"
+                    searched = false
+                    err = ""
                     return@TextButton
                 }
                 if (active.isEmpty()) {
@@ -127,6 +182,7 @@ fun VideoScreen(onBack: () -> Unit) {
                 }
                 loading = true
                 err = ""
+                searched = true
                 scope.launch {
                     val pairs = VideoSourceStore.searchAll(active, kw)
                     val failed = pairs.count { it.second == null }
@@ -141,6 +197,13 @@ fun VideoScreen(onBack: () -> Unit) {
                     loading = false
                 }
             }) { Text("搜索") }
+            if (searched) {
+                TextButton(onClick = {
+                    searched = false
+                    results = emptyList()
+                    err = ""
+                }) { Text("最新") }
+            }
         }
         if (loading) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
@@ -155,46 +218,176 @@ fun VideoScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
-        if (!loading && results.isEmpty() && err.isBlank()) {
+        if (searched) {
+            // ---------- 搜索：多源合并列表 ----------
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(results) { v ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { sel = v }
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            v.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val meta = buildList {
+                            add(v.sourceName)
+                            if (v.year.isNotBlank()) add(v.year)
+                            if (v.typeName.isNotBlank()) add(v.typeName)
+                            if (v.remarks.isNotBlank()) add(v.remarks)
+                            if (v.episodes.isNotEmpty()) add("${v.episodes.size} 集")
+                            if (v.lines.size > 1) add("${v.lines.size} 条线路")
+                        }.joinToString(" · ")
+                        Text(
+                            meta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        HorizontalDivider(Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        } else if (active.isEmpty()) {
+            // ---------- 没有源 ----------
             Text(
                 if (sources.isEmpty()) {
-                    "还没有源。点右上角「源管理」：可以一键导入推荐订阅源、批量粘贴接口地址，或手动添加一条 MacCMS 接口（常见格式 https://域名/api.php/provide/vod/）。"
+                    "还没有源。点右上角「源管理」：可以一键导入推荐订阅源、批量粘贴接口地址，或手动添加一条 MacCMS 接口（常见格式 http://域名/api.php/provide/vod/）。"
                 } else {
-                    "输入片名后点搜索，会同时在 ${active.size} 个启用的源里查找。"
+                    "所有源都关掉了，去源管理打开几个。"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(16.dp)
             )
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(results) { v ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { sel = v }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+        } else {
+            // ---------- 最新：海报网格 + 源/分类筛选 + 翻页 ----------
+            if (active.size > 1) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    active.forEach { s ->
+                        FilterChip(
+                            selected = s.id == curSrc?.id,
+                            onClick = {
+                                curSrcId = s.id
+                                catId = ""
+                                cats = emptyList()
+                            },
+                            label = { Text(s.name) }
+                        )
+                    }
+                }
+            }
+            if (cats.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(selected = catId.isEmpty(), onClick = { catId = "" }, label = { Text("全部") })
+                    cats.forEach { c ->
+                        FilterChip(selected = catId == c.id, onClick = { catId = c.id }, label = { Text(c.name) })
+                    }
+                }
+            }
+            if (latestErr.isNotBlank()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        v.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val meta = buildList {
-                        add(v.sourceName)
-                        if (v.year.isNotBlank()) add(v.year)
-                        if (v.typeName.isNotBlank()) add(v.typeName)
-                        if (v.remarks.isNotBlank()) add(v.remarks)
-                        if (v.episodes.isNotEmpty()) add("${v.episodes.size} 集")
-                        if (v.lines.size > 1) add("${v.lines.size} 条线路")
-                    }.joinToString(" · ")
-                    Text(
-                        meta,
+                        latestErr,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f)
                     )
-                    HorizontalDivider(Modifier.padding(top = 8.dp))
+                    TextButton(onClick = {
+                        val s = curSrc ?: return@TextButton
+                        scope.launch {
+                            latestLoading = true
+                            latestErr = ""
+                            val res = VideoSourceStore.listPage(s, 1, catId)
+                            if (res == null) {
+                                latestErr = "加载最新失败：网络不通、源不可用或返回的不是接口数据"
+                            } else {
+                                latest = res.items
+                                page = res.page
+                                pageCount = res.pageCount
+                            }
+                            latestLoading = false
+                        }
+                    }) { Text("重试") }
+                }
+            }
+            if (latestLoading && latest.isEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                gridItems(latest) { v ->
+                    Column(Modifier.clickable { sel = v }) {
+                        if (v.pic.isNotBlank()) {
+                            AsyncImage(
+                                model = v.pic,
+                                contentDescription = v.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(0.72f)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                        }
+                        Text(
+                            v.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        val sub = buildList {
+                            if (v.score.isNotBlank()) add("★${v.score}")
+                            if (v.remarks.isNotBlank()) add(v.remarks)
+                        }.joinToString(" ")
+                        if (sub.isNotBlank()) {
+                            Text(
+                                sub,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                if (page < pageCount && latest.isNotEmpty()) {
+                    item(span = { GridItemSpan(3) }) {
+                        LaunchedEffect(page, curSrc?.id, catId) {
+                            val src = curSrc ?: return@LaunchedEffect
+                            if (latestLoading) return@LaunchedEffect
+                            latestLoading = true
+                            val res = VideoSourceStore.listPage(src, page + 1, catId)
+                            if (res != null) {
+                                latest = latest + res.items
+                                page = res.page
+                                pageCount = res.pageCount
+                            } else {
+                                latestErr = "翻页失败，往下滑可重试"
+                            }
+                            latestLoading = false
+                        }
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
                 }
             }
         }
@@ -247,6 +440,7 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
         }
         val meta = buildList {
             add(cur.sourceName)
+            if (cur.score.isNotBlank()) add("★${cur.score}")
             if (cur.year.isNotBlank()) add(cur.year)
             if (cur.typeName.isNotBlank()) add(cur.typeName)
             if (cur.remarks.isNotBlank()) add(cur.remarks)
@@ -361,7 +555,7 @@ private fun SourceMgmtScreen(
                     // --- 推荐源订阅 ---
                     Text("推荐源订阅", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "填一个 JSON 订阅地址（格式 {\"sources\":[{\"name\":\"..\",\"api\":\"https://..\"}]}），点导入会把清单里的源一次加进来，已有的自动跳过。",
+                        "填 JSON 订阅地址（{\"sources\":[{\"name\":\"..\",\"api\":\"https://..\"}]}），点导入会把清单里的源一次加进来；也可以直接填一个 MacCMS 接口地址，会当成一条源导入。",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 2.dp)
                     )
@@ -369,7 +563,7 @@ private fun SourceMgmtScreen(
                         value = subUrl,
                         onValueChange = { subUrl = it },
                         singleLine = true,
-                        placeholder = { Text("订阅地址") },
+                        placeholder = { Text("订阅地址，或单个 MacCMS 接口地址") },
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -387,7 +581,7 @@ private fun SourceMgmtScreen(
                                 } else {
                                     val (merged, added) = VideoSourceStore.mergeInto(sources, incoming)
                                     onChange(merged)
-                                    msg = "订阅共 ${incoming.size} 条，新增 $added 个源，跳过 ${incoming.size - added} 个已存在"
+                                    msg = "共 ${incoming.size} 条，新增 $added 个源，跳过 ${incoming.size - added} 个已存在"
                                 }
                             }
                         }) { Text(if (busy == "sub") "拉取中…" else "拉取并导入") }
@@ -410,7 +604,7 @@ private fun SourceMgmtScreen(
                     OutlinedTextField(
                         value = bulk,
                         onValueChange = { bulk = it },
-                        placeholder = { Text("示例：\n某资源,https://example.com/api.php/provide/vod/") },
+                        placeholder = { Text("示例：\n某资源,http://example.com/api.php/provide/vod/") },
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                         minLines = 3,
                         maxLines = 6
@@ -447,7 +641,7 @@ private fun SourceMgmtScreen(
                         value = api,
                         onValueChange = { api = it },
                         singleLine = true,
-                        placeholder = { Text("接口地址，如 https://example.com/api.php/provide/vod/") },
+                        placeholder = { Text("接口地址，如 http://example.com/api.php/provide/vod/") },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
