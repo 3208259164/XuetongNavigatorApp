@@ -270,11 +270,11 @@ object VideoSourceStore {
         }.getOrNull()
     }
 
-    /** 拉取订阅清单；失败返回 null */
+    /** 拉取订阅清单；拉取或解析失败返回 null，清单本身为空时返回空列表 */
     suspend fun fetchSubscription(url: String): List<Pair<String, String>>? = withContext(Dispatchers.IO) {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
         val raw = httpGet(url) ?: return@withContext null
-        parseSubscriptionJson(raw)?.takeIf { it.isNotEmpty() }
+        parseSubscriptionJson(raw)
     }
 
     /** 把一批「名称-地址」并进现有列表（按接口地址去重），返回合并后的列表与新增条数 */

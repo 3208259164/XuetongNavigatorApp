@@ -382,6 +382,8 @@ private fun SourceMgmtScreen(
                                 busy = ""
                                 if (incoming == null) {
                                     msg = "订阅拉取失败：地址不可达，或内容不是有效清单"
+                                } else if (incoming.isEmpty()) {
+                                    msg = "订阅地址能打开，但清单里还没有源（等站点把源加进这个 JSON 后再点一次）"
                                 } else {
                                     val (merged, added) = VideoSourceStore.mergeInto(sources, incoming)
                                     onChange(merged)
