@@ -400,6 +400,9 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
     var lineIdx by remember(video.sourceId, video.id) { mutableStateOf(0) }
     var loading by remember(video.sourceId, video.id) { mutableStateOf(false) }
     var msg by remember(video.sourceId, video.id) { mutableStateOf("") }
+    // 线路首集探测结果：线路下标 -> 是否可连（null/缺项表示还没探）
+    var probe by remember(video.sourceId, video.id) { mutableStateOf<Map<Int, Boolean>>(emptyMap()) }
+    var probing by remember(video.sourceId, video.id) { mutableStateOf(false) }
 
     LaunchedEffect(video.sourceId, video.id) {
         if (cur.episodes.isNotEmpty()) return@LaunchedEffect
@@ -411,6 +414,29 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
             cur = d
         } else {
             msg = "这个条目没有可播放线路（源返回的播放地址为空）"
+        }
+    }
+
+    val probeKey = cur.lines.joinToString("|") { it.episodes.firstOrNull()?.url.orEmpty() }
+    LaunchedEffect(probeKey) {
+        val lines2 = cur.lines
+        if (lines2.isEmpty()) return@LaunchedEffect
+        probing = true
+        val res = coroutineScope {
+            lines2.mapIndexed { i, l ->
+                async {
+                    val u = l.episodes.firstOrNull()?.url.orEmpty()
+                    i to (u.isNotBlank() && VideoSourceStore.probe(u))
+                }
+            }.awaitAll()
+        }
+        val map = res.toMap()
+        probe = map
+        probing = false
+        // 当前选中的线路首集连不上时，自动改选第一条连得上的
+        if (map[lineIdx] == false) {
+            val ok = res.firstOrNull { it.second }?.first
+            if (ok != null) lineIdx = ok
         }
     }
 
@@ -459,7 +485,7 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
             val safeIdx = lineIdx.coerceIn(0, lines.lastIndex)
             if (lines.size > 1) {
                 Text(
-                    "线路（当前线路不行就换一条）",
+                    if (probing) "线路（正在检测每条线路的首集…）" else "线路（已标注首集连通性，✓ 可连 ✗ 连不上）",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
@@ -468,17 +494,30 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     lines.forEachIndexed { i, line ->
+                        val mark = when (probe[i]) {
+                            true -> " ✓"
+                            false -> " ✗"
+                            null -> ""
+                        }
                         FilterChip(
                             selected = i == safeIdx,
                             onClick = { lineIdx = i },
-                            label = { Text(line.name) }
+                            label = { Text(line.name + mark) }
                         )
                     }
                 }
             }
             val eps = lines[safeIdx].episodes
+            if (!probing && probe.isNotEmpty() && probe.values.none { it }) {
+                Text(
+                    "探测结果显示这些线路的首集都连不上（源地址可能已失效），仍可点选集碰碰运气",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                )
+            }
             Text(
-                "选集（共 ${eps.size} 集，点一下开始播放）",
+                "选集（共 ${eps.size} 集，点一下开始播放；某集播不了会自动跳到下一集）",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )

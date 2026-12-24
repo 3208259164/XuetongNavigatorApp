@@ -25,6 +25,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,10 +61,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -102,6 +105,7 @@ import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.util.AppStrings
 import java.net.URI
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * 全屏在线预览页：图片 / 视频 / 音频 / 文本。
@@ -230,6 +234,11 @@ private fun MediaPager(
     // 把「当前在看第几条」同步给上层：顶栏的「下载」要下的是这一条（翻页不同、下的也不同）
     LaunchedEffect(pagerState.currentPage) { onCurrentPageChange(pagerState.currentPage) }
 
+    // 学通导航 0.1.64：某集播放失败时顶部常驻提示 + 自动切到下一集（源给的播放地址失效是常见情况）
+    val scope = rememberCoroutineScope()
+    var playErrMsg by remember(request) { mutableStateOf("") }
+    var failedPages by remember(request) { mutableStateOf(setOf<Int>()) }
+
     Box(modifier = modifier) {
         HorizontalPager(
             state = pagerState,
@@ -246,13 +255,62 @@ private fun MediaPager(
                     media = item,
                     active = page == pagerState.currentPage,
                     onFullscreenChanged = onFullscreenChanged,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    onError = {
+                        val failed = failedPages + page
+                        failedPages = failed
+                        if (page < media.lastIndex && (page + 1) !in failed) {
+                            playErrMsg = "第 ${page + 1} 集播放失败，已自动切到第 ${page + 2} 集"
+                            scope.launch { pagerState.animateScrollToPage(page + 1) }
+                        } else if (page >= media.lastIndex) {
+                            playErrMsg = if (failed.size >= media.size) {
+                                "这一线路的 ${media.size} 集都播不了，返回换一条线路试试"
+                            } else {
+                                "第 ${page + 1} 集播放失败（播放地址可能已失效），返回换一条线路试试"
+                            }
+                        } else {
+                            playErrMsg = "第 ${page + 1} 集播放失败，后面几集也不通，返回换一条线路试试"
+                        }
+                    }
                 )
                 // 文本不走媒体列表（由 PreviewLauncher.openText 单独发起），真出现就如实说明
                 PreviewKind.TEXT -> EmptyPreview(
                     message = stringResource(R.string.rs_open_with_text_preview),
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+        }
+
+        // 播放失败提示条（常驻，用户自己点关闭）
+        if (playErrMsg.isNotBlank()) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp, start = 12.dp, end = 12.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = playErrMsg,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text = "关闭",
+                        modifier = Modifier
+                            .padding(start = 10.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { playErrMsg = "" }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
             }
         }
 
@@ -406,7 +464,9 @@ internal fun MediaPlayerPane(
     onFullscreenChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     /** 内联（结果页）用：不给全屏按钮 —— 全屏要宿主页面配合，内联场景没有对应 UI */
-    allowFullscreen: Boolean = true
+    allowFullscreen: Boolean = true,
+    /** 播放失败时回调（影视聚合用来提示并自动切下一集）；不传时保持原来的 snackbar 提示 */
+    onError: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     // 换媒体就换播放器：`remember(media.url)` 之外的重组不会重建，翻页时旧实例随组合销毁（见下 release）
@@ -418,6 +478,7 @@ internal fun MediaPlayerPane(
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 if (!activeState.value) return
+                onError?.invoke()
                 SnackbarController.show(
                     AppStrings.get(R.string.rs_online_play_failed, error.errorCodeName)
                 )

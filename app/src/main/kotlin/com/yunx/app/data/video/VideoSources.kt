@@ -60,9 +60,18 @@ object VideoSourceStore {
     /** 带短超时的客户端：单源卡住不能拖死整个搜索 */
     private val shortClient: OkHttpClient by lazy {
         HttpClients.apiClient().newBuilder()
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .callTimeout(9, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** 探测播放地址用：连接 5s / 读 6s / 总 7s，只取前 2KB，探完即断 */
+    private val probeClient: OkHttpClient by lazy {
+        HttpClients.apiClient().newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(7, TimeUnit.SECONDS)
             .build()
     }
 
@@ -195,6 +204,19 @@ object VideoSourceStore {
                 VodClass(o.optString("type_id"), nm)
             }
         }.getOrNull()
+    }
+
+    /** 探测一个播放地址能不能连上（线路首集探测用）；能连上返回 true */
+    suspend fun probe(url: String): Boolean = withContext(Dispatchers.IO) {
+        if (url.isBlank()) return@withContext false
+        runCatching {
+            val req = Request.Builder().url(url)
+                .header("User-Agent", UA)
+                .header("Range", "bytes=0-2047")
+                .get()
+                .build()
+            probeClient.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
     }
 
     /** 可用性检测：拿着普通关键词请求一次，能解析出 list 即认为可用 */
