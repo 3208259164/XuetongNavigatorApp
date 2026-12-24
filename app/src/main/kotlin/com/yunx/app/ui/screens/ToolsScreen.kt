@@ -107,7 +107,7 @@ fun ToolsScreen(
                 item {
                     ToolCard(
                         title = "影视聚合",
-                        desc = "自行添加 MacCMS 影视接口源，一次搜索同时在所有源里找片，选集后直接内置播放（支持 m3u8 与 mp4）。不内置任何源。",
+                        desc = "自行添加或从订阅地址一键导入 MacCMS 影视接口源（支持批量粘贴、开关、可用性检测），多源并发搜索、多线路切换，选集后直接内置播放（m3u8 / mp4）。",
                         badge = "已内置 v1"
                     ) { showVideo = true }
                 }

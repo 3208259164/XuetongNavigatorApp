@@ -1,15 +1,15 @@
 /*
- * 学通导航 - 影视聚合页（源管理 / 多源搜索 / 选集播放）
+ * 学通导航 - 影视聚合页（源管理 / 订阅源 / 批量导入 / 多源搜索 / 线路切换 / 选集播放）
  *
  * 播放走 App 已有的 Media3 预览页（PreviewLauncher.openMedia），支持 m3u8 与 mp4。
- * 不内置任何影视源，全部由用户在「源管理」中自行添加。
+ * App 包内不写死任何影视源：源来自用户手动添加、批量粘贴，或从订阅地址拉取一份清单导入。
  */
 
 package com.yunx.app.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +37,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +51,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 private const val VIDEO_UA =
     "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -85,6 +89,7 @@ fun VideoScreen(onBack: () -> Unit) {
         return
     }
 
+    val active = sources.filter { it.on }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
@@ -94,7 +99,9 @@ fun VideoScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { showMgmt = true }) { Text(if (sources.isEmpty()) "源管理" else "源管理 ${sources.size}") }
+            TextButton(onClick = { showMgmt = true }) {
+                Text(if (sources.isEmpty()) "源管理" else "源管理 ${active.size}/${sources.size}")
+            }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -114,16 +121,14 @@ fun VideoScreen(onBack: () -> Unit) {
                     err = "先输入片名"
                     return@TextButton
                 }
-                if (sources.isEmpty()) {
-                    err = "还没有添加影视源，点右上角源管理添加接口地址"
+                if (active.isEmpty()) {
+                    err = if (sources.isEmpty()) "还没有源，点右上角源管理添加或导入订阅源" else "所有源都关掉了，去源管理打开几个"
                     return@TextButton
                 }
                 loading = true
                 err = ""
                 scope.launch {
-                    val pairs = sources.map { src ->
-                        async { src to VideoSourceStore.search(src, kw) }
-                    }.awaitAll()
+                    val pairs = VideoSourceStore.searchAll(active, kw)
                     val failed = pairs.count { it.second == null }
                     val merged = pairs.flatMap { it.second ?: emptyList() }
                     results = merged
@@ -153,9 +158,9 @@ fun VideoScreen(onBack: () -> Unit) {
         if (!loading && results.isEmpty() && err.isBlank()) {
             Text(
                 if (sources.isEmpty()) {
-                    "还没有添加影视源。点右上角「源管理」，填入 MacCMS 接口地址（常见格式 https://域名/api.php/provide/vod/）即可开始搜索。本 App 不内置任何源。"
+                    "还没有源。点右上角「源管理」：可以一键导入推荐订阅源、批量粘贴接口地址，或手动添加一条 MacCMS 接口（常见格式 https://域名/api.php/provide/vod/）。"
                 } else {
-                    "输入片名后点搜索，会同时在 ${sources.size} 个源里查找。"
+                    "输入片名后点搜索，会同时在 ${active.size} 个启用的源里查找。"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(16.dp)
@@ -182,6 +187,7 @@ fun VideoScreen(onBack: () -> Unit) {
                         if (v.typeName.isNotBlank()) add(v.typeName)
                         if (v.remarks.isNotBlank()) add(v.remarks)
                         if (v.episodes.isNotEmpty()) add("${v.episodes.size} 集")
+                        if (v.lines.size > 1) add("${v.lines.size} 条线路")
                     }.joinToString(" · ")
                     Text(
                         meta,
@@ -197,8 +203,8 @@ fun VideoScreen(onBack: () -> Unit) {
 
 @Composable
 private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: () -> Unit) {
-    val ctx = LocalContext.current
     var cur by remember(video.sourceId, video.id) { mutableStateOf(video) }
+    var lineIdx by remember(video.sourceId, video.id) { mutableStateOf(0) }
     var loading by remember(video.sourceId, video.id) { mutableStateOf(false) }
     var msg by remember(video.sourceId, video.id) { mutableStateOf("") }
 
@@ -254,8 +260,29 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
                 CircularProgressIndicator()
             }
         }
-        val eps = cur.episodes
-        if (eps.isNotEmpty()) {
+        val lines = cur.lines
+        if (lines.isNotEmpty()) {
+            val safeIdx = lineIdx.coerceIn(0, lines.lastIndex)
+            if (lines.size > 1) {
+                Text(
+                    "线路（当前线路不行就换一条）",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    lines.forEachIndexed { i, line ->
+                        FilterChip(
+                            selected = i == safeIdx,
+                            onClick = { lineIdx = i },
+                            label = { Text(line.name) }
+                        )
+                    }
+                }
+            }
+            val eps = lines[safeIdx].episodes
             Text(
                 "选集（共 ${eps.size} 集，点一下开始播放）",
                 style = MaterialTheme.typography.bodySmall,
@@ -270,13 +297,13 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
                                 onClick = {
                                     val start = eps.indexOf(e)
                                     PreviewLauncher.openMedia(
-                                        items = eps.map { it ->
+                                        items = eps.map { ep ->
                                             PreviewMedia(
-                                                url = it.url,
+                                                url = ep.url,
                                                 kind = PreviewKind.VIDEO,
-                                                title = cur.name + " " + it.name,
+                                                title = cur.name + " " + ep.name,
                                                 headers = headers,
-                                                isHls = it.url.contains(".m3u8", ignoreCase = true)
+                                                isHls = ep.url.contains(".m3u8", ignoreCase = true)
                                             )
                                         },
                                         startIndex = if (start >= 0) start else 0,
@@ -302,79 +329,206 @@ private fun SourceMgmtScreen(
     onBack: () -> Unit,
     onChange: (List<VideoSource>) -> Unit
 ) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var api by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
+    var subUrl by remember { mutableStateOf(VideoSourceStore.loadSubUrl(ctx)) }
+    var bulk by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
             Text(
-                "源管理（${sources.size} 个）",
+                "源管理（${sources.count { it.on }}/${sources.size} 启用）",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text(
-                "添加 MacCMS 接口源。接口地址一般以 /api.php/provide/vod/ 结尾；本 App 不内置任何源，接口由你自行添加，内容合法性由来源站点负责。",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                placeholder = { Text("名称（可留空，自动取域名）") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = api,
-                onValueChange = { api = it },
-                singleLine = true,
-                placeholder = { Text("接口地址，如 https://example.com/api.php/provide/vod/") },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = {
-                    val a = api.trim()
-                    if (!a.startsWith("http://") && !a.startsWith("https://")) {
-                        msg = "接口地址要以 http:// 或 https:// 开头"
-                        return@TextButton
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Text(
+                        "添加 MacCMS 接口源。接口地址一般以 /api.php/provide/vod/ 结尾；本 App 不内置任何源，接口由你自行添加或从订阅地址导入，内容合法性由来源站点负责。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    // --- 推荐源订阅 ---
+                    Text("推荐源订阅", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "填一个 JSON 订阅地址（格式 {\"sources\":[{\"name\":\"..\",\"api\":\"https://..\"}]}），点导入会把清单里的源一次加进来，已有的自动跳过。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    OutlinedTextField(
+                        value = subUrl,
+                        onValueChange = { subUrl = it },
+                        singleLine = true,
+                        placeholder = { Text("订阅地址") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(enabled = busy.isBlank(), onClick = {
+                            busy = "sub"
+                            msg = ""
+                            VideoSourceStore.saveSubUrl(ctx, subUrl)
+                            scope.launch {
+                                val incoming = VideoSourceStore.fetchSubscription(subUrl.trim())
+                                busy = ""
+                                if (incoming == null) {
+                                    msg = "订阅拉取失败：地址不可达，或内容不是有效清单"
+                                } else {
+                                    val (merged, added) = VideoSourceStore.mergeInto(sources, incoming)
+                                    onChange(merged)
+                                    msg = "订阅共 ${incoming.size} 条，新增 $added 个源，跳过 ${incoming.size - added} 个已存在"
+                                }
+                            }
+                        }) { Text(if (busy == "sub") "拉取中…" else "拉取并导入") }
+                        TextButton(enabled = busy.isBlank(), onClick = {
+                            subUrl = VideoSourceStore.DEFAULT_SUB_URL
+                            VideoSourceStore.saveSubUrl(ctx, subUrl)
+                            msg = "已恢复默认订阅地址"
+                        }) { Text("恢复默认地址") }
                     }
-                    if (sources.any { it.api.trim().trimEnd('/') == a.trimEnd('/') }) {
-                        msg = "这个接口已经添加过了"
-                        return@TextButton
+
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                    // --- 批量粘贴 ---
+                    Text("批量粘贴导入", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "每行一个源，支持「名称,地址」「名称 地址」或只写地址；也可直接粘贴 JSON 数组。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    OutlinedTextField(
+                        value = bulk,
+                        onValueChange = { bulk = it },
+                        placeholder = { Text("示例：\n某资源,https://example.com/api.php/provide/vod/") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        minLines = 3,
+                        maxLines = 6
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(enabled = busy.isBlank(), onClick = {
+                            val parsed = VideoSourceStore.parseSourceLines(bulk)
+                            if (parsed.isEmpty()) {
+                                msg = "没解析出可用地址（每行要包含 http:// 或 https:// 开头的接口地址）"
+                                return@TextButton
+                            }
+                            val (merged, added) = VideoSourceStore.mergeInto(sources, parsed)
+                            onChange(merged)
+                            bulk = ""
+                            msg = "解析到 ${parsed.size} 条，新增 $added 个源，跳过 ${parsed.size - added} 个已存在"
+                        }) { Text("批量导入") }
+                        if (bulk.isNotBlank()) {
+                            TextButton(onClick = { bulk = "" }) { Text("清空") }
+                        }
                     }
-                    val id = "v" + System.currentTimeMillis().toString(36)
-                    val nm = name.trim().ifBlank { VideoSourceStore.hostOf(a) }
-                    onChange(sources + VideoSource(id, nm, a))
-                    name = ""
-                    api = ""
-                    msg = "已添加，共 ${sources.size + 1} 个源"
-                }) { Text("添加") }
-                if (msg.isNotBlank()) {
-                    Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                    // --- 手动添加 ---
+                    Text("手动添加一条", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        placeholder = { Text("名称（可留空，自动取域名）") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    )
+                    OutlinedTextField(
+                        value = api,
+                        onValueChange = { api = it },
+                        singleLine = true,
+                        placeholder = { Text("接口地址，如 https://example.com/api.php/provide/vod/") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            val a = api.trim()
+                            if (!a.startsWith("http://") && !a.startsWith("https://")) {
+                                msg = "接口地址要以 http:// 或 https:// 开头"
+                                return@TextButton
+                            }
+                            if (sources.any { VideoSourceStore.keyOf(it.api) == VideoSourceStore.keyOf(a) }) {
+                                msg = "这个接口已经添加过了"
+                                return@TextButton
+                            }
+                            val id = "v" + System.currentTimeMillis().toString(36)
+                            val nm = name.trim().ifBlank { VideoSourceStore.hostOf(a) }
+                            onChange(sources + VideoSource(id, nm, a, true))
+                            name = ""
+                            api = ""
+                            msg = "已添加，共 ${sources.size + 1} 个源"
+                        }) { Text("添加") }
+                    }
+
+                    if (msg.isNotBlank()) {
+                        Text(
+                            msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(enabled = busy.isBlank() && sources.isNotEmpty(), onClick = {
+                            busy = "chk"
+                            msg = ""
+                            scope.launch {
+                                val sem = Semaphore(VideoSourceStore.MAX_CONCURRENCY)
+                                val res = coroutineScope {
+                                    sources.map { s ->
+                                        async { s to sem.withPermit { VideoSourceStore.check(s) } }
+                                    }.awaitAll()
+                                }
+                                status = res.associate { (s, r) -> s.id to "${if (r.first) "✓ " else "✗ "}${r.third}" }
+                                val ok = res.count { it.second.first }
+                                busy = ""
+                                msg = "检测完成：$ok/${sources.size} 个源可用"
+                            }
+                        }) { Text(if (busy == "chk") "检测中…" else "检测全部可用性") }
+                        Text(
+                            "检测会真的请求每个源一次，源多时要等十几秒",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        }
-        if (sources.isEmpty()) {
-            Text(
-                "还没有源。常见做法是去公开的 MacCMS 资源站列表里复制接口地址，粘到上面点添加。",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-        LazyColumn(Modifier.fillMaxSize()) {
+            if (sources.isEmpty()) {
+                item {
+                    Text(
+                        "还没有源。点上面的「拉取并导入」载入推荐订阅，或者把接口地址批量粘进来。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
             items(sources, key = { it.id }) { s ->
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Switch(
+                        checked = s.on,
+                        onCheckedChange = { v ->
+                            onChange(sources.map { if (it.id == s.id) it.copy(on = v) else it })
+                        }
+                    )
+                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                        Text(
+                            s.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = if (s.on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Text(
                             s.api,
                             style = MaterialTheme.typography.bodySmall,
@@ -382,6 +536,14 @@ private fun SourceMgmtScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val st = status[s.id]
+                        if (!st.isNullOrBlank()) {
+                            Text(
+                                st,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (st.startsWith("✓")) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                     TextButton(onClick = {
                         onChange(sources.filter { it.id != s.id })

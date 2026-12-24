@@ -2,7 +2,7 @@
  * 学通导航 - 影视聚合：MacCMS 接口源存储与解析
  *
  * 接口遵循果果/MacCMS 标准 JSON（?ac=videolist&wd=关键词 搜索；?ac=videolist&ids=编号 详情）。
- * 本 App 不内置任何源，用户自行添加接口地址。
+ * 源由用户自行添加，或从「订阅地址」拉取一份清单批量导入；App 包内不写死任何站点。
  */
 
 package com.yunx.app.data.video
@@ -10,15 +10,24 @@ package com.yunx.app.data.video
 import android.content.Context
 import com.yunx.app.data.network.HttpClients
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 
-data class VideoSource(val id: String, val name: String, val api: String)
+data class VideoSource(val id: String, val name: String, val api: String, val on: Boolean = true)
 
 data class Episode(val index: Int, val name: String, val url: String)
+
+data class PlayLine(val name: String, val episodes: List<Episode>)
 
 data class VideoItem(
     val sourceId: String,
@@ -29,16 +38,33 @@ data class VideoItem(
     val remarks: String,
     val year: String,
     val typeName: String,
-    val episodes: List<Episode>
-)
+    val lines: List<PlayLine>
+) {
+    val episodes: List<Episode> get() = lines.firstOrNull()?.episodes ?: emptyList()
+}
 
 object VideoSourceStore {
     private const val PREFS = "nav_video"
     private const val KEY = "sources"
-    private const val UA = "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+    private const val KEY_SUB = "sub_url"
+    const val DEFAULT_SUB_URL = "https://3208259164.github.io/XuetongNavigator/tools/video-sources.json"
+    const val MAX_CONCURRENCY = 6
+    private const val UA =
+        "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
+
+    /** 带短超时的客户端：单源卡住不能拖死整个搜索 */
+    private val shortClient: OkHttpClient by lazy {
+        HttpClients.apiClient().newBuilder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(9, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun load(ctx: Context): List<VideoSource> {
-        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "") ?: ""
+        val raw = prefs(ctx).getString(KEY, "") ?: ""
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
@@ -47,7 +73,12 @@ object VideoSourceStore {
                 val api = o.optString("api").trim()
                 if (api.isBlank()) return@mapNotNull null
                 val name = o.optString("name").trim().ifBlank { hostOf(api) }
-                VideoSource(o.optString("id").ifBlank { api.hashCode().toString() }, name, api)
+                VideoSource(
+                    id = o.optString("id").ifBlank { api.hashCode().toString() },
+                    name = name,
+                    api = api,
+                    on = o.optBoolean("on", true)
+                )
             }
         }.getOrDefault(emptyList())
     }
@@ -55,9 +86,15 @@ object VideoSourceStore {
     fun save(ctx: Context, list: List<VideoSource>) {
         val arr = JSONArray()
         list.forEach { s ->
-            arr.put(JSONObject().put("id", s.id).put("name", s.name).put("api", s.api))
+            arr.put(JSONObject().put("id", s.id).put("name", s.name).put("api", s.api).put("on", s.on))
         }
-        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply() }
+        runCatching { prefs(ctx).edit().putString(KEY, arr.toString()).apply() }
+    }
+
+    fun loadSubUrl(ctx: Context): String = prefs(ctx).getString(KEY_SUB, DEFAULT_SUB_URL)?.ifBlank { DEFAULT_SUB_URL } ?: DEFAULT_SUB_URL
+
+    fun saveSubUrl(ctx: Context, url: String) {
+        runCatching { prefs(ctx).edit().putString(KEY_SUB, url.trim().ifBlank { DEFAULT_SUB_URL }).apply() }
     }
 
     fun hostOf(api: String): String = runCatching {
@@ -72,18 +109,23 @@ object VideoSourceStore {
         return base + sep + params
     }
 
-    private fun httpGet(url: String): String? {
+    private fun httpGet(url: String): String? = httpGet(url, shortClient)
+
+    private fun httpGet(url: String, client: OkHttpClient): String? {
         return runCatching {
             val req = Request.Builder().url(url)
                 .header("User-Agent", UA)
                 .header("Accept", "application/json, text/plain, */*")
                 .build()
-            HttpClients.apiClient().newCall(req).execute().use { resp ->
+            client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 resp.body?.string()
             }
         }.getOrNull()?.takeIf { it.isNotBlank() }
     }
+
+    /** 归一化接口地址用于查重 */
+    fun keyOf(api: String): String = api.trim().trimEnd('/').lowercase()
 
     /** 关键词搜索：返回结果列表；请求失败或解析失败返回 null */
     suspend fun search(source: VideoSource, keyword: String): List<VideoItem>? = withContext(Dispatchers.IO) {
@@ -99,6 +141,15 @@ object VideoSourceStore {
         }.getOrNull()
     }
 
+    /** 多源并发搜索：最多同时 MAX_CONCURRENCY 个请求，每个源各自成败 */
+    suspend fun searchAll(sources: List<VideoSource>, keyword: String): List<Pair<VideoSource, List<VideoItem>?>> =
+        coroutineScope {
+            val sem = Semaphore(MAX_CONCURRENCY)
+            sources.map { src ->
+                async { sem.withPermit { src to search(src, keyword) } }
+            }.awaitAll()
+        }
+
     /** 详情：按编号再取一次，用于搜索结果里没有播放地址的情况 */
     suspend fun detail(source: VideoSource, id: String): VideoItem? = withContext(Dispatchers.IO) {
         val enc = URLEncoder.encode(id, "UTF-8")
@@ -111,9 +162,26 @@ object VideoSourceStore {
         }.getOrNull()
     }
 
+    /** 可用性检测：拿着普通关键词请求一次，能解析出 list 即认为可用 */
+    suspend fun check(source: VideoSource): Triple<Boolean, Long, String> = withContext(Dispatchers.IO) {
+        val t0 = System.currentTimeMillis()
+        val enc = URLEncoder.encode("测试", "UTF-8")
+        val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=1"))
+        val ms = System.currentTimeMillis() - t0
+        if (raw == null) return@withContext Triple(false, ms, "连不上或超时")
+        val ok = runCatching { JSONObject(raw).has("list") || JSONObject(raw).has("code") }.getOrDefault(false)
+        if (ok) Triple(true, ms, "可用 ${ms}ms") else Triple(false, ms, "返回的不是接口 JSON（可能被拦截）")
+    }
+
     private fun parseItem(source: VideoSource, o: JSONObject): VideoItem {
         val id = o.optString("vod_id").ifBlank { o.optString("id") }
-        val playUrl = o.optString("vod_play_url").ifBlank { o.optString("vod_play_url", "") }
+        val playUrl = o.optString("vod_play_url")
+        val froms = o.optString("vod_play_from").split("$$$")
+        val groups = if (playUrl.isBlank()) emptyList() else playUrl.split("$$$")
+        val lines = groups.mapIndexed { i, g ->
+            val nm = froms.getOrNull(i)?.trim().orEmpty().ifBlank { "线路${i + 1}" }
+            PlayLine(nm, parseEpisodes(g))
+        }.filter { it.episodes.isNotEmpty() }
         return VideoItem(
             sourceId = source.id,
             sourceName = source.name,
@@ -123,14 +191,13 @@ object VideoSourceStore {
             remarks = o.optString("vod_remarks"),
             year = o.optString("vod_year"),
             typeName = o.optString("type_name"),
-            episodes = parseEpisodes(playUrl)
+            lines = lines
         )
     }
 
-    /** 播放串形如 "第1集$https://x/a.m3u8#第2集$https://x/b.m3u8$$$备用线路$https://..."，取第一组 */
-    fun parseEpisodes(playUrl: String): List<Episode> {
-        if (playUrl.isBlank()) return emptyList()
-        val group = playUrl.split("$$$").firstOrNull().orEmpty()
+    /** 单组播放串形如 "第1集$https://x/a.m3u8#第2集$https://x/b.m3u8" */
+    fun parseEpisodes(group: String): List<Episode> {
+        if (group.isBlank()) return emptyList()
         val out = ArrayList<Episode>()
         group.split("#").forEach { part ->
             val p = part.trim()
@@ -150,5 +217,80 @@ object VideoSourceStore {
             }
         }
         return out
+    }
+
+    /** 从分享文本里尽量解析出接口地址：http 开头的 https 地址，或带 /api.php/provide/vod 的地址 */
+    private fun findApiInText(text: String): String? {
+        val m = Regex("https?://[^\\s，,、;；\"'<>\\\\]+").find(text) ?: return null
+        return m.groupValues[0].trim().trimEnd(')', '）', '.', '。')
+    }
+
+    /** 批量粘贴解析：支持每行「名称,地址」「名称 地址」「地址」，也支持整段 JSON */
+    fun parseSourceLines(text: String): List<Pair<String, String>> {
+        val t = text.trim()
+        if (t.isEmpty()) return emptyList()
+        if (t.startsWith("[") || t.startsWith("{")) {
+            val fromJson = parseSubscriptionJson(t) ?: emptyList()
+            if (fromJson.isNotEmpty()) return fromJson
+        }
+        val out = ArrayList<Pair<String, String>>()
+        t.split('\n', '；', ';').forEach { rawLine ->
+            val line = rawLine.trim().trimStart('-', '·', '*', ' ', '\t')
+            if (line.isEmpty() || line.startsWith("#")) return@forEach
+            val api = findApiInText(line) ?: return@forEach
+            val name = line.replace(api, "").trim().trim('|', ':', '：', '-', ' ', '，', ',', '、').trim()
+            out.add(name to api)
+        }
+        return out
+    }
+
+    /** 解析订阅 JSON：{"sources":[{"name":"x","api":"https://..."}]} 或直接数组（元素可为对象或字符串） */
+    private fun parseSubscriptionJson(raw: String): List<Pair<String, String>>? {
+        return runCatching {
+            val arr = if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw).optJSONArray("sources") ?: JSONArray()
+            (0 until arr.length()).mapNotNull { i ->
+                val item = arr.opt(i)
+                val name: String
+                val api: String
+                when (item) {
+                    is JSONObject -> {
+                        name = item.optString("name").trim()
+                        api = item.optString("api").ifBlank { item.optString("url") }.trim()
+                    }
+                    is String -> {
+                        name = ""
+                        api = item.trim()
+                    }
+                    else -> return@mapNotNull null
+                }
+                if (api.isBlank()) return@mapNotNull null
+                val m = Regex("https?://[^\\s\"']+").find(api)?.groupValues?.get(0) ?: return@mapNotNull null
+                name to m
+            }
+        }.getOrNull()
+    }
+
+    /** 拉取订阅清单；失败返回 null */
+    suspend fun fetchSubscription(url: String): List<Pair<String, String>>? = withContext(Dispatchers.IO) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
+        val raw = httpGet(url) ?: return@withContext null
+        parseSubscriptionJson(raw)?.takeIf { it.isNotEmpty() }
+    }
+
+    /** 把一批「名称-地址」并进现有列表（按接口地址去重），返回合并后的列表与新增条数 */
+    fun mergeInto(existing: List<VideoSource>, incoming: List<Pair<String, String>>): Pair<List<VideoSource>, Int> {
+        val result = existing.toMutableList()
+        val seen = existing.map { keyOf(it.api) }.toMutableSet()
+        var added = 0
+        val stamp = System.currentTimeMillis()
+        incoming.forEachIndexed { i, (name, api) ->
+            val k = keyOf(api)
+            if (seen.contains(k)) return@forEachIndexed
+            seen.add(k)
+            val nm = name.ifBlank { hostOf(api) }
+            result.add(VideoSource("v" + (stamp + i).toString(36), nm, api.trim(), true))
+            added++
+        }
+        return result to added
     }
 }
