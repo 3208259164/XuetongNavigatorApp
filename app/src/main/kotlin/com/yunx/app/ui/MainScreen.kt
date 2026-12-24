@@ -186,6 +186,7 @@ import com.yunx.app.ui.screens.ResolveScreen
 import com.yunx.app.ui.screens.SettingsScreen
 import com.yunx.app.ui.screens.SupportScreen
 import com.yunx.app.ui.screens.ThemeScreen
+import com.yunx.app.ui.screens.ToolsScreen
 import com.yunx.app.ui.screens.UpdateSheet
 import com.yunx.app.ui.viewmodel.AnnouncementViewModel
 import com.yunx.app.ui.viewmodel.BaiduAccountViewModel
@@ -1328,6 +1329,7 @@ fun MainScreen(
                         saveableStateHolder.SaveableStateProvider(tab) {
                             when (tab) {
                                 MainTab.Nav -> com.yunx.app.ui.nav.NavScreen(scrollBehavior)
+                                MainTab.Tools -> ToolsScreen(scrollBehavior)
                                 MainTab.Resolve -> ResolveScreen(
                                     scrollBehavior,
                                     resolveViewModel,

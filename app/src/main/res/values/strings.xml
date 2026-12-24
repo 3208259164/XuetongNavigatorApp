@@ -39,6 +39,7 @@
     <string name="section_language">语言</string>
 
     <!-- ================= 底部导航 ================= -->
+    <string name="tab_tools">工具</string>
     <string name="tab_resolve">解析</string>
     <string name="tab_account">账号</string>
     <string name="tab_download">下载</string>

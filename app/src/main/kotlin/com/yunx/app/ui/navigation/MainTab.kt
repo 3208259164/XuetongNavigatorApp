@@ -21,11 +21,13 @@ package com.yunx.app.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Settings
@@ -46,6 +48,7 @@ enum class MainTab(
     val unselectedIcon: ImageVector
 ) {
     Nav(R.string.tab_nav, Icons.Filled.Explore, Icons.Outlined.Explore),
+    Tools(R.string.tab_tools, Icons.Filled.Build, Icons.Outlined.Build),
     Resolve(R.string.tab_resolve, Icons.Filled.Link, Icons.Outlined.Link),
     Drive(R.string.tab_account, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle),
     Download(R.string.tab_download, Icons.Filled.Download, Icons.Outlined.Download),

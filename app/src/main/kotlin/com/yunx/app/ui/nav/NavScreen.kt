@@ -159,7 +159,9 @@ private fun loadNavItems(ctx: Context): List<NavItem> {
             )
         )
     }
-    return out
+    // 套用本机编辑覆盖层（详情页改过的名称/分类/标签/简介）
+    val ovs = NavOverrides.all(ctx)
+    return out.map { NavOverrides.apply(it, ovs) }
 }
 
 private fun colorOf(name: String): Color {
@@ -188,6 +190,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var showSec by remember { mutableStateOf(false) }
     var showBeg by remember { mutableStateOf(false) }
     var showQq by remember { mutableStateOf(false) }
+    var showOv by remember { mutableStateOf(false) }
     // 列表视图：空为全部站点，fav 为收藏，hist 为最近浏览
     var viewMode by remember { mutableStateOf("") }
     // 清空历史等操作后自增，让列表重算
@@ -381,6 +384,11 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
         return
     }
 
+    if (showOv) {
+        NavOverridesScreen { showOv = false }
+        return
+    }
+
     if (showFilter) {
         ModalBottomSheet(onDismissRequest = { showFilter = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
@@ -453,6 +461,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     AssistChip(onClick = { showFilter = false; openSelfCheck(ctx) }, label = { Text("网络自检") })
                     AssistChip(onClick = { showFilter = false; showBeg = true }, label = { Text("网络扫盲") })
                     AssistChip(onClick = { showFilter = false; showQq = true }, label = { Text("搜索隐藏 Q群/Q号") })
+                    AssistChip(onClick = { showFilter = false; showOv = true }, label = { Text("我的修改") })
                 }
             }
         }

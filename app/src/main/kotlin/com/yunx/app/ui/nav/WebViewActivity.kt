@@ -7,6 +7,7 @@
 package com.yunx.app.ui.nav
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,11 +28,13 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -61,13 +64,15 @@ class WebViewActivity : Activity() {
         super.onCreate(savedInstanceState)
         val url = intent?.getStringExtra(EXTRA_URL)
         if (url.isNullOrBlank()) { finish(); return }
-        val name = intent?.getStringExtra(EXTRA_NAME) ?: hostOf(url)
-        val cat = intent?.getStringExtra(EXTRA_CAT) ?: ""
-        val sub = intent?.getStringExtra(EXTRA_SUB) ?: ""
-        val desc = intent?.getStringExtra(EXTRA_DESC) ?: ""
-        val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
         val id = intent?.getStringExtra(EXTRA_ID) ?: ""
-        val tagsRaw = intent?.getStringExtra(EXTRA_TAGS) ?: ""
+        // 本机覆盖层：详情页编辑保存过的内容优先于站点数据传来的默认值
+        val ov = if (id.isNotBlank()) NavOverrides.get(this, id) else null
+        val name = (ov?.name ?: "").ifBlank { intent?.getStringExtra(EXTRA_NAME) ?: hostOf(url) }
+        val cat = if (ov != null) ov.cat else (intent?.getStringExtra(EXTRA_CAT) ?: "")
+        val sub = if (ov != null) ov.sub else (intent?.getStringExtra(EXTRA_SUB) ?: "")
+        val desc = if (ov != null) ov.desc else (intent?.getStringExtra(EXTRA_DESC) ?: "")
+        val icon = intent?.getStringExtra(EXTRA_ICON) ?: ""
+        val tagsRaw = if (ov != null) ov.tags.joinToString("|") else (intent?.getStringExtra(EXTRA_TAGS) ?: "")
         val status = intent?.getStringExtra(EXTRA_STATUS) ?: ""
 
         val dm = resources.displayMetrics
@@ -425,6 +430,15 @@ class WebViewActivity : Activity() {
         })
         body.addView(ops)
 
+        // 编辑本页内容（保存在本机；导出 JSON 可回写站点数据）
+        if (sid.isNotBlank()) {
+            val editRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0)
+            }
+            editRow.addView(button("✎ 编辑本页内容") { openEditDialog(sid) })
+            body.addView(editRow)
+        }
+
         // 反馈
         body.addView(TextView(this).apply {
             text = "反馈"
@@ -487,8 +501,75 @@ class WebViewActivity : Activity() {
         val sub: String, val desc: String, val icon: String, val tags: String, val status: String
     )
 
-    /** 补充介绍：包内 longdesc.json 里按 id 取段落 */
+    /** 编辑详情：名称/简介/分类/子类/标签/长介绍，保存进本机覆盖层后重建界面 */
+    private fun openEditDialog(id: String) {
+        val cur = NavOverrides.get(this, id) ?: NavOverrides.Ov(
+            name = intent?.getStringExtra(EXTRA_NAME).orEmpty(),
+            desc = intent?.getStringExtra(EXTRA_DESC).orEmpty(),
+            cat = intent?.getStringExtra(EXTRA_CAT).orEmpty(),
+            sub = intent?.getStringExtra(EXTRA_SUB).orEmpty(),
+            tags = (intent?.getStringExtra(EXTRA_TAGS).orEmpty()).split("|").filter { it.isNotBlank() },
+            long = readLongDesc(id)
+        )
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(4), dp(18), 0)
+        }
+        fun mkField(value: String, single: Boolean): EditText = EditText(this).apply {
+            setText(value)
+            if (!single) { minLines = 2; maxLines = 6 }
+        }
+        fun addField(label: String, v: View) {
+            wrap.addView(TextView(this).apply {
+                text = label; textSize = 12f; setTextColor(Color.parseColor("#8A8F99"))
+                setPadding(0, dp(8), 0, 0)
+            })
+            wrap.addView(v)
+        }
+        val fName = mkField(cur.name, true)
+        val fDesc = mkField(cur.desc, false)
+        val fCat = mkField(cur.cat, true)
+        val fSub = mkField(cur.sub, true)
+        val fTags = mkField(cur.tags.joinToString("，"), true)
+        val fLong = mkField(cur.long.joinToString("\n"), false)
+        addField("名称", fName)
+        addField("简介", fDesc)
+        addField("分类", fCat)
+        addField("子类", fSub)
+        addField("标签（逗号分隔）", fTags)
+        addField("长介绍（每行一段）", fLong)
+        val sv = ScrollView(this).apply { addView(wrap) }
+        AlertDialog.Builder(this)
+            .setTitle("编辑详情")
+            .setView(sv)
+            .setPositiveButton("保存") { _, _ ->
+                val tags = fTags.text.toString().split("，", ",", "、", " ")
+                    .map { it.trim() }.filter { it.isNotBlank() }
+                val long = fLong.text.toString().split("\n")
+                    .map { it.trim() }.filter { it.isNotBlank() }
+                NavOverrides.save(this, id, NavOverrides.Ov(
+                    name = fName.text.toString().trim(),
+                    desc = fDesc.text.toString().trim(),
+                    cat = fCat.text.toString().trim(),
+                    sub = fSub.text.toString().trim(),
+                    tags = tags,
+                    long = long
+                ))
+                Toast.makeText(this, "已保存，正在刷新详情", Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+            .setNeutralButton("恢复默认") { _, _ ->
+                NavOverrides.remove(this, id)
+                Toast.makeText(this, "已恢复默认内容", Toast.LENGTH_SHORT).show()
+                recreate()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 补充介绍：本机改过用覆盖层，否则读包内 longdesc.json */
     private fun readLongDesc(id: String): List<String> = runCatching {
+        val ov = NavOverrides.get(this, id)
+        if (ov != null && ov.long.isNotEmpty()) return@runCatching ov.long
         val raw = NavStore.assetText(this, "longdesc.json")
         if (raw.isBlank()) return@runCatching emptyList<String>()
         val arr = org.json.JSONObject(raw).optJSONArray(id) ?: return@runCatching emptyList<String>()
