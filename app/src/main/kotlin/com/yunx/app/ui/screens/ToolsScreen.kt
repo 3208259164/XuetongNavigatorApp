@@ -67,9 +67,20 @@ fun ToolsScreen(
 ) {
     val ctx = LocalContext.current
     var showStore by remember { mutableStateOf(false) }
+    var showOpenApk by remember { mutableStateOf(false) }
+    var showVideo by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
+        return
+    }
+    if (showOpenApk) {
+        OpenApkScreen(onBack = { showOpenApk = false })
+        return
+    }
+    if (showVideo) {
+        BackHandler(enabled = true) { showVideo = false }
+        VideoScreen(onBack = { showVideo = false })
         return
     }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
@@ -89,16 +100,16 @@ fun ToolsScreen(
                 item {
                     ToolCard(
                         title = "OpenAPK",
-                        desc = "openapk.net：从 GitHub 等平台收录的开源安卓应用，直接下载 APK，安全省心。",
-                        badge = "网页接入"
-                    ) { openToolWeb(ctx, "https://www.openapk.net/", "OpenAPK", "开源安卓应用下载") }
+                        desc = "openapk.net 的开源安卓应用：内置最新上架列表（来自官方 RSS，带图标与简介），点条目用内置浏览器打开详情页下载 APK。",
+                        badge = "已内置"
+                    ) { showOpenApk = true }
                 }
                 item {
                     ToolCard(
                         title = "影视聚合",
-                        desc = "聚合搜索多个影视源并内置播放。下一版接入，先留个入口。",
-                        badge = "即将内置"
-                    ) { Toast.makeText(ctx, "下一版接入", Toast.LENGTH_SHORT).show() }
+                        desc = "自行添加 MacCMS 影视接口源，一次搜索同时在所有源里找片，选集后直接内置播放（支持 m3u8 与 mp4）。不内置任何源。",
+                        badge = "已内置 v1"
+                    ) { showVideo = true }
                 }
             }
         }
