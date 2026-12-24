@@ -183,8 +183,8 @@
     <string name="vm_main_apk_not_found">未找到 APK 下载链接</string>
     <string name="vm_main_added_download_mirror_install_hint">已通过镜像站加入下载，完成后点击「打开」即可安装</string>
     <string name="vm_main_preparing_update_package">正在准备更新包…</string>
-    <string name="vm_main_update_auto_install_hint">更新包已加入下载，完成后自动打开安装器</string>
-    <string name="vm_main_update_auto_installing">更新包已下载完成，正在打开安装器</string>
+    <string name="vm_main_update_auto_install_hint">安装包已加入下载，完成后自动打开安装器</string>
+    <string name="vm_main_update_auto_installing">安装包已下载完成，正在打开安装器</string>
 
     <!-- GitHub Token -->
     <string name="vm_github_token_usage">Token 仅用于提升 API 限额（匿名 60/小时，认证后 5000/小时），并保存在应用私有数据中。</string>

@@ -1,7 +1,8 @@
 /*
  * 学通导航 - 工具页（GitHub 工具商店 / OpenAPK / 影视聚合）
  *
- * GitHub 工具商店（Komi Store 式聚合）与影视聚合按排期在后续版本内置，这里先放入口。
+ * GitHub 工具商店：目录与搜索来自 Komi Store 公开接口（api.github-store.org），
+ * APK 下载链接取 GitHub Releases，下载安装走 App 的下载器（完成后自动拉起安装器）。
  */
 
 package com.yunx.app.ui.screens
@@ -9,46 +10,81 @@ package com.yunx.app.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.yunx.app.data.network.GitHubApi
+import com.yunx.app.data.network.GitHubAsset
+import com.yunx.app.data.network.GitHubTokenStore
+import com.yunx.app.data.network.KomiStoreApi
 import com.yunx.app.ui.nav.WebViewActivity
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
-fun ToolsScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior) {
+fun ToolsScreen(
+    scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
+    onInstallApk: (url: String, fileName: String) -> Unit = { _, _ -> }
+) {
     val ctx = LocalContext.current
+    var showStore by remember { mutableStateOf(false) }
+    if (showStore) {
+        BackHandler(enabled = true) { showStore = false }
+        GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
+        return
+    }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     ToolCard(
                         title = "GitHub 工具商店",
-                        desc = "聚合 GitHub 上的开源安卓应用，看更新、下载 APK、装完自动打开安装器。下一版内置，现在先打开官网。",
-                        badge = "即将内置"
-                    ) { openToolWeb(ctx, "https://www.komistore.app/", "GitHub 工具商店", "聚合 GitHub 发布的开源应用") }
+                        desc = "聚合 GitHub 上带安装包的开源安卓应用：榜单、搜索、看简介、一键下载并自动拉起安装器。",
+                        badge = "已内置"
+                    ) { showStore = true }
                 }
                 item {
                     ToolCard(
@@ -95,6 +131,297 @@ private fun ToolCard(title: String, desc: String, badge: String, onClick: () -> 
             modifier = Modifier.padding(top = 6.dp)
         )
     }
+}
+
+// ------------------------------------------------------------------ GitHub 工具商店
+
+@Composable
+private fun GitHubStoreScreen(onBack: () -> Unit, onInstallApk: (String, String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var q by remember { mutableStateOf("") }
+    var cat by remember { mutableStateOf("trending") }
+    var searching by remember { mutableStateOf(false) }
+    var list by remember { mutableStateOf<List<KomiStoreApi.StoreApp>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var err by remember { mutableStateOf("") }
+    var tick by remember { mutableStateOf(0) }
+    var sel by remember { mutableStateOf<KomiStoreApi.StoreApp?>(null) }
+
+    val load: suspend () -> Unit = {
+        loading = true
+        err = ""
+        val res = if (searching) KomiStoreApi.search(q.trim()) else KomiStoreApi.category(cat)
+        if (res == null) {
+            err = "加载失败：网络不通或接口受限，稍后再试"
+            list = emptyList()
+        } else {
+            list = res
+            if (res.isEmpty()) err = if (searching) "没有搜到匹配的应用" else "暂无数据"
+        }
+        loading = false
+    }
+    LaunchedEffect(cat, searching, tick) { load() }
+
+    val curSel = sel
+    if (curSel != null) {
+        BackHandler(enabled = true) { sel = null }
+        GitHubStoreDetail(curSel, onBack = { sel = null }, onInstallApk = onInstallApk)
+        return
+    }
+
+    BackHandler(enabled = true) { onBack() }
+    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) { Text("←") }
+                Text("GitHub 工具商店", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("搜应用名或关键词") },
+                    shape = RoundedCornerShape(12.dp)
+                )
+                TextButton(onClick = {
+                    if (q.isBlank()) {
+                        searching = false
+                    } else {
+                        searching = true
+                    }
+                    tick++
+                }) { Text("搜索") }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(selected = !searching && cat == "trending", onClick = { searching = false; cat = "trending"; tick++ }, label = { Text("热门") })
+                FilterChip(selected = !searching && cat == "new-releases", onClick = { searching = false; cat = "new-releases"; tick++ }, label = { Text("新发布") })
+                FilterChip(selected = !searching && cat == "most-popular", onClick = { searching = false; cat = "most-popular"; tick++ }, label = { Text("最多下载") })
+            }
+            HorizontalDivider(Modifier.padding(top = 4.dp))
+            if (loading) {
+                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (err.isNotBlank() && list.isEmpty()) {
+                Text(
+                    err,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    items(list, key = { it.fullName }) { app ->
+                        StoreRow(app) { sel = app }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoreRow(app: KomiStoreApi.StoreApp, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (app.avatar.isNotBlank()) {
+                AsyncImage(
+                    model = app.avatar,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                Text(app.name.take(1).uppercase(), fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(app.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(app.fullName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (app.desc.isNotBlank()) {
+                Text(
+                    app.desc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            val meta = buildString {
+                append("★ ").append(fmtCount(app.stars.toLong()))
+                append(" · 下载 ").append(fmtCount(app.downloads))
+                if (app.tag.isNotBlank()) append(" · ").append(app.tag)
+            }
+            Text(meta, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+}
+
+@Composable
+private fun GitHubStoreDetail(
+    app: KomiStoreApi.StoreApp,
+    onBack: () -> Unit,
+    onInstallApk: (String, String) -> Unit
+) {
+    val ctx = LocalContext.current
+    val api = remember { GitHubApi(tokenProvider = { GitHubTokenStore.getToken(ctx) }) }
+    var loading by remember { mutableStateOf(true) }
+    var err by remember { mutableStateOf("") }
+    var assets by remember { mutableStateOf<List<GitHubAsset>>(emptyList()) }
+    var tag by remember { mutableStateOf("") }
+    var readme by remember { mutableStateOf("") }
+
+    LaunchedEffect(app.fullName) {
+        loading = true
+        err = ""
+        val rel = api.getReleases(app.owner, app.name)
+        if (rel == null) {
+            err = "读取 Release 失败：可能是 GitHub 限额或网络问题（配置 GitHub Token 可提高限额）"
+        } else {
+            val pick = rel.firstOrNull { !it.draft && !it.prerelease && it.assets.any { a -> a.name.endsWith(".apk", true) } }
+                ?: rel.firstOrNull { !it.draft && it.assets.any { a -> a.name.endsWith(".apk", true) } }
+            if (pick != null) {
+                tag = pick.tagName
+                assets = pick.assets.filter { a -> a.name.endsWith(".apk", true) }
+            } else {
+                err = "这个仓库的最新 Release 里没有 APK 文件"
+            }
+        }
+        readme = api.getReadme(app.owner, app.name, app.branch.ifBlank { "main" }).orEmpty().take(4000)
+        loading = false
+    }
+
+    BackHandler(enabled = true) { onBack() }
+    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) { Text("←") }
+                Text(
+                    app.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            HorizontalDivider()
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(app.fullName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (app.desc.isNotBlank()) {
+                            Text(app.desc, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        }
+                        val meta = buildString {
+                            append("★ ").append(fmtCount(app.stars.toLong()))
+                            append(" · 下载 ").append(fmtCount(app.downloads))
+                            if (app.tag.isNotBlank()) append(" · 版本 ").append(app.tag)
+                            if (app.license.isNotBlank()) append(" · ").append(app.license)
+                            if (app.updated.isNotBlank()) append(" · 更新 ").append(app.updated)
+                        }
+                        Text(
+                            meta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                }
+                item {
+                    Text(
+                        "下载安装",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+                    )
+                }
+                if (loading) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                } else if (assets.isEmpty()) {
+                    item {
+                        Text(
+                            err.ifBlank { "没有可下载的 APK" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                } else {
+                    items(assets, key = { it.name }) { a ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(a.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    fmtSize(a.size) + (if (tag.isNotBlank()) " · " + tag else ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = {
+                                onInstallApk(a.downloadUrl, a.name)
+                                Toast.makeText(ctx, "已加入下载，完成后自动打开安装器", Toast.LENGTH_SHORT).show()
+                            }) { Text("下载") }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    }
+                }
+                if (readme.isNotBlank()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("README", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                readme,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun fmtCount(n: Long): String = when {
+    n >= 10000 -> String.format(Locale.US, "%.1f万", n / 10000.0)
+    n >= 1000 -> String.format(Locale.US, "%.1fk", n / 1000.0)
+    else -> n.toString()
+}
+
+private fun fmtSize(b: Long): String = when {
+    b >= 1024 * 1024 -> String.format(Locale.US, "%.1f MB", b / 1048576.0)
+    b >= 1024 -> String.format(Locale.US, "%.0f KB", b / 1024.0)
+    else -> b.toString() + " B"
 }
 
 private fun openToolWeb(ctx: Context, url: String, name: String, desc: String) {

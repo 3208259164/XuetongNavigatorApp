@@ -1329,7 +1329,22 @@ fun MainScreen(
                         saveableStateHolder.SaveableStateProvider(tab) {
                             when (tab) {
                                 MainTab.Nav -> com.yunx.app.ui.nav.NavScreen(scrollBehavior)
-                                MainTab.Tools -> ToolsScreen(scrollBehavior)
+                                MainTab.Tools -> ToolsScreen(
+                                    scrollBehavior,
+                                    onInstallApk = { apkUrl, apkName ->
+                                        // 工具商店的 APK：复用更新下载的通道，完成后由下面的 pending_update_apk 自动拉起安装器
+                                        context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
+                                            .edit().putString("pending_update_apk", apkName).apply()
+                                        val prefix = settings.githubMirrorPrefix
+                                        val mirror = if (prefix.isNullOrBlank()) UpdateChecker.mirrorUrl(apkUrl)
+                                        else UpdateChecker.mirrorUrl(apkUrl, prefix)
+                                        scope.launch {
+                                            downloadManager.enqueue(url = mirror, fileName = apkName, fallbackUrl = apkUrl)
+                                            currentTab = MainTab.Download
+                                        }
+                                        SnackbarController.show(AppStrings.get(R.string.vm_main_update_auto_install_hint))
+                                    }
+                                )
                                 MainTab.Resolve -> ResolveScreen(
                                     scrollBehavior,
                                     resolveViewModel,
