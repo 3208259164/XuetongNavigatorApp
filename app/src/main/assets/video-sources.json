@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "updated": "2026-12-25",
+  "note": "学通导航 App 内置的影视源种子清单（首次启动自动种入，随后可由站点订阅覆盖更新）。api 为 MacCMS 接口地址，内容合法性由各来源站点负责。",
+  "sources": [
+    {
+      "name": "嘉和影视",
+      "api": "http://jhysj.jiaheyy.top/api.php/provide/vod/"
+    },
+    {
+      "name": "暴风资源",
+      "api": "http://bf.xoxowin86cisyap.com/api.php/provide/vod/"
+    },
+    {
+      "name": "非凡影视",
+      "api": "http://api.ffzyapi.com/api.php/provide/vod/from/ffm3u8/"
+    },
+    {
+      "name": "新极品",
+      "api": "https://jipinvip1.com/api.php/provide/vod/"
+    },
+    {
+      "name": "最大资源",
+      "api": "http://zuidazy.me/api.php/provide/vod/"
+    },
+    {
+      "name": "闪电资源",
+      "api": "https://sdzyapi.com/api.php/provide/vod/"
+    },
+    {
+      "name": "速播资源",
+      "api": "https://subocj.com/api.php/provide/vod/"
+    },
+    {
+      "name": "光速资源",
+      "api": "https://api.guangsuapi.com/api.php/provide/vod"
+    }
+  ]
+}

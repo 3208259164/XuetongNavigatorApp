@@ -77,8 +77,30 @@ object VideoSourceStore {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** 读包内 assets/video-sources.json 的种子清单 */
+    fun seedFromAssets(ctx: Context): List<Pair<String, String>> {
+        return runCatching {
+            val raw = ctx.assets.open("video-sources.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            parseSubscriptionJson(raw) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    /** 把包内种子清单并入当前列表（按接口地址去重），供「恢复内置源」用 */
+    fun restoreSeed(ctx: Context, existing: List<VideoSource>): Pair<List<VideoSource>, Int> =
+        mergeInto(existing, seedFromAssets(ctx))
+
     fun load(ctx: Context): List<VideoSource> {
-        val raw = prefs(ctx).getString(KEY, "") ?: ""
+        var raw = prefs(ctx).getString(KEY, "") ?: ""
+        // 首次安装（还没有存过源列表）：把包内种子清单种进去，装上就有源可用
+        if (raw.isBlank() && !prefs(ctx).getBoolean("seeded", false)) {
+            val seed = seedFromAssets(ctx)
+            prefs(ctx).edit().putBoolean("seeded", true).apply()
+            if (seed.isNotEmpty()) {
+                val (merged, _) = mergeInto(emptyList(), seed)
+                save(ctx, merged)
+                raw = prefs(ctx).getString(KEY, "") ?: ""
+            }
+        }
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)

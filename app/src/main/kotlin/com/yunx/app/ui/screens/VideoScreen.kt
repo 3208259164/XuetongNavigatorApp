@@ -571,6 +571,7 @@ private fun SourceMgmtScreen(
     var bulk by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val seedCount = remember { VideoSourceStore.seedFromAssets(ctx).size }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -630,6 +631,11 @@ private fun SourceMgmtScreen(
                             msg = "已恢复默认订阅地址"
                         }) { Text("恢复默认地址") }
                     }
+                    TextButton(enabled = busy.isBlank(), onClick = {
+                        val (merged, added) = VideoSourceStore.restoreSeed(ctx, sources)
+                        onChange(merged)
+                        msg = if (added > 0) "已恢复内置源：新增 $added 个" else "内置源都已在列表里（共 ${merged.size} 个源）"
+                    }) { Text("恢复内置源（包内 $seedCount 个）") }
 
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
 

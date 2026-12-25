@@ -69,6 +69,7 @@ fun ToolsScreen(
     var showStore by remember { mutableStateOf(false) }
     var showOpenApk by remember { mutableStateOf(false) }
     var showVideo by remember { mutableStateOf(false) }
+    var showHot by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -83,6 +84,10 @@ fun ToolsScreen(
         VideoScreen(onBack = { showVideo = false })
         return
     }
+    if (showHot) {
+        HotListScreen(onBack = { showHot = false })
+        return
+    }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
         Column(Modifier.fillMaxSize().padding(inner)) {
             LazyColumn(
@@ -90,6 +95,7 @@ fun ToolsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
             ) {
+                item { ToolGroupTitle("应用商店") }
                 item {
                     ToolCard(
                         title = "GitHub 工具商店",
@@ -104,16 +110,35 @@ fun ToolsScreen(
                         badge = "已内置"
                     ) { showOpenApk = true }
                 }
+                item { ToolGroupTitle("影视") }
                 item {
                     ToolCard(
                         title = "影视聚合",
-                        desc = "进页即自动加载最新片单（海报网格、分类筛选、下滑翻页），多源并发搜索、多线路切换、选集内置播放；源可手动添加、批量粘贴或从订阅一键导入。",
-                        badge = "已内置 v1"
+                        desc = "进页即自动加载最新片单（海报网格、分类筛选、下滑翻页），多源并发搜索、多线路切换、选集内置播放；包内已内置 8 个源，支持订阅更新、批量粘贴与手动添加。",
+                        badge = "已内置"
                     ) { showVideo = true }
+                }
+                item { ToolGroupTitle("热榜") }
+                item {
+                    ToolCard(
+                        title = "聚合热榜",
+                        desc = "一个页面看全网热搜：微博、知乎、哔哩哔哩、百度、今日头条、抖音、贴吧，榜首大卡 TOP3 卡片，点条目用内置浏览器打开。",
+                        badge = "已内置"
+                    ) { showHot = true }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ToolGroupTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 6.dp, start = 2.dp)
+    )
 }
 
 @Composable
