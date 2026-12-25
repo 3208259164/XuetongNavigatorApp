@@ -72,6 +72,7 @@ fun ToolsScreen(
     var showVideo by remember { mutableStateOf(false) }
     var showHot by remember { mutableStateOf(false) }
     var showBlog by remember { mutableStateOf(false) }
+    var showRec by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -92,6 +93,11 @@ fun ToolsScreen(
     }
     if (showBlog) {
         BlogScreen(onBack = { showBlog = false })
+        return
+    }
+    if (showRec) {
+        BackHandler(enabled = true) { showRec = false }
+        RecAppsScreen(onBack = { showRec = false }, onInstallApk = onInstallApk)
         return
     }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
@@ -115,6 +121,13 @@ fun ToolsScreen(
                         desc = "openapk.net 的开源安卓应用：内置最新上架列表（来自官方 RSS，带图标与简介），点条目用内置浏览器打开详情页下载 APK。",
                         badge = "已内置"
                     ) { showOpenApk = true }
+                }
+                item {
+                    ToolCard(
+                        title = "推荐软件",
+                        desc = "精选 5 款开源/独立应用：Olib 电子书、Neo Store、F-Droid、Conversations、小企鹅输入法；版本实时解析，点一下直接下载并自动拉起安装器。",
+                        badge = "已内置"
+                    ) { showRec = true }
                 }
                 item { ToolGroupTitle("影视") }
                 item {

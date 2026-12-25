@@ -98,6 +98,7 @@ fun VideoScreen(
     var searchDone by remember { mutableStateOf(0) }
     var searchTotal by remember { mutableStateOf(0) }
     var searchFailed by remember { mutableStateOf(0) }
+    var searchPending by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // 最新/分类/筛选
     var curSrcId by remember { mutableStateOf<String?>(null) }
@@ -209,12 +210,14 @@ fun VideoScreen(
                 searchDone = 0
                 searchFailed = 0
                 searchTotal = active.size
+                searchPending = active.map { it.name }
                 // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表
                 scope.launch {
                     active.forEach { src ->
                         launch {
                             val r = VideoSourceStore.search(src, kw)
                             if (searchGen != gen) return@launch
+                            searchPending = searchPending.filter { it != src.name }
                             if (r == null) {
                                 searchFailed += 1
                             } else {
@@ -242,8 +245,10 @@ fun VideoScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp))
+                val pendingText = if (searchPending.isEmpty()) "" else
+                    "，还在查：" + searchPending.take(3).joinToString("、") + (if (searchPending.size > 3) " 等 ${searchPending.size} 个" else "")
                 Text(
-                    " 已返回 $searchDone/$searchTotal 个源" + if (searchFailed > 0) "（$searchFailed 个未返回）" else "，正在等其余源…",
+                    " 已返回 $searchDone/$searchTotal 个源$pendingText",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )

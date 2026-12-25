@@ -69,12 +69,16 @@ object VideoSourceStore {
             .build()
     }
 
-    /** 搜索专用：连接 6s / 读 10s / 总 12s —— 多源同时搜索时，慢源不能长时间拖住进度 */
+    /**
+     * 搜索专用：连接 8s / 读 20s / 总 25s。
+     * 0.1.67 曾压到 12s，但艾旦这类源实测要 18 秒才返回，等于永远被判定失败；
+     * 渐进式搜索已经做到「先返回先显示」，慢源不需要靠砍超时来让路。25s 仍比列表页的 30s 短一些。
+     */
     private val searchClient: OkHttpClient by lazy {
         HttpClients.apiClient().newBuilder()
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(25, TimeUnit.SECONDS)
             .build()
     }
 
