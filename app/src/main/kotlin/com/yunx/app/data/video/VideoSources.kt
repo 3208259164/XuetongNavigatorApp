@@ -487,7 +487,7 @@ object VideoSourceStore {
                 val entries = o.keys().asSequence().mapNotNull { key ->
                     val t = o.optJSONObject(key)?.optLong("t", 0L) ?: 0L
                     key to t
-                }.sortedBy { it.second }
+                }.toList().sortedBy { it.second }
                 entries.take(entries.size - 180).forEach { o.remove(it.first) }
             }
             o.put(k, JSONObject().put("line", line).put("ep", ep).put("t", System.currentTimeMillis()))
