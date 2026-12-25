@@ -88,4 +88,24 @@ object KomiStoreApi {
         val arr = runCatching { JSONObject(raw).optJSONArray("items") }.getOrNull() ?: return emptyList()
         return parseList(arr)
     }
+
+    data class SearchPage(val items: List<StoreApp>, val hasMore: Boolean, val page: Int)
+
+    /** 搜索分页：/search/explore 带 page，返回 hasMore 供「加载更多」 */
+    suspend fun searchPage(q: String, page: Int): SearchPage? {
+        val qq = runCatching { URLEncoder.encode(q, "UTF-8") }.getOrDefault(q)
+        val raw = get("$BASE/search/explore?q=$qq&page=$page") ?: return null
+        return runCatching {
+            val o = JSONObject(raw)
+            val arr = o.optJSONArray("items") ?: JSONArray()
+            SearchPage(parseList(arr), o.optBoolean("hasMore", false), o.optInt("page", page))
+        }.getOrNull()
+    }
+
+    /** 分类桶：privacy / media / productivity / networking / dev-tools */
+    suspend fun topic(bucket: String): List<StoreApp>? {
+        val raw = get("$BASE/topics/$bucket/android") ?: return null
+        val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        return parseList(arr)
+    }
 }

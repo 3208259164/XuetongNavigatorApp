@@ -203,27 +203,47 @@ private fun GitHubStoreScreen(onBack: () -> Unit, onInstallApk: (String, String)
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf("trending") }
+    var topic by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var list by remember { mutableStateOf<List<KomiStoreApi.StoreApp>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var err by remember { mutableStateOf("") }
     var tick by remember { mutableStateOf(0) }
     var sel by remember { mutableStateOf<KomiStoreApi.StoreApp?>(null) }
+    var page by remember { mutableStateOf(1) }
+    var hasMore by remember { mutableStateOf(false) }
+    var loadingMore by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val load: suspend () -> Unit = {
         loading = true
         err = ""
-        val res = if (searching) KomiStoreApi.search(q.trim()) else KomiStoreApi.category(cat)
-        if (res == null) {
-            err = "加载失败：网络不通或接口受限，稍后再试"
-            list = emptyList()
+        page = 1
+        hasMore = false
+        if (searching) {
+            val res = KomiStoreApi.searchPage(q.trim(), 1)
+            if (res == null) {
+                err = "加载失败：网络不通或接口受限，稍后再试"
+                list = emptyList()
+            } else {
+                list = res.items
+                page = res.page
+                hasMore = res.hasMore
+                if (res.items.isEmpty()) err = "没有搜到匹配的应用"
+            }
         } else {
-            list = res
-            if (res.isEmpty()) err = if (searching) "没有搜到匹配的应用" else "暂无数据"
+            val res = if (topic.isNotBlank()) KomiStoreApi.topic(topic) else KomiStoreApi.category(cat)
+            if (res == null) {
+                err = "加载失败：网络不通或接口受限，稍后再试"
+                list = emptyList()
+            } else {
+                list = res
+                if (res.isEmpty()) err = "暂无数据"
+            }
         }
         loading = false
     }
-    LaunchedEffect(cat, searching, tick) { load() }
+    LaunchedEffect(cat, topic, searching, tick) { load() }
 
     val curSel = sel
     if (curSel != null) {
@@ -267,9 +287,26 @@ private fun GitHubStoreScreen(onBack: () -> Unit, onInstallApk: (String, String)
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(selected = !searching && cat == "trending", onClick = { searching = false; cat = "trending"; tick++ }, label = { Text("热门") })
-                FilterChip(selected = !searching && cat == "new-releases", onClick = { searching = false; cat = "new-releases"; tick++ }, label = { Text("新发布") })
-                FilterChip(selected = !searching && cat == "most-popular", onClick = { searching = false; cat = "most-popular"; tick++ }, label = { Text("最多下载") })
+                FilterChip(selected = !searching && topic.isEmpty() && cat == "trending", onClick = { searching = false; topic = ""; cat = "trending"; tick++ }, label = { Text("热门") })
+                FilterChip(selected = !searching && topic.isEmpty() && cat == "new-releases", onClick = { searching = false; topic = ""; cat = "new-releases"; tick++ }, label = { Text("新发布") })
+                FilterChip(selected = !searching && topic.isEmpty() && cat == "most-popular", onClick = { searching = false; topic = ""; cat = "most-popular"; tick++ }, label = { Text("最多下载") })
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                val buckets = listOf("privacy" to "隐私", "media" to "影音", "productivity" to "效率", "networking" to "网络", "dev-tools" to "开发")
+                buckets.forEach { (id, label) ->
+                    FilterChip(
+                        selected = !searching && topic == id,
+                        onClick = {
+                            searching = false
+                            topic = if (topic == id) "" else id
+                            tick++
+                        },
+                        label = { Text(label) }
+                    )
+                }
             }
             HorizontalDivider(Modifier.padding(top = 4.dp))
             if (loading) {
@@ -287,6 +324,29 @@ private fun GitHubStoreScreen(onBack: () -> Unit, onInstallApk: (String, String)
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     items(list, key = { it.fullName }) { app ->
                         StoreRow(app) { sel = app }
+                    }
+                    if (searching && hasMore) {
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                            ) {
+                                TextButton(enabled = !loadingMore, onClick = {
+                                    loadingMore = true
+                                    scope.launch {
+                                        val res = KomiStoreApi.searchPage(q.trim(), page + 1)
+                                        if (res != null) {
+                                            list = list + res.items
+                                            page = res.page
+                                            hasMore = res.hasMore
+                                        } else {
+                                            err = "加载更多失败，稍后再试"
+                                        }
+                                        loadingMore = false
+                                    }
+                                }) { Text(if (loadingMore) "加载中…" else "加载更多") }
+                            }
+                        }
                     }
                 }
             }

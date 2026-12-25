@@ -137,26 +137,58 @@ object BlogApi {
         return ""
     }
 
-    /** 兼容 RSS 2.0 的 <item> 与 Atom 的 <entry> */
+    /** 用 XmlPullParser 解析 RSS 2.0 的 <item> 与 Atom 的 <entry>：比正则稳，换行与属性顺序变化都不影响 */
     fun parseRss(xml: String): List<BlogItem> {
         val out = ArrayList<BlogItem>()
-        val isAtom = !xml.contains("<item>") && xml.contains("<entry")
-        val blocks = if (isAtom) {
-            Regex("<entry[^>]*>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { it.groupValues[1] }
-        } else {
-            Regex("<item[^>]*>(.*?)</item>", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { it.groupValues[1] }
-        }
-        blocks.forEach { b ->
-            val title = stripHtml(xmlText(b, "title"))
-            var link = xmlText(b, "link")
-            if (isAtom && link.isBlank()) {
-                link = Regex("<link[^>]*href=\"([^\"]+)\"").find(b)?.groupValues?.get(1).orEmpty()
+        runCatching {
+            val p = android.util.Xml.newPullParser()
+            p.setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+            p.setInput(java.io.StringReader(xml))
+            var ev = p.eventType
+            var inItem = false
+            var title = ""
+            var link = ""
+            var date = ""
+            var desc = ""
+            while (ev != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                when (ev) {
+                    org.xmlpull.v1.XmlPullParser.START_TAG -> {
+                        when (p.name.lowercase()) {
+                            "item", "entry" -> {
+                                inItem = true
+                                title = ""
+                                link = ""
+                                date = ""
+                                desc = ""
+                            }
+                            "title" -> if (inItem) title = p.nextText()
+                            "link" -> if (inItem) {
+                                val href = p.getAttributeValue(null, "href")
+                                if (!href.isNullOrBlank()) {
+                                    if (link.isBlank()) link = href
+                                } else {
+                                    val t = p.nextText()
+                                    if (link.isBlank()) link = t
+                                }
+                            }
+                            "pubdate", "published", "updated" -> if (inItem) date = p.nextText()
+                            "description", "summary" -> if (inItem) desc = p.nextText()
+                        }
+                    }
+                    org.xmlpull.v1.XmlPullParser.END_TAG -> {
+                        val nm = p.name.lowercase()
+                        if (inItem && (nm == "item" || nm == "entry")) {
+                            inItem = false
+                            val t = stripHtml(title)
+                            if (t.isNotBlank() && link.isNotBlank()) {
+                                out.add(BlogItem(t, link.trim(), normalizeDate(date), stripHtml(desc).take(80)))
+                            }
+                            if (out.size >= 40) return out
+                        }
+                    }
+                }
+                ev = p.next()
             }
-            if (title.isBlank() || link.isBlank()) return@forEach
-            val date = normalizeDate(xmlText(b, "pubDate").ifBlank { xmlText(b, "published").ifBlank { xmlText(b, "updated") } })
-            val desc = stripHtml(xmlText(b, "description")).take(80)
-            out.add(BlogItem(title, link.trim(), date, desc))
-            if (out.size >= 40) return out
         }
         return out
     }

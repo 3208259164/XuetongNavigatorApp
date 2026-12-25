@@ -65,7 +65,8 @@ fun HotListScreen(onBack: () -> Unit) {
         err = ""
         val res = HotApi.fetch(cur.id)
         if (res == null) {
-            err = "「${cur.name}」榜单加载失败：接口不可达或改版了，稍后再试或换个平台看看"
+            err = if (cache.value[cur.id] != null) "「${cur.name}」刷新失败（接口不可达或改版），下面显示的是上次成功加载的榜单"
+            else "「${cur.name}」榜单加载失败：接口不可达或改版了，稍后再试或换个平台看看"
         } else if (res.isEmpty()) {
             err = "「${cur.name}」没有解析到榜单内容"
         } else {
