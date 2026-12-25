@@ -91,6 +91,7 @@ fun VideoScreen(
     var results by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var err by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<VideoItem?>(null) }
+    var selGroup by remember { mutableStateOf<ResultGroup?>(null) }
 
     // 渐进式搜索状态
     var searching by remember { mutableStateOf(false) }
@@ -121,6 +122,61 @@ fun VideoScreen(
                 VideoSourceStore.save(ctx, list)
             }
         )
+        return
+    }
+
+    val sg = selGroup
+    if (sg != null) {
+        BackHandler(enabled = true) { selGroup = null }
+        var gIdx by remember(sg.key) { mutableStateOf(0) }
+        val gi = gIdx.coerceIn(0, sg.items.lastIndex)
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = { selGroup = null }) { Text("返回") }
+                Text(
+                    sg.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (sg.items.size > 1) {
+                Text(
+                    "同名结果来自 ${sg.items.size} 个源，可切换来源（集数、线路可能不同）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    sg.items.forEachIndexed { i, item2 ->
+                        FilterChip(
+                            selected = i == gi,
+                            onClick = { gIdx = i },
+                            label = {
+                                Text(
+                                    item2.sourceName + (if (item2.remarks.isNotBlank()) " · ${item2.remarks}" else "")
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+            VideoDetail(
+                video = sg.items[gi],
+                sources = sources,
+                onBack = { selGroup = null },
+                onDownloadMedia = onDownloadMedia,
+                showHeader = false
+            )
+        }
         return
     }
 
@@ -162,6 +218,16 @@ fun VideoScreen(
             val cs = VideoSourceStore.classes(src)
             if (!cs.isNullOrEmpty()) cats = cs
         }
+    }
+
+    // 同名跨源聚合：同一部片按片名归成一组，组内保留各源条目
+    val groups: List<ResultGroup> = remember(results) {
+        val m = LinkedHashMap<String, MutableList<VideoItem>>()
+        results.forEach { v ->
+            val k = v.name.filter { it.isLetterOrDigit() }.lowercase().ifBlank { v.name }
+            m.getOrPut(k) { mutableListOf() }.add(v)
+        }
+        m.map { (k, l) -> ResultGroup(k, l.first().name, l) }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -211,12 +277,16 @@ fun VideoScreen(
                 searchFailed = 0
                 searchTotal = active.size
                 searchPending = active.map { it.name }
-                // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表
+                // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表；按历史耗时把快源排前面
+                val ordered = VideoSourceStore.sortByHealth(active, VideoSourceStore.loadHealth(ctx))
                 scope.launch {
-                    active.forEach { src ->
+                    ordered.forEach { src ->
                         launch {
+                            val t0 = System.currentTimeMillis()
                             val r = VideoSourceStore.search(src, kw)
+                            val dt = System.currentTimeMillis() - t0
                             if (searchGen != gen) return@launch
+                            if (r != null) VideoSourceStore.recordHealth(ctx, src.id, dt, true)
                             searchPending = searchPending.filter { it != src.name }
                             if (r == null) {
                                 searchFailed += 1
@@ -274,29 +344,34 @@ fun VideoScreen(
             )
         }
         if (searched) {
-            // ---------- 搜索：多源合并列表（渐进追加） ----------
+            // ---------- 搜索：同名跨源聚合列表（渐进追加） ----------
             LazyColumn(Modifier.fillMaxSize()) {
-                items(results) { v ->
+                items(groups) { g ->
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { sel = v }
+                            .clickable { selGroup = g }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Text(
-                            v.name,
+                            g.title,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
+                        val first = g.items.first()
+                        val srcNames = g.items.map { it.sourceName }.distinct()
                         val meta = buildList {
-                            add(v.sourceName)
-                            if (v.year.isNotBlank()) add(v.year)
-                            if (v.typeName.isNotBlank()) add(v.typeName)
-                            if (v.remarks.isNotBlank()) add(v.remarks)
-                            if (v.episodes.isNotEmpty()) add("${v.episodes.size} 集")
-                            if (v.lines.size > 1) add("${v.lines.size} 条线路")
+                            add(
+                                if (srcNames.size > 1) "${srcNames.size} 个源：" + srcNames.take(3).joinToString("、") + (if (srcNames.size > 3) " 等" else "")
+                                else srcNames.firstOrNull().orEmpty()
+                            )
+                            if (first.year.isNotBlank()) add(first.year)
+                            if (first.typeName.isNotBlank()) add(first.typeName)
+                            if (first.remarks.isNotBlank()) add(first.remarks)
+                            if (first.episodes.isNotEmpty()) add("${first.episodes.size} 集")
+                            if (first.lines.size > 1) add("${first.lines.size} 条线路")
                         }.joinToString(" · ")
                         Text(
                             meta,
@@ -494,7 +569,8 @@ private fun VideoDetail(
     video: VideoItem,
     sources: List<VideoSource>,
     onBack: () -> Unit,
-    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit
+    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit,
+    showHeader: Boolean = true
 ) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -555,16 +631,18 @@ private fun VideoDetail(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("返回") }
-            Text(
-                cur.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+        if (showHeader) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("返回") }
+                Text(
+                    cur.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
         val meta = buildList {
             add(cur.sourceName)
@@ -573,7 +651,39 @@ private fun VideoDetail(
             if (cur.typeName.isNotBlank()) add(cur.typeName)
             if (cur.remarks.isNotBlank()) add(cur.remarks)
         }.joinToString(" · ")
-        Text(meta, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.Top) {
+            if (cur.pic.isNotBlank()) {
+                AsyncImage(
+                    model = cur.pic,
+                    contentDescription = cur.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(72.dp, 104.dp).clip(RoundedCornerShape(8.dp))
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = if (cur.pic.isNotBlank()) 10.dp else 0.dp)) {
+                Text(meta, style = MaterialTheme.typography.bodySmall)
+                if (cur.actor.isNotBlank()) {
+                    Text(
+                        "演员：${cur.actor}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                if (cur.content.isNotBlank()) {
+                    Text(
+                        cur.content,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+        }
         if (msg.isNotBlank()) {
             Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
         }
@@ -610,6 +720,37 @@ private fun VideoDetail(
                 }
             }
             val eps = lines[safeIdx].episodes
+            // 播放某一线路的某一集，并写入观看记忆
+            val playAt: (Int, Episode) -> Unit = { li, e ->
+                val liSafe = li.coerceIn(0, lines.lastIndex)
+                val lst = lines[liSafe].episodes
+                val start = lst.indexOf(e).coerceAtLeast(0)
+                VideoSourceStore.saveHistory(ctx, cur.name, liSafe, e.index)
+                PreviewLauncher.openMedia(
+                    items = lst.map { ep ->
+                        PreviewMedia(
+                            url = ep.url,
+                            kind = PreviewKind.VIDEO,
+                            title = cur.name + " " + ep.name,
+                            headers = headers,
+                            isHls = ep.url.contains(".m3u8", ignoreCase = true)
+                        )
+                    },
+                    startIndex = start,
+                    title = cur.name
+                )
+            }
+            val hist = remember(cur.name) { VideoSourceStore.loadHistory(ctx, cur.name) }
+            if (hist != null) {
+                val hLine = (hist["line"] ?: 0).coerceIn(0, lines.lastIndex)
+                val hEp = lines[hLine].episodes.firstOrNull { it.index == (hist["ep"] ?: -1) }
+                if (hEp != null) {
+                    TextButton(onClick = {
+                        lineIdx = hLine
+                        playAt(hLine, hEp)
+                    }) { Text("接着上次看：${lines[hLine].name} 第 ${hEp.index + 1} 集（${hEp.name}）") }
+                }
+            }
             if (!probing && probe.isNotEmpty() && probe.values.none { it }) {
                 Text(
                     "探测结果显示这些线路的首集都连不上（源地址可能已失效），仍可点选集碰碰运气",
@@ -634,22 +775,7 @@ private fun VideoDetail(
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
                                         .combinedClickable(
-                                            onClick = {
-                                                val start = eps.indexOf(e)
-                                                PreviewLauncher.openMedia(
-                                                    items = eps.map { ep ->
-                                                        PreviewMedia(
-                                                            url = ep.url,
-                                                            kind = PreviewKind.VIDEO,
-                                                            title = cur.name + " " + ep.name,
-                                                            headers = headers,
-                                                            isHls = ep.url.contains(".m3u8", ignoreCase = true)
-                                                        )
-                                                    },
-                                                    startIndex = if (start >= 0) start else 0,
-                                                    title = cur.name
-                                                )
-                                            },
+                                            onClick = { playAt(safeIdx, e) },
                                             onLongClick = {
                                                 clipboard.setText(AnnotatedString(e.url))
                                                 Toast.makeText(ctx, "已复制 ${e.name} 的播放地址", Toast.LENGTH_SHORT).show()
@@ -921,3 +1047,6 @@ private fun SourceMgmtScreen(
         }
     }
 }
+
+/** 搜索结果的同名聚合组 */
+private data class ResultGroup(val key: String, val title: String, val items: List<VideoItem>)

@@ -46,6 +46,8 @@ data class VideoItem(
     val year: String,
     val typeName: String,
     val score: String,
+    val content: String,
+    val actor: String,
     val lines: List<PlayLine>
 ) {
     val episodes: List<Episode> get() = lines.firstOrNull()?.episodes ?: emptyList()
@@ -277,6 +279,16 @@ object VideoSourceStore {
         if (ok) Triple(true, ms, "可用 ${ms}ms") else Triple(false, ms, "返回的不是接口 JSON（可能被拦截）")
     }
 
+    /** 去掉 HTML 标签与常见实体，压成一行文字 */
+    private fun plainText(raw: String, max: Int): String {
+        if (raw.isBlank()) return ""
+        val t = raw.replace(Regex("<[^>]+>"), " ")
+            .replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\"")
+            .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+            .replace(Regex("\\s+"), " ").trim()
+        return if (t.length > max) t.take(max) + "…" else t
+    }
+
     private fun parseItem(source: VideoSource, o: JSONObject): VideoItem {
         val id = o.optString("vod_id").ifBlank { o.optString("id") }
         val playUrl = o.optString("vod_play_url")
@@ -296,6 +308,8 @@ object VideoSourceStore {
             year = o.optString("vod_year"),
             typeName = o.optString("type_name"),
             score = o.optString("vod_score").let { v -> if (v == "0.0" || v == "0") "" else v },
+            content = plainText(o.optString("vod_content"), 400),
+            actor = plainText(o.optString("vod_actor"), 80),
             lines = lines
         )
     }
@@ -405,4 +419,80 @@ object VideoSourceStore {
         }
         return result to added
     }
+
+    // ------------------------------------------------------------ 源健康度 --
+    // 记录每个源最近一次搜索的耗时与成败（prefs nav_video / health），
+    // 用于按历史速度排序（快的排前）与管理页显示「平均 xx 秒」。
+    private const val KEY_HEALTH = "health"
+
+    /** id -> 平均耗时（毫秒）；没有记录的视为 6000 */
+    fun loadHealth(ctx: Context): Map<String, Long> {
+        val raw = prefs(ctx).getString(KEY_HEALTH, "") ?: ""
+        if (raw.isBlank()) return emptyMap()
+        return runCatching {
+            val o = JSONObject(raw)
+            o.keys().asSequence().mapNotNull { k ->
+                val ms = o.optJSONObject(k)?.optLong("ms", -1L) ?: return@mapNotNull null
+                if (ms > 0) k to ms else null
+            }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    /** 记一次搜索的结果：ok 时更新平均耗时，失败时不改耗时 */
+    fun recordHealth(ctx: Context, sourceId: String, ms: Long, ok: Boolean) {
+        if (!ok || ms <= 0) return
+        runCatching {
+            val cur = prefs(ctx).getString(KEY_HEALTH, "") ?: ""
+            val o = if (cur.isBlank()) JSONObject() else JSONObject(cur)
+            val old = o.optJSONObject(sourceId)?.optLong("ms", 0L) ?: 0L
+            val nv = if (old <= 0) ms else (old * 2 + ms) / 3
+            o.put(sourceId, JSONObject().put("ms", nv).put("at", System.currentTimeMillis()))
+            prefs(ctx).edit().putString(KEY_HEALTH, o.toString()).apply()
+        }
+    }
+
+    /** 按历史耗时排序：快源在前，没记录的按 6000ms 算；原顺序保持不变（sortedWith 稳定） */
+    fun sortByHealth(sources: List<VideoSource>, health: Map<String, Long>): List<VideoSource> =
+        sources.sortedBy { health[it.id] ?: 6000L }
+
+
+    // -------------------------------------------------------- 观看记忆 --
+    // 按片名记「上次看到第几条线路第几集」，下次打开同一部片给出「接着看」入口。
+    private const val KEY_HIST = "history"
+
+    private fun nameKey(name: String): String = name.filter { it.isLetterOrDigit() }.lowercase()
+
+    fun loadHistory(ctx: Context, name: String): HashMap<String, Int>? {
+        val k = nameKey(name)
+        if (k.isEmpty()) return null
+        val raw = prefs(ctx).getString(KEY_HIST, "") ?: ""
+        if (raw.isBlank()) return null
+        return runCatching {
+            val o = JSONObject(raw).optJSONObject(k) ?: return@runCatching null
+            val h = HashMap<String, Int>()
+            h["line"] = o.optInt("line", 0)
+            h["ep"] = o.optInt("ep", 0)
+            h
+        }.getOrNull()
+    }
+
+    fun saveHistory(ctx: Context, name: String, line: Int, ep: Int) {
+        val k = nameKey(name)
+        if (k.isEmpty()) return
+        runCatching {
+            val cur = prefs(ctx).getString(KEY_HIST, "") ?: ""
+            val o = if (cur.isBlank()) JSONObject() else JSONObject(cur)
+            // 最多留 200 条，超出按时间淘汰最旧的
+            if (o.length() >= 200) {
+                val entries = o.keys().asSequence().mapNotNull { key ->
+                    val t = o.optJSONObject(key)?.optLong("t", 0L) ?: 0L
+                    key to t
+                }.sortedBy { it.second }
+                entries.take(entries.size - 180).forEach { o.remove(it.first) }
+            }
+            o.put(k, JSONObject().put("line", line).put("ep", ep).put("t", System.currentTimeMillis()))
+            prefs(ctx).edit().putString(KEY_HIST, o.toString()).apply()
+        }
+    }
+
 }
