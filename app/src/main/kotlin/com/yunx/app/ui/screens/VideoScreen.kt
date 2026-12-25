@@ -1,17 +1,22 @@
 /*
- * 学通导航 - 影视聚合页（源管理 / 订阅源 / 批量导入 / 自动加载最新与分类 / 多源搜索 / 线路切换 / 选集播放）
+ * 学通导航 - 影视聚合页
  *
- * 播放走 App 已有的 Media3 预览页（PreviewLauncher.openMedia），支持 m3u8 与 mp4。
- * 进入页面即自动拉取当前启用源的最新片单（海报网格，可翻页、按分类筛选）；
- * 搜索时切到多源合并结果。App 包内不写死任何影视源。
+ * 进入即自动拉取当前启用源的最新片单（海报网格、分类筛选收进「筛选」面板、下滑翻页）；
+ * 搜索为渐进式：各源并发查询，哪个先返回就先显示哪个的结果，可随时停止等待；
+ * 详情页支持多线路切换、线路首集探测、选集播放、长按复制播放地址、⬇ 下载本集。
+ * App 包内不写死任何影视源：源来自内置种子、订阅地址、批量粘贴或手动添加。
  */
 
 package com.yunx.app.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -46,11 +52,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.yunx.app.data.video.Episode
 import com.yunx.app.data.video.VideoItem
 import com.yunx.app.data.video.VideoSource
 import com.yunx.app.data.video.VideoSourceStore
@@ -69,22 +78,32 @@ private const val VIDEO_UA =
     "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 
 @Composable
-fun VideoScreen(onBack: () -> Unit) {
+fun VideoScreen(
+    onBack: () -> Unit,
+    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit = { _, _, _ -> }
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var sources by remember { mutableStateOf(VideoSourceStore.load(ctx)) }
     var showMgmt by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var err by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf<VideoItem?>(null) }
 
-    // 最新/分类（未搜索时显示）
+    // 渐进式搜索状态
+    var searching by remember { mutableStateOf(false) }
+    var searchGen by remember { mutableStateOf(0) }
+    var searchDone by remember { mutableStateOf(0) }
+    var searchTotal by remember { mutableStateOf(0) }
+    var searchFailed by remember { mutableStateOf(0) }
+
+    // 最新/分类/筛选
     var curSrcId by remember { mutableStateOf<String?>(null) }
     var cats by remember { mutableStateOf<List<VodClass>>(emptyList()) }
     var catId by remember { mutableStateOf("") }
+    var showFilter by remember { mutableStateOf(false) }
     var latest by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var page by remember { mutableStateOf(1) }
     var pageCount by remember { mutableStateOf(1) }
@@ -107,7 +126,7 @@ fun VideoScreen(onBack: () -> Unit) {
     val cur = sel
     if (cur != null) {
         BackHandler(enabled = true) { sel = null }
-        VideoDetail(video = cur, sources = sources, onBack = { sel = null })
+        VideoDetail(video = cur, sources = sources, onBack = { sel = null }, onDownloadMedia = onDownloadMedia)
         return
     }
 
@@ -169,9 +188,10 @@ fun VideoScreen(onBack: () -> Unit) {
                 placeholder = { Text("搜片名，多个源同时搜") },
                 shape = RoundedCornerShape(12.dp)
             )
-            TextButton(enabled = !loading, onClick = {
+            TextButton(enabled = !searching, onClick = {
                 val kw = q.trim()
                 if (kw.isEmpty()) {
+                    searchGen += 1
                     searched = false
                     err = ""
                     return@TextButton
@@ -180,35 +200,65 @@ fun VideoScreen(onBack: () -> Unit) {
                     err = if (sources.isEmpty()) "还没有源，点右上角源管理添加或导入订阅源" else "所有源都关掉了，去源管理打开几个"
                     return@TextButton
                 }
-                loading = true
-                err = ""
+                val gen = searchGen + 1
+                searchGen = gen
                 searched = true
+                searching = true
+                err = ""
+                results = emptyList()
+                searchDone = 0
+                searchFailed = 0
+                searchTotal = active.size
+                // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表
                 scope.launch {
-                    val pairs = VideoSourceStore.searchAll(active, kw)
-                    val failed = pairs.count { it.second == null }
-                    val merged = pairs.flatMap { it.second ?: emptyList() }
-                    results = merged
-                    err = when {
-                        merged.isEmpty() && failed > 0 -> "没有搜到结果（${failed} 个源请求失败）"
-                        merged.isEmpty() -> "没有搜到结果，换个关键词或换几个源试试"
-                        failed > 0 -> "另有 ${failed} 个源请求失败，仅显示可用的源"
-                        else -> ""
+                    active.forEach { src ->
+                        launch {
+                            val r = VideoSourceStore.search(src, kw)
+                            if (searchGen != gen) return@launch
+                            if (r == null) {
+                                searchFailed += 1
+                            } else {
+                                results = results + r
+                            }
+                            searchDone += 1
+                            if (searchDone >= searchTotal) searching = false
+                        }
                     }
-                    loading = false
                 }
             }) { Text("搜索") }
             if (searched) {
                 TextButton(onClick = {
+                    searchGen += 1
+                    searching = false
                     searched = false
                     results = emptyList()
                     err = ""
                 }) { Text("最新") }
             }
         }
-        if (loading) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
-                CircularProgressIndicator()
+        if (searching) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(Modifier.size(16.dp))
+                Text(
+                    " 已返回 $searchDone/$searchTotal 个源" + if (searchFailed > 0) "（$searchFailed 个未返回）" else "，正在等其余源…",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = {
+                    searchGen += 1
+                    searching = false
+                }) { Text("停止等待") }
             }
+        } else if (searched) {
+            Text(
+                "$searchTotal 个源查询结束：$searchFailed 个未返回，共 ${results.size} 条结果",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
         }
         if (err.isNotBlank()) {
             Text(
@@ -219,7 +269,7 @@ fun VideoScreen(onBack: () -> Unit) {
             )
         }
         if (searched) {
-            // ---------- 搜索：多源合并列表 ----------
+            // ---------- 搜索：多源合并列表（渐进追加） ----------
             LazyColumn(Modifier.fillMaxSize()) {
                 items(results) { v ->
                     Column(
@@ -264,33 +314,72 @@ fun VideoScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(16.dp)
             )
         } else {
-            // ---------- 最新：海报网格 + 源/分类筛选 + 翻页 ----------
-            if (active.size > 1) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    active.forEach { s ->
-                        FilterChip(
-                            selected = s.id == curSrc?.id,
-                            onClick = {
-                                curSrcId = s.id
-                                catId = ""
-                                cats = emptyList()
-                            },
-                            label = { Text(s.name) }
-                        )
-                    }
+            // ---------- 最新：筛选按钮 + 海报网格 ----------
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val catName = cats.firstOrNull { it.id == catId }?.name ?: "全部"
+                TextButton(onClick = { showFilter = !showFilter }) {
+                    Text("筛选：${curSrc?.name ?: "-"} · $catName " + if (showFilter) "▴" else "▾")
+                }
+                if (latestLoading) {
+                    CircularProgressIndicator(Modifier.size(16.dp))
                 }
             }
-            if (cats.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            if (showFilter) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .padding(vertical = 4.dp)
                 ) {
-                    FilterChip(selected = catId.isEmpty(), onClick = { catId = "" }, label = { Text("全部") })
-                    cats.forEach { c ->
-                        FilterChip(selected = catId == c.id, onClick = { catId = c.id }, label = { Text(c.name) })
+                    Text("影视源", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        active.forEach { s ->
+                            FilterChip(
+                                selected = s.id == curSrc?.id,
+                                onClick = {
+                                    curSrcId = s.id
+                                    catId = ""
+                                    cats = emptyList()
+                                    showFilter = false
+                                },
+                                label = { Text(s.name) }
+                            )
+                        }
+                    }
+                    if (cats.isNotEmpty()) {
+                        Text(
+                            "分类",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = catId.isEmpty(),
+                                onClick = { catId = ""; showFilter = false },
+                                label = { Text("全部") }
+                            )
+                            cats.forEach { c ->
+                                FilterChip(
+                                    selected = catId == c.id,
+                                    onClick = { catId = c.id; showFilter = false },
+                                    label = { Text(c.name) }
+                                )
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { showFilter = false }) { Text("收起") }
                     }
                 }
             }
@@ -394,8 +483,16 @@ fun VideoScreen(onBack: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: () -> Unit) {
+private fun VideoDetail(
+    video: VideoItem,
+    sources: List<VideoSource>,
+    onBack: () -> Unit,
+    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit
+) {
+    val ctx = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     var cur by remember(video.sourceId, video.id) { mutableStateOf(video) }
     var lineIdx by remember(video.sourceId, video.id) { mutableStateOf(0) }
     var loading by remember(video.sourceId, video.id) { mutableStateOf(false) }
@@ -517,38 +614,61 @@ private fun VideoDetail(video: VideoItem, sources: List<VideoSource>, onBack: ()
                 )
             }
             Text(
-                "选集（共 ${eps.size} 集，点一下开始播放；某集播不了会自动跳到下一集）",
+                "选集（共 ${eps.size} 集）：点集数播放，长按复制地址，点 ⬇ 下载；某集播不了会自动跳到下一集",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                val rows = eps.chunked(3)
+                val rows = eps.chunked(2)
                 items(rows) { row ->
-                    Row(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         row.forEach { e ->
-                            TextButton(
-                                onClick = {
-                                    val start = eps.indexOf(e)
-                                    PreviewLauncher.openMedia(
-                                        items = eps.map { ep ->
-                                            PreviewMedia(
-                                                url = ep.url,
-                                                kind = PreviewKind.VIDEO,
-                                                title = cur.name + " " + ep.name,
-                                                headers = headers,
-                                                isHls = ep.url.contains(".m3u8", ignoreCase = true)
-                                            )
-                                        },
-                                        startIndex = if (start >= 0) start else 0,
-                                        title = cur.name
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .combinedClickable(
+                                            onClick = {
+                                                val start = eps.indexOf(e)
+                                                PreviewLauncher.openMedia(
+                                                    items = eps.map { ep ->
+                                                        PreviewMedia(
+                                                            url = ep.url,
+                                                            kind = PreviewKind.VIDEO,
+                                                            title = cur.name + " " + ep.name,
+                                                            headers = headers,
+                                                            isHls = ep.url.contains(".m3u8", ignoreCase = true)
+                                                        )
+                                                    },
+                                                    startIndex = if (start >= 0) start else 0,
+                                                    title = cur.name
+                                                )
+                                            },
+                                            onLongClick = {
+                                                clipboard.setText(AnnotatedString(e.url))
+                                                Toast.makeText(ctx, "已复制 ${e.name} 的播放地址", Toast.LENGTH_SHORT).show()
+                                            }
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 10.dp)
+                                ) {
+                                    Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        val safeName = (cur.name + " " + e.name)
+                                            .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                                            .trim()
+                                            .take(80)
+                                            .ifBlank { "video_" + System.currentTimeMillis() }
+                                        onDownloadMedia(e.url, "$safeName.mp4", headers)
+                                        Toast.makeText(ctx, "已加入下载：$safeName", Toast.LENGTH_SHORT).show()
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 6.dp)
+                                ) { Text("⬇") }
                             }
                         }
-                        repeat(3 - row.size) { Column(Modifier.weight(1f)) {} }
+                        repeat(2 - row.size) { Column(Modifier.weight(1f)) {} }
                     }
                 }
             }
@@ -595,7 +715,7 @@ private fun SourceMgmtScreen(
                     // --- 推荐源订阅 ---
                     Text("推荐源订阅", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "填 JSON 订阅地址（{\"sources\":[{\"name\":\"..\",\"api\":\"https://..\"}]}），点导入会把清单里的源一次加进来；也可以直接填一个 MacCMS 接口地址，会当成一条源导入。",
+                        "填 JSON 订阅地址（{\"sources\":[{\"name\":\"..\",\"api\":\"https://..\",\"on\":true}]}），点导入会把清单里的源一次加进来；on 为 false 的导入后默认关闭。也可以直接填一个 MacCMS 接口地址。",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 2.dp)
                     )
@@ -621,7 +741,8 @@ private fun SourceMgmtScreen(
                                 } else {
                                     val (merged, added) = VideoSourceStore.mergeInto(sources, incoming)
                                     onChange(merged)
-                                    msg = "共 ${incoming.size} 条，新增 $added 个源，跳过 ${incoming.size - added} 个已存在"
+                                    val off = incoming.count { !it.on }
+                                    msg = "共 ${incoming.size} 条，新增 $added 个源（其中 $off 个按清单默认关闭），跳过 ${incoming.size - added} 个已存在"
                                 }
                             }
                         }) { Text(if (busy == "sub") "拉取中…" else "拉取并导入") }

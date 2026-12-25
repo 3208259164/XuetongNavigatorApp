@@ -63,7 +63,8 @@ import java.util.Locale
 @Composable
 fun ToolsScreen(
     scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior,
-    onInstallApk: (url: String, fileName: String) -> Unit = { _, _ -> }
+    onInstallApk: (url: String, fileName: String) -> Unit = { _, _ -> },
+    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit = { _, _, _ -> }
 ) {
     val ctx = LocalContext.current
     var showStore by remember { mutableStateOf(false) }
@@ -82,7 +83,7 @@ fun ToolsScreen(
     }
     if (showVideo) {
         BackHandler(enabled = true) { showVideo = false }
-        VideoScreen(onBack = { showVideo = false })
+        VideoScreen(onBack = { showVideo = false }, onDownloadMedia = onDownloadMedia)
         return
     }
     if (showHot) {

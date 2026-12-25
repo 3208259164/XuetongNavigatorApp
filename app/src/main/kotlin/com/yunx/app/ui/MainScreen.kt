@@ -1343,6 +1343,13 @@ fun MainScreen(
                                             currentTab = MainTab.Download
                                         }
                                         SnackbarController.show(AppStrings.get(R.string.vm_main_update_auto_install_hint))
+                                    },
+                                    onDownloadMedia = { mediaUrl, fileName, headers ->
+                                        // 影视聚合的剧集下载：带 Referer/UA 头交给内置下载器（m3u8 走 HLS 下载并合轨）
+                                        scope.launch {
+                                            downloadManager.enqueue(url = mediaUrl, fileName = fileName, headers = headers)
+                                            currentTab = MainTab.Download
+                                        }
                                     }
                                 )
                                 MainTab.Resolve -> ResolveScreen(

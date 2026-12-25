@@ -25,6 +25,9 @@ import java.util.concurrent.TimeUnit
 
 data class VideoSource(val id: String, val name: String, val api: String, val on: Boolean = true)
 
+/** 订阅/批量导入里的一条：on=false 表示导入后默认关闭（备用源） */
+data class SubEntry(val name: String, val api: String, val on: Boolean = true)
+
 data class Episode(val index: Int, val name: String, val url: String)
 
 data class PlayLine(val name: String, val episodes: List<Episode>)
@@ -66,6 +69,19 @@ object VideoSourceStore {
             .build()
     }
 
+    /** 搜索专用：连接 6s / 读 10s / 总 12s —— 多源同时搜索时，慢源不能长时间拖住进度 */
+    private val searchClient: OkHttpClient by lazy {
+        HttpClients.apiClient().newBuilder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(12, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** 搜索结果的 5 分钟内存缓存：同一个词重复搜秒出 */
+    private val searchCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<VideoItem>>>()
+    private const val SEARCH_CACHE_MS = 5 * 60 * 1000L
+
     /** 探测播放地址用：连接 5s / 读 6s / 总 7s，只取前 2KB，探完即断 */
     private val probeClient: OkHttpClient by lazy {
         HttpClients.apiClient().newBuilder()
@@ -78,7 +94,7 @@ object VideoSourceStore {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** 读包内 assets/video-sources.json 的种子清单 */
-    fun seedFromAssets(ctx: Context): List<Pair<String, String>> {
+    fun seedFromAssets(ctx: Context): List<SubEntry> {
         return runCatching {
             val raw = ctx.assets.open("video-sources.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
             parseSubscriptionJson(raw) ?: emptyList()
@@ -165,16 +181,21 @@ object VideoSourceStore {
 
     /** 关键词搜索：返回结果列表；请求失败或解析失败返回 null */
     suspend fun search(source: VideoSource, keyword: String): List<VideoItem>? = withContext(Dispatchers.IO) {
+        val cacheKey = source.id + "|" + keyword.trim().lowercase()
+        val hit = searchCache[cacheKey]
+        if (hit != null && System.currentTimeMillis() - hit.first < SEARCH_CACHE_MS) return@withContext hit.second
         val enc = URLEncoder.encode(keyword, "UTF-8")
-        val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=1")) ?: return@withContext null
-        runCatching {
+        val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=1"), searchClient) ?: return@withContext null
+        val items = runCatching {
             val root = JSONObject(raw)
             val list = root.optJSONArray("list") ?: JSONArray()
             (0 until list.length()).mapNotNull { i ->
                 val o = list.optJSONObject(i) ?: return@mapNotNull null
                 parseItem(source, o)
             }
-        }.getOrNull()
+        }.getOrNull() ?: return@withContext null
+        searchCache[cacheKey] = System.currentTimeMillis() to items
+        items
     }
 
     /** 多源并发搜索：最多同时 MAX_CONCURRENCY 个请求，每个源各自成败 */
@@ -306,36 +327,38 @@ object VideoSourceStore {
     }
 
     /** 批量粘贴解析：支持每行「名称,地址」「名称 地址」「地址」，也支持整段 JSON */
-    fun parseSourceLines(text: String): List<Pair<String, String>> {
+    fun parseSourceLines(text: String): List<SubEntry> {
         val t = text.trim()
         if (t.isEmpty()) return emptyList()
         if (t.startsWith("[") || t.startsWith("{")) {
             val fromJson = parseSubscriptionJson(t) ?: emptyList()
             if (fromJson.isNotEmpty()) return fromJson
         }
-        val out = ArrayList<Pair<String, String>>()
+        val out = ArrayList<SubEntry>()
         t.split('\n', '；', ';').forEach { rawLine ->
             val line = rawLine.trim().trimStart('-', '·', '*', ' ', '\t')
             if (line.isEmpty() || line.startsWith("#")) return@forEach
             val api = findApiInText(line) ?: return@forEach
             val name = line.replace(api, "").trim().trim('|', ':', '：', '-', ' ', '，', ',', '、').trim()
-            out.add(name to api)
+            out.add(SubEntry(name, api, true))
         }
         return out
     }
 
     /** 解析订阅 JSON：{"sources":[{"name":"x","api":"https://..."}]} 或直接数组（元素可为对象或字符串） */
-    private fun parseSubscriptionJson(raw: String): List<Pair<String, String>>? {
+    private fun parseSubscriptionJson(raw: String): List<SubEntry>? {
         return runCatching {
             val arr = if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw).optJSONArray("sources") ?: JSONArray()
             (0 until arr.length()).mapNotNull { i ->
                 val item = arr.opt(i)
                 val name: String
                 val api: String
+                var on = true
                 when (item) {
                     is JSONObject -> {
                         name = item.optString("name").trim()
                         api = item.optString("api").ifBlank { item.optString("url") }.trim()
+                        on = if (item.has("on")) item.optBoolean("on", true) else item.optBoolean("enabled", true)
                     }
                     is String -> {
                         name = ""
@@ -345,35 +368,35 @@ object VideoSourceStore {
                 }
                 if (api.isBlank()) return@mapNotNull null
                 val m = Regex("https?://[^\\s\"']+").find(api)?.groupValues?.get(0) ?: return@mapNotNull null
-                name to m
+                SubEntry(name, m, on)
             }
         }.getOrNull()
     }
 
     /** 拉取订阅清单；拉取或解析失败返回 null，清单本身为空时返回空列表 */
-    suspend fun fetchSubscription(url: String): List<Pair<String, String>>? = withContext(Dispatchers.IO) {
+    suspend fun fetchSubscription(url: String): List<SubEntry>? = withContext(Dispatchers.IO) {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
         val raw = httpGet(url) ?: return@withContext null
         val list = parseSubscriptionJson(raw) ?: return@withContext null
         if (list.isEmpty() && (raw.contains("\"list\"") || raw.contains("\"code\""))) {
             // 填的是单个 MacCMS 接口本身的地址：直接当成一条源
-            return@withContext listOf(hostOf(url) to url.trim())
+            return@withContext listOf(SubEntry(hostOf(url), url.trim(), true))
         }
         list
     }
 
     /** 把一批「名称-地址」并进现有列表（按接口地址去重），返回合并后的列表与新增条数 */
-    fun mergeInto(existing: List<VideoSource>, incoming: List<Pair<String, String>>): Pair<List<VideoSource>, Int> {
+    fun mergeInto(existing: List<VideoSource>, incoming: List<SubEntry>): Pair<List<VideoSource>, Int> {
         val result = existing.toMutableList()
         val seen = existing.map { keyOf(it.api) }.toMutableSet()
         var added = 0
         val stamp = System.currentTimeMillis()
-        incoming.forEachIndexed { i, (name, api) ->
-            val k = keyOf(api)
+        incoming.forEachIndexed { i, e ->
+            val k = keyOf(e.api)
             if (seen.contains(k)) return@forEachIndexed
             seen.add(k)
-            val nm = name.ifBlank { hostOf(api) }
-            result.add(VideoSource("v" + (stamp + i).toString(36), nm, api.trim(), true))
+            val nm = e.name.ifBlank { hostOf(e.api) }
+            result.add(VideoSource("v" + (stamp + i).toString(36), nm, e.api.trim(), e.on))
             added++
         }
         return result to added
