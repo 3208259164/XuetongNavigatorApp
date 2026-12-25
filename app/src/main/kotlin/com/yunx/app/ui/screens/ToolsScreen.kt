@@ -213,7 +213,6 @@ private fun GitHubStoreScreen(onBack: () -> Unit, onInstallApk: (String, String)
     var page by remember { mutableStateOf(1) }
     var hasMore by remember { mutableStateOf(false) }
     var loadingMore by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
     val load: suspend () -> Unit = {
         loading = true
