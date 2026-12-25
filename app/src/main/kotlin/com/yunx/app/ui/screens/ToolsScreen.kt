@@ -70,6 +70,7 @@ fun ToolsScreen(
     var showOpenApk by remember { mutableStateOf(false) }
     var showVideo by remember { mutableStateOf(false) }
     var showHot by remember { mutableStateOf(false) }
+    var showBlog by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -86,6 +87,10 @@ fun ToolsScreen(
     }
     if (showHot) {
         HotListScreen(onBack = { showHot = false })
+        return
+    }
+    if (showBlog) {
+        BlogScreen(onBack = { showBlog = false })
         return
     }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
@@ -125,6 +130,14 @@ fun ToolsScreen(
                         desc = "一个页面看全网热搜：微博、知乎、哔哩哔哩、百度、今日头条、抖音、贴吧，榜首大卡 TOP3 卡片，点条目用内置浏览器打开。",
                         badge = "已内置"
                     ) { showHot = true }
+                }
+                item { ToolGroupTitle("博客") }
+                item {
+                    ToolCard(
+                        title = "玩机博客",
+                        desc = "软件资讯站聚合：果核剥壳、异星软件空间、绿软小站，标题摘要日期一页看；可自加 RSS 订阅，点条目用内置浏览器看原文，不代下安装包。",
+                        badge = "已内置"
+                    ) { showBlog = true }
                 }
             }
         }
