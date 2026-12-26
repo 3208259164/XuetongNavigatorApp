@@ -141,7 +141,7 @@ object UserscriptMetaParser {
     }
 
     /**
-     * 把 match pattern 转成 WebView 的 allowedOriginRules（例如 *://*.example.com/x → https://*.example.com）。
+     * 把 match pattern 转成 WebView 的 allowedOriginRules（协议 + 主机，例：https 协议配 *.example.com）。
      * 正则形式或无法解析的规则返回空集（由注入端走 onPageFinished 兜底）。
      */
     fun originRules(pattern: String): Set<String> {

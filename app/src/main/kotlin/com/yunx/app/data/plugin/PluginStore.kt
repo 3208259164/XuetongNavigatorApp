@@ -67,7 +67,7 @@ object PluginStore {
     private const val KEY_DEFAULT_SEEN = "default_source_seen"
 
     /** 内置默认插件源（与热榜配置同一个站点域名；内容可在商店页改源或加源） */
-    const val DEFAULT_SOURCE_URL = "https://3208259164.github.io/XuetongNavigator/tools/plugins.json"
+    const val DEFAULT_SOURCE_URL = "https://cdn.jsdelivr.net/gh/3208259164/XuetongNavigatorApp@main/tools/plugins.json"
     const val DEFAULT_SOURCE_ID = "default"
 
     private const val UA =

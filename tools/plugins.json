@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-27",
+  "items": [
+    {
+      "id": "xuetong-sample",
+      "name": "示例：页面浮层清理",
+      "version": "1.0",
+      "description": "点右下角按钮，把网页上的固定浮层（广告条、悬浮球）收起来，方便阅读。",
+      "code_url": "plugins/xuetong-sample.user.js",
+      "sha256": "c57ba7aa4bf9abefb761e7313e37eff3f7b1c3a27bf06214292641f4f3773344",
+      "match": [
+        "*://*/*"
+      ]
+    }
+  ]
+}
