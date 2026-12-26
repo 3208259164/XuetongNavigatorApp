@@ -211,6 +211,7 @@ fun RecAppsScreen(onBack: () -> Unit, onInstallApk: (url: String, fileName: Stri
             items(recApps, key = { it.id }) { app ->
                 val has = states.containsKey(app.id)
                 val resolved = states[app.id]
+                val inst = installed[app.id]
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -236,7 +237,6 @@ fun RecAppsScreen(onBack: () -> Unit, onInstallApk: (url: String, fileName: Stri
                             modifier = Modifier.padding(top = 4.dp)
                         )
                         // 0.1.73：已装检测 —— 已装显示本机版本，并与线上最新版比对给「可更新 / 已是最新」
-                        val inst = installed[app.id]
                         if (inst != null) {
                             val upToDate = resolved != null && sameVer(inst, resolved.version)
                             Text(
