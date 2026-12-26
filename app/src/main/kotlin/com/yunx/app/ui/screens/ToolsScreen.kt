@@ -73,6 +73,7 @@ fun ToolsScreen(
     var showHot by remember { mutableStateOf(false) }
     var showBlog by remember { mutableStateOf(false) }
     var showRec by remember { mutableStateOf(false) }
+    var showBook by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -98,6 +99,11 @@ fun ToolsScreen(
     if (showRec) {
         BackHandler(enabled = true) { showRec = false }
         RecAppsScreen(onBack = { showRec = false }, onInstallApk = onInstallApk)
+        return
+    }
+    if (showBook) {
+        BackHandler(enabled = true) { showBook = false }
+        BooksScreen(onBack = { showBook = false })
         return
     }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
@@ -152,6 +158,14 @@ fun ToolsScreen(
                         desc = "软件资讯站聚合：果核剥壳、异星软件空间、绿软小站，标题摘要日期一页看；可自加 RSS 订阅，点条目用内置浏览器看原文，不代下安装包。",
                         badge = "已内置"
                     ) { showBlog = true }
+                }
+                item { ToolGroupTitle("电子书") }
+                item {
+                    ToolCard(
+                        title = "公版电子书",
+                        desc = "搜古腾堡计划（Gutendex 接口，英文公版书为主，也有数百本中文）与中文维基文库（公版古籍与文献）；古腾堡有 txt 的可在内置阅读页直接看，其余用内置浏览器打开原页。只做检索与跳转，不代存书。",
+                        badge = "已内置"
+                    ) { showBook = true }
                 }
             }
         }
