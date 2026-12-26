@@ -92,7 +92,7 @@ class UserscriptMetaTest {
     @Test
     fun `originRules 从 match 推 origin`() {
         assertEquals(setOf("https://www.example.com"), UserscriptMetaParser.originRules("https://www.example.com/*"))
-        assertEquals(setOf("https://*.example.com"), UserscriptMetaParser.originRules("*://*.example.com/book/*"))
+        assertEquals(setOf("http://*.example.com", "https://*.example.com"), UserscriptMetaParser.originRules("*://*.example.com/book/*"))
         assertEquals(setOf("*"), UserscriptMetaParser.originRules("*://*/*"))
         assertEquals(emptySet<String>(), UserscriptMetaParser.originRules("/regex/"))
     }
