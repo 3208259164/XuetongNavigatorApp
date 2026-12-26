@@ -114,7 +114,8 @@ class HotConfigTest {
     @Test
     fun `fmtHot 三档展示`() {
         assertEquals("1.2万", HotConfig.fmtHot(12345))
-        assertEquals("3.4亿", HotConfig.fmtHot(345_000_000))
+        // 用不会踩到浮点舍入的数值（3.45 在 double 里略大于 3.45，%.1f 会进位成 3.5）
+        assertEquals("3.4亿", HotConfig.fmtHot(340_000_000))
         assertEquals("1234", HotConfig.fmtHot(1234))
         assertEquals("", HotConfig.fmtHot(0))
     }
