@@ -186,12 +186,13 @@ object VideoSourceStore {
     fun keyOf(api: String): String = api.trim().trimEnd('/').lowercase()
 
     /** 关键词搜索：返回结果列表；请求失败或解析失败返回 null */
-    suspend fun search(source: VideoSource, keyword: String): List<VideoItem>? = withContext(Dispatchers.IO) {
-        val cacheKey = source.id + "|" + keyword.trim().lowercase()
+    suspend fun search(source: VideoSource, keyword: String, page: Int = 1): List<VideoItem>? = withContext(Dispatchers.IO) {
+        val pg = page.coerceAtLeast(1)
+        val cacheKey = source.id + "|" + keyword.trim().lowercase() + (if (pg > 1) "|p$pg" else "")
         val hit = searchCache[cacheKey]
         if (hit != null && System.currentTimeMillis() - hit.first < SEARCH_CACHE_MS) return@withContext hit.second
         val enc = URLEncoder.encode(keyword, "UTF-8")
-        val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=1"), searchClient) ?: return@withContext null
+        val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=$pg"), searchClient) ?: return@withContext null
         val items = runCatching {
             val root = JSONObject(raw)
             val list = root.optJSONArray("list") ?: JSONArray()
@@ -472,16 +473,27 @@ object VideoSourceStore {
             val h = HashMap<String, Int>()
             h["line"] = o.optInt("line", 0)
             h["ep"] = o.optInt("ep", 0)
+            h["ms"] = o.optLong("ms", 0L).toInt()
             h
         }.getOrNull()
     }
 
-    fun saveHistory(ctx: Context, name: String, line: Int, ep: Int) {
+    /**
+     * 写观看记忆。ms < 0 表示不指定进度：同一线路同一集则沿用原进度（避免点「接着上次看」把秒进度清零），
+     * 换集则进度归零。ms >= 0 表示明确写入（0 即从头）。
+     */
+    fun saveHistory(ctx: Context, name: String, line: Int, ep: Int, ms: Long = -1) {
         val k = nameKey(name)
         if (k.isEmpty()) return
         runCatching {
             val cur = prefs(ctx).getString(KEY_HIST, "") ?: ""
             val o = if (cur.isBlank()) JSONObject() else JSONObject(cur)
+            val prev = o.optJSONObject(k)
+            val keepMs = when {
+                ms >= 0 -> ms
+                prev != null && prev.optInt("line", -1) == line && prev.optInt("ep", -1) == ep -> prev.optLong("ms", 0L)
+                else -> 0L
+            }
             // 最多留 200 条，超出按时间淘汰最旧的
             if (o.length() >= 200) {
                 val entries = o.keys().asSequence().mapNotNull { key ->
@@ -490,9 +502,50 @@ object VideoSourceStore {
                 }.toList().sortedBy { it.second }
                 entries.take(entries.size - 180).forEach { o.remove(it.first) }
             }
-            o.put(k, JSONObject().put("line", line).put("ep", ep).put("t", System.currentTimeMillis()))
+            o.put(k, JSONObject().put("line", line).put("ep", ep).put("ms", keepMs).put("t", System.currentTimeMillis()))
             prefs(ctx).edit().putString(KEY_HIST, o.toString()).apply()
         }
+    }
+
+    /** 单独更新「看到第几秒」（毫秒）：只在已有记忆条目上改，不新增条目 */
+    fun savePosition(ctx: Context, name: String, ms: Long) {
+        val k = nameKey(name)
+        if (k.isEmpty() || ms < 0) return
+        runCatching {
+            val cur = prefs(ctx).getString(KEY_HIST, "") ?: ""
+            if (cur.isBlank()) return@runCatching
+            val o = JSONObject(cur)
+            val e = o.optJSONObject(k) ?: return@runCatching
+            if (e.optLong("ms", 0L) == ms) return@runCatching
+            e.put("ms", ms)
+            prefs(ctx).edit().putString(KEY_HIST, o.toString()).apply()
+        }
+    }
+
+    // ---------- 搜索历史（最近 15 条，最新在前） ----------
+    private const val KEY_SH = "search_hist"
+    private const val SH_MAX = 15
+
+    fun loadSearchHistory(ctx: Context): List<String> = runCatching {
+        val raw = prefs(ctx).getString(KEY_SH, "") ?: ""
+        if (raw.isBlank()) return@runCatching emptyList()
+        val a = JSONArray(raw)
+        (0 until a.length()).mapNotNull { a.optString(it).takeIf { s -> s.isNotBlank() } }
+    }.getOrDefault(emptyList())
+
+    fun addSearchHistory(ctx: Context, kw: String): List<String> {
+        val w = kw.trim()
+        if (w.isEmpty()) return loadSearchHistory(ctx)
+        val list = loadSearchHistory(ctx).filter { it != w }.toMutableList()
+        list.add(0, w)
+        while (list.size > SH_MAX) list.removeAt(list.size - 1)
+        runCatching { prefs(ctx).edit().putString(KEY_SH, JSONArray(list).toString()).apply() }
+        return list
+    }
+
+    fun clearSearchHistory(ctx: Context): List<String> {
+        runCatching { prefs(ctx).edit().remove(KEY_SH).apply() }
+        return emptyList()
     }
 
 }

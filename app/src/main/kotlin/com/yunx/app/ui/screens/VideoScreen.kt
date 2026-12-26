@@ -100,6 +100,8 @@ fun VideoScreen(
     var searchTotal by remember { mutableStateOf(0) }
     var searchFailed by remember { mutableStateOf(0) }
     var searchPending by remember { mutableStateOf<List<String>>(emptyList()) }
+    var searchPage by remember { mutableStateOf(1) }
+    var hist by remember { mutableStateOf(VideoSourceStore.loadSearchHistory(ctx)) }
 
     // 最新/分类/筛选
     var curSrcId by remember { mutableStateOf<String?>(null) }
@@ -190,6 +192,49 @@ fun VideoScreen(
     val active = sources.filter { it.on }
     val curSrc = active.firstOrNull { it.id == curSrcId } ?: active.firstOrNull()
 
+    // 0.1.73：搜索抽成一处 —— append=true 是「加载更多」（保留已有结果，把下一页追加进来）
+    val runSearch: (String, Int, Boolean) -> Unit = { kw, pg, append ->
+        if (active.isEmpty()) {
+            err = if (sources.isEmpty()) "还没有源，点右上角源管理添加或导入订阅源" else "所有源都关掉了，去源管理打开几个"
+        } else {
+            val gen = searchGen + 1
+            searchGen = gen
+            searched = true
+            searching = true
+            err = ""
+            if (!append) {
+                results = emptyList()
+                searchPage = pg
+                hist = VideoSourceStore.addSearchHistory(ctx, kw)
+            }
+            searchDone = 0
+            searchFailed = 0
+            searchTotal = active.size
+            searchPending = active.map { it.name }
+            // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表；按历史耗时把快源排前面
+            val ordered = VideoSourceStore.sortByHealth(active, VideoSourceStore.loadHealth(ctx))
+            scope.launch {
+                ordered.forEach { src ->
+                    launch {
+                        val t0 = System.currentTimeMillis()
+                        val r = VideoSourceStore.search(src, kw, pg)
+                        val dt = System.currentTimeMillis() - t0
+                        if (searchGen != gen) return@launch
+                        if (r != null) VideoSourceStore.recordHealth(ctx, src.id, dt, true)
+                        searchPending = searchPending.filter { it != src.name }
+                        if (r == null) {
+                            searchFailed += 1
+                        } else {
+                            results = results + r
+                        }
+                        searchDone += 1
+                        if (searchDone >= searchTotal) searching = false
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(curSrc?.id, active.size) {
         if (curSrcId != curSrc?.id) {
             curSrcId = curSrc?.id
@@ -260,44 +305,11 @@ fun VideoScreen(
                 if (kw.isEmpty()) {
                     searchGen += 1
                     searched = false
+                    results = emptyList()
                     err = ""
                     return@TextButton
                 }
-                if (active.isEmpty()) {
-                    err = if (sources.isEmpty()) "还没有源，点右上角源管理添加或导入订阅源" else "所有源都关掉了，去源管理打开几个"
-                    return@TextButton
-                }
-                val gen = searchGen + 1
-                searchGen = gen
-                searched = true
-                searching = true
-                err = ""
-                results = emptyList()
-                searchDone = 0
-                searchFailed = 0
-                searchTotal = active.size
-                searchPending = active.map { it.name }
-                // 渐进式：每个源各自一个协程，谁先返回谁的结果先入列表；按历史耗时把快源排前面
-                val ordered = VideoSourceStore.sortByHealth(active, VideoSourceStore.loadHealth(ctx))
-                scope.launch {
-                    ordered.forEach { src ->
-                        launch {
-                            val t0 = System.currentTimeMillis()
-                            val r = VideoSourceStore.search(src, kw)
-                            val dt = System.currentTimeMillis() - t0
-                            if (searchGen != gen) return@launch
-                            if (r != null) VideoSourceStore.recordHealth(ctx, src.id, dt, true)
-                            searchPending = searchPending.filter { it != src.name }
-                            if (r == null) {
-                                searchFailed += 1
-                            } else {
-                                results = results + r
-                            }
-                            searchDone += 1
-                            if (searchDone >= searchTotal) searching = false
-                        }
-                    }
-                }
+                runSearch(kw, 1, false)
             }) { Text("搜索") }
             if (searched) {
                 TextButton(onClick = {
@@ -307,6 +319,24 @@ fun VideoScreen(
                     results = emptyList()
                     err = ""
                 }) { Text("最新") }
+            }
+        }
+        if (!searched && hist.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "最近搜索",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    hist.forEach { k ->
+                        TextButton(onClick = { q = k; runSearch(k, 1, false) }) { Text(k) }
+                    }
+                }
+                TextButton(onClick = { hist = VideoSourceStore.clearSearchHistory(ctx) }) { Text("清空") }
             }
         }
         if (searching) {
@@ -328,12 +358,24 @@ fun VideoScreen(
                 }) { Text("停止等待") }
             }
         } else if (searched) {
-            Text(
-                "$searchTotal 个源查询结束：$searchFailed 个未返回，共 ${results.size} 条结果",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "$searchTotal 个源查询结束：$searchFailed 个未返回，共 ${results.size} 条结果（第 $searchPage 页）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = {
+                    val kw = q.trim()
+                    if (kw.isNotEmpty()) {
+                        searchPage += 1
+                        runSearch(kw, searchPage, true)
+                    }
+                }) { Text("加载更多") }
+            }
         }
         if (err.isNotBlank()) {
             Text(
@@ -720,12 +762,19 @@ private fun VideoDetail(
                 }
             }
             val eps = lines[safeIdx].episodes
-            // 播放某一线路的某一集，并写入观看记忆
-            val playAt: (Int, Episode) -> Unit = { li, e ->
-                val liSafe = li.coerceIn(0, lines.lastIndex)
+            // 学通导航 0.1.73：播放某一线路的某一集 —— 带秒进度续播；整条线路播不了时自动换下一条线路同一集（最多连换 2 次，避免来回打转）
+            fun openLine(liSafe: Int, epIndex: Int, note: String, tryLeft: Int) {
                 val lst = lines[liSafe].episodes
-                val start = lst.indexOf(e).coerceAtLeast(0)
-                VideoSourceStore.saveHistory(ctx, cur.name, liSafe, e.index)
+                if (lst.isEmpty()) return
+                val start = lst.indexOfFirst { it.index == epIndex }.let { if (it < 0) 0 else it }
+                lineIdx = liSafe
+                if (note.isNotBlank()) Toast.makeText(ctx, note, Toast.LENGTH_LONG).show()
+                val h = VideoSourceStore.loadHistory(ctx, cur.name)
+                val resumeMs =
+                    if (h != null && h["line"] == liSafe && h["ep"] == epIndex) (h["ms"] ?: 0).toLong() else 0L
+                VideoSourceStore.saveHistory(ctx, cur.name, liSafe, epIndex, resumeMs)
+                val nextLine =
+                    if (tryLeft > 0) lines.indices.firstOrNull { it != liSafe && probe[it] != false } ?: -1 else -1
                 PreviewLauncher.openMedia(
                     items = lst.map { ep ->
                         PreviewMedia(
@@ -737,9 +786,17 @@ private fun VideoDetail(
                         )
                     },
                     startIndex = start,
-                    title = cur.name
+                    title = cur.name,
+                    startPositionMs = resumeMs,
+                    onPosition = { _, ms -> if (ms >= 5000) VideoSourceStore.savePosition(ctx, cur.name, ms) },
+                    onAllFailed = {
+                        if (nextLine >= 0) {
+                            openLine(nextLine, epIndex, "「" + lines[liSafe].name + "」播不了，已自动换到「" + lines[nextLine].name + "」", tryLeft - 1)
+                        }
+                    }
                 )
             }
+            val playAt: (Int, Episode) -> Unit = { li, e -> openLine(li.coerceIn(0, lines.lastIndex), e.index, "", 2) }
             val hist = remember(cur.name) { VideoSourceStore.loadHistory(ctx, cur.name) }
             if (hist != null) {
                 val hLine = (hist["line"] ?: 0).coerceIn(0, lines.lastIndex)
@@ -748,7 +805,11 @@ private fun VideoDetail(
                     TextButton(onClick = {
                         lineIdx = hLine
                         playAt(hLine, hEp)
-                    }) { Text("接着上次看：${lines[hLine].name} 第 ${hEp.index + 1} 集（${hEp.name}）") }
+                    }) {
+                        val hms = (hist?.get("ms") ?: 0) / 1000
+                        val hmsTxt = if (hms >= 5) " 已看至 " + (hms / 60).toString().padStart(2, '0') + ":" + (hms % 60).toString().padStart(2, '0') else ""
+                        Text("接着上次看：${lines[hLine].name} 第 ${hEp.index + 1} 集（${hEp.name}）$hmsTxt")
+                    }
                 }
             }
             if (!probing && probe.isNotEmpty() && probe.values.none { it }) {

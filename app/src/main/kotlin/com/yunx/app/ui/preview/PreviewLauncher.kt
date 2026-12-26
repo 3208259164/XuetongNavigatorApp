@@ -62,7 +62,13 @@ data class PreviewRequest(
      *   而下载还要 `fileName` / 合轨音轨等 —— 让调用方（结果页）拿着下标回自己那份列表取原始条目，
      *   两边都不必为了对方改自己的数据模型。网盘预览不传它，于是网盘预览页没有下载按钮（行为不变）。
      */
-    val onDownload: ((Int) -> Unit)? = null
+    val onDownload: ((Int) -> Unit)? = null,
+    /** 起播位置（毫秒）：影视聚合「接着上次看」带进度续播，0 表示从头播 */
+    val startPositionMs: Long = 0,
+    /** 播放位置回报（约每 3 秒一次）：参数是 (媒体下标, 当前毫秒) */
+    val onPosition: ((Int, Long) -> Unit)? = null,
+    /** 整条列表都播放失败时回调：影视聚合用来自动换到下一条线路 */
+    val onAllFailed: (() -> Unit)? = null
 )
 
 /**
@@ -83,7 +89,10 @@ object PreviewLauncher {
         items: List<PreviewMedia>,
         startIndex: Int = 0,
         title: String = "",
-        onDownload: ((Int) -> Unit)? = null
+        onDownload: ((Int) -> Unit)? = null,
+        startPositionMs: Long = 0,
+        onPosition: ((Int, Long) -> Unit)? = null,
+        onAllFailed: (() -> Unit)? = null
     ) {
         val valid = items.filter { it.url.isNotBlank() }
         if (valid.isEmpty()) return
@@ -91,7 +100,10 @@ object PreviewLauncher {
             media = valid,
             startIndex = startIndex.coerceIn(0, valid.lastIndex),
             title = title,
-            onDownload = onDownload
+            onDownload = onDownload,
+            startPositionMs = startPositionMs,
+            onPosition = onPosition,
+            onAllFailed = onAllFailed
         )
     }
 

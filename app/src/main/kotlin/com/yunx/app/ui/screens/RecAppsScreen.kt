@@ -53,6 +53,8 @@ private data class RecApp(
     val owner: String = "",
     val repo: String = "",
     val fdroidPkg: String = "",
+    /** 已装检测用的包名（0.1.73） */
+    val pkg: String = "",
     val pick: (String) -> Boolean = { it.endsWith(".apk", true) && !it.contains("source", true) }
 )
 
@@ -64,7 +66,8 @@ private val recApps: List<RecApp> = listOf(
         name = "Olib 电子书",
         desc = "第三方电子书客户端，界面简洁、支持文字与翻页（约 110MB，装后自行使用）。",
         owner = "shiyi-0x7f",
-        repo = "olib-mobile"
+        repo = "olib-mobile",
+        pkg = "com.open_library.app"
     ),
     RecApp(
         id = "neo",
@@ -72,19 +75,22 @@ private val recApps: List<RecApp> = listOf(
         desc = "F-Droid 开源仓库的现代客户端，界面漂亮、可看应用更新。",
         owner = "NeoApplications",
         repo = "Neo-Store",
+        pkg = "com.machiav3lli.fdroid",
         pick = { n -> n.endsWith(".apk", true) && !n.contains("source", true) && !n.contains("debug", true) }
     ),
     RecApp(
         id = "fdroid",
         name = "F-Droid",
         desc = "开源安卓应用仓库的官方客户端，只收开源应用、可校验签名。",
-        fdroidPkg = "org.fdroid.fdroid"
+        fdroidPkg = "org.fdroid.fdroid",
+        pkg = "org.fdroid.fdroid"
     ),
     RecApp(
         id = "conversations",
         name = "Conversations",
         desc = "开源 XMPP 即时通讯客户端，支持端到端加密，可自建服务器。",
-        fdroidPkg = "eu.siacs.conversations"
+        fdroidPkg = "eu.siacs.conversations",
+        pkg = "eu.siacs.conversations"
     ),
     RecApp(
         id = "fcitx5",
@@ -92,6 +98,7 @@ private val recApps: List<RecApp> = listOf(
         desc = "开源安卓输入法，支持拼音、五笔、双拼等方案；默认选 arm64-v8a 版本（约 45MB）。",
         owner = "fcitx5-android",
         repo = "fcitx5-android",
+        pkg = "org.fcitx.fcitx5.android",
         pick = { n -> n.endsWith(".apk", true) && n.contains("android-") && n.contains("arm64-v8a") && !n.contains("plugin") }
     )
 )
@@ -137,6 +144,22 @@ private suspend fun resolveApp(api: GitHubApi, app: RecApp): Resolved? = withCon
     }.getOrNull()
 }
 
+/** 0.1.73：读已装版本号（未装 / 读不到返回 null） */
+private fun installedVersion(ctx: android.content.Context, pkg: String): String? = runCatching {
+    if (pkg.isBlank()) return@runCatching null
+    @Suppress("DEPRECATION")
+    ctx.packageManager.getPackageInfo(pkg, 0).versionName?.takeIf { it.isNotBlank() }
+}.getOrNull()
+
+private fun normVer(v: String): String = v.trim().trimStart('v', 'V')
+
+/** 两个版本号是否视为同一版（相等或互相包含即算；tag 里常带 v 前缀/后缀） */
+private fun sameVer(a: String, b: String): Boolean {
+    val x = normVer(a); val y = normVer(b)
+    if (x.isEmpty() || y.isEmpty()) return false
+    return x == y || x.contains(y) || y.contains(x)
+}
+
 private fun fmtBytes(size: Long): String = when {
     size <= 0L -> ""
     size >= 1024L * 1024L -> String.format("%.1fMB", size / 1024.0 / 1024.0)
@@ -149,11 +172,13 @@ fun RecAppsScreen(onBack: () -> Unit, onInstallApk: (url: String, fileName: Stri
     val ctx = LocalContext.current
     val api = remember { GitHubApi(tokenProvider = { GitHubTokenStore.getToken(ctx) }) }
     var states by remember { mutableStateOf<Map<String, Resolved?>>(emptyMap()) }
+    var installed by remember { mutableStateOf<Map<String, String?>>(emptyMap()) }
     var tick by remember { mutableStateOf(0) }
 
     BackHandler(enabled = true) { onBack() }
 
     LaunchedEffect(tick) {
+        installed = recApps.associate { it.id to installedVersion(ctx, it.pkg) }
         states = emptyMap()
         coroutineScope {
             recApps.forEach { app ->
@@ -210,6 +235,29 @@ fun RecAppsScreen(onBack: () -> Unit, onInstallApk: (url: String, fileName: Stri
                             color = if (status.second) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp)
                         )
+                        // 0.1.73：已装检测 —— 已装显示本机版本，并与线上最新版比对给「可更新 / 已是最新」
+                        val inst = installed[app.id]
+                        if (inst != null) {
+                            val upToDate = resolved != null && sameVer(inst, resolved.version)
+                            Text(
+                                when {
+                                    resolved == null -> "已安装 v$inst"
+                                    upToDate -> "已安装 v$inst · 已是最新"
+                                    else -> "已安装 v$inst · 可更新到 ${resolved.version}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (resolved != null && !upToDate) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                    val btnText = when {
+                        resolved == null -> "…"
+                        inst == null -> "下载安装"
+                        sameVer(inst, resolved.version) -> "重新下载"
+                        else -> "更新"
                     }
                     TextButton(
                         enabled = resolved != null,
@@ -218,7 +266,7 @@ fun RecAppsScreen(onBack: () -> Unit, onInstallApk: (url: String, fileName: Stri
                             onInstallApk(r.url, r.fileName)
                             Toast.makeText(ctx, "已加入下载：${app.name}，完成后自动打开安装器", Toast.LENGTH_SHORT).show()
                         }
-                    ) { Text(if (resolved != null) "下载安装" else "…") }
+                    ) { Text(btnText) }
                 }
                 HorizontalDivider()
             }

@@ -105,6 +105,8 @@ import com.yunx.app.ui.rememberGlobalSnackbarHostState
 import com.yunx.app.util.AppStrings
 import java.net.URI
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -256,9 +258,14 @@ private fun MediaPager(
                     active = page == pagerState.currentPage,
                     onFullscreenChanged = onFullscreenChanged,
                     modifier = Modifier.fillMaxSize(),
+                    // 学通导航 0.1.73：首播页带上次进度续播；每页把播放位置回报给调用方（影视聚合用来记秒进度）
+                    startPositionMs = if (page == request.startIndex) request.startPositionMs else 0L,
+                    onPosition = request.onPosition?.let { cb -> { ms: Long -> cb(page, ms) } },
                     onError = {
                         val failed = failedPages + page
                         failedPages = failed
+                        // 全部集都失败：通知调用方（影视聚合据此自动换下一条线路）
+                        if (failed.size >= media.size) request.onAllFailed?.invoke()
                         if (page < media.lastIndex && (page + 1) !in failed) {
                             playErrMsg = "第 ${page + 1} 集播放失败，已自动切到第 ${page + 2} 集"
                             scope.launch { pagerState.animateScrollToPage(page + 1) }
@@ -466,7 +473,11 @@ internal fun MediaPlayerPane(
     /** 内联（结果页）用：不给全屏按钮 —— 全屏要宿主页面配合，内联场景没有对应 UI */
     allowFullscreen: Boolean = true,
     /** 播放失败时回调（影视聚合用来提示并自动切下一集）；不传时保持原来的 snackbar 提示 */
-    onError: (() -> Unit)? = null
+    onError: (() -> Unit)? = null,
+    /** 起播位置（毫秒）：>0 时在 prepare 前 seekTo（影视聚合续播用） */
+    startPositionMs: Long = 0,
+    /** 播放位置回报（每 3 秒一次，单位毫秒） */
+    onPosition: ((Long) -> Unit)? = null
 ) {
     val context = LocalContext.current
     // 换媒体就换播放器：`remember(media.url)` 之外的重组不会重建，翻页时旧实例随组合销毁（见下 release）
@@ -513,7 +524,17 @@ internal fun MediaPlayerPane(
         } else {
             player.setMediaItem(MediaItem.fromUri(media.url))
         }
+        // 学通导航 0.1.73：续播 —— prepare 前跳到上次位置（ExoPlayer 支持 prepare 前 seekTo 作为初始位置）
+        if (startPositionMs > 0) player.seekTo(startPositionMs)
         player.prepare()
+    }
+    // 学通导航 0.1.73：每 3 秒把当前播放位置回报给调用方
+    LaunchedEffect(player, onPosition != null) {
+        val cb = onPosition ?: return@LaunchedEffect
+        while (isActive) {
+            delay(3000)
+            runCatching { cb(player.currentPosition) }
+        }
     }
     // 只有当前页在播：翻到别的媒体时先停住（页面被移出组合时上面的 release 会接手）
     LaunchedEffect(player, active) {
