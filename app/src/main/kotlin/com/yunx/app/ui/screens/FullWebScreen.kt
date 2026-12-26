@@ -45,10 +45,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.yunx.app.data.book.NET_HOOK_JS
+import com.yunx.app.data.book.NetJsBridge
+import com.yunx.app.data.book.NetRecorder
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit) {
+fun FullWebScreen(url: String, record: Boolean = false, onClose: (lastUrl: String) -> Unit) {
     val ctx = LocalContext.current
     var progress by remember { mutableStateOf(0) }
     var lastUrl by remember { mutableStateOf(url) }
@@ -105,11 +108,23 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit) {
                         override fun doUpdateVisitedHistory(view: WebView?, u: String?, isReload: Boolean) {
                             if (!u.isNullOrBlank()) lastUrl = u
                         }
+
+                        override fun onPageCommitVisible(view: WebView?, u: String?) {
+                            if (record) view?.evaluateJavascript(NET_HOOK_JS, null)
+                        }
+
+                        override fun onPageFinished(view: WebView?, u: String?) {
+                            if (record) view?.evaluateJavascript(NET_HOOK_JS, null)
+                        }
                     }
                     webChromeClient = object : WebChromeClient() {
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                             progress = newProgress
                         }
+                    }
+                    if (record) {
+                        NetRecorder.clear()
+                        addJavascriptInterface(NetJsBridge(), "YZNetLog")
                     }
                     webRef = this
                     loadUrl(url)

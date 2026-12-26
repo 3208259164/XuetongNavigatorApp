@@ -188,6 +188,15 @@ object SiteAuthStore {
         return cookieFor(ctx, site.id)
     }
 
+    /** 首次进入是否已看过「登录教程」弹窗（0.1.83） */
+    fun tutSeen(ctx: Context): Boolean = runCatching {
+        prefs(ctx).getBoolean("tut_seen", false)
+    }.getOrDefault(false)
+
+    fun markTutSeen(ctx: Context) {
+        runCatching { prefs(ctx).edit().putBoolean("tut_seen", true).apply() }
+    }
+
     fun clearCookies(ctx: Context, id: String) {
         runCatching { prefs(ctx).edit().remove(KEY_CK + id).apply() }
         save(ctx, load(ctx).map { if (id == it.id) it.copy(savedAt = 0L) else it }.toList())

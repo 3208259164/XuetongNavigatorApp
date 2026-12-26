@@ -208,8 +208,12 @@ object BookParsers {
     fun parseCustomList(raw: String, src: CustomBookSource): List<BookHit>? {
         if (raw.trimStart().startsWith("<")) return null // 返回 HTML 的不是 JSON 接口
         return runCatching {
-            val root = JSONObject(raw)
-            val arr = com.yunx.app.data.hot.HotConfig.pickList(root, src.listPath.ifBlank { "data[]" })
+            // 0.1.83：响应根是 JSON 数组时（探测会给出 __root[]），先包成 {"__root": [...]} 再走同一套路径解析
+            val t = raw.trim()
+            val rootArr = t.startsWith("[")
+            val root = if (rootArr) JSONObject().put("__root", org.json.JSONArray(t)) else JSONObject(t)
+            val path = src.listPath.ifBlank { if (rootArr) "__root[]" else "data[]" }
+            val arr = com.yunx.app.data.hot.HotConfig.pickList(root, path)
             val out = ArrayList<BookHit>()
             for (o in arr) {
                 val title = com.yunx.app.data.hot.HotConfig.pick(o, src.titleField.ifBlank { "title" }).trim()
