@@ -38,6 +38,8 @@ jobs:
           ls -l "$RUNNER_TEMP/xuetong-nav.jks"
 
       - name: Run JVM unit tests
+        env:
+          YUNX_USE_MIRROR: "false"
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build release APK
