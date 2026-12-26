@@ -4,7 +4,7 @@
  * 插件就是一个 .js 文件，头部是油猴格式的元数据块：
  *   // ==UserScript==
  *   // @name 示例
- *   // @match *://example.com/*
+ *   // @match *://example.com/<path>
  *   // @grant GM_getValue
  *   // @run-at document-end
  *   // ==/UserScript==
