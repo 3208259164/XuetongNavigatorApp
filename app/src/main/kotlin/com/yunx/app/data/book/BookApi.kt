@@ -14,8 +14,10 @@ package com.yunx.app.data.book
 import com.yunx.app.data.network.HttpClients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
@@ -67,7 +69,7 @@ object BookApi {
         val req = Request.Builder().url(url)
             .header("User-Agent", UA)
             .header("Accept", "application/json, text/plain, */*")
-            .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/x-www-form-urlencoded"), body))
+            .post(body.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
         headers.forEach { (k, v) -> req.header(k, v) }
         client.newCall(req.build()).execute().use { resp ->
             if (!resp.isSuccessful) return@use null
