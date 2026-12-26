@@ -48,29 +48,43 @@ import com.yunx.app.ui.nav.WebViewActivity
 @Composable
 fun HotListScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val platforms = HotApi.platforms
+    // 0.1.75：平台列表来自配置（远端 tools/hot-platforms.json 可改，拉不到用内置默认）
+    var platforms by remember { mutableStateOf(HotApi.loadPlatforms(ctx)) }
     var idx by remember { mutableStateOf(0) }
     var tick by remember { mutableStateOf(0) }
     val cache = remember { mutableStateOf<Map<String, List<HotItem>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
 
-    val cur = platforms[idx.coerceIn(0, platforms.lastIndex)]
-    val list = cache.value[cur.id]
+    val cur = platforms.getOrNull(idx.coerceIn(0, (platforms.size - 1).coerceAtLeast(0)))
+    val list = cur?.let { cache.value[it.id] }
+
+    // 进页面时后台刷新一次远端配置（12 小时一次）；有更新就换平台列表
+    LaunchedEffect(Unit) {
+        val changed = runCatching { HotApi.refreshConfig(ctx) }.getOrDefault(false)
+        if (changed) {
+            val np = HotApi.loadPlatforms(ctx)
+            if (np.isNotEmpty()) {
+                platforms = np
+                if (idx >= np.size) idx = 0
+            }
+        }
+    }
 
     BackHandler(enabled = true) { onBack() }
 
-    LaunchedEffect(cur.id, tick) {
+    LaunchedEffect(cur?.id, tick) {
+        val c = cur ?: return@LaunchedEffect
         loading = true
         err = ""
-        val res = HotApi.fetch(cur.id)
+        val res = HotApi.fetch(ctx, c.id)
         if (res == null) {
-            err = if (cache.value[cur.id] != null) "「${cur.name}」刷新失败（接口不可达或改版），下面显示的是上次成功加载的榜单"
-            else "「${cur.name}」榜单加载失败：接口不可达或改版了，稍后再试或换个平台看看"
+            err = if (cache.value[c.id] != null) "「${c.name}」刷新失败（接口不可达或改版），下面显示的是上次成功加载的榜单"
+            else "「${c.name}」榜单加载失败：接口不可达或改版了，稍后再试或换个平台看看"
         } else if (res.isEmpty()) {
-            err = "「${cur.name}」没有解析到榜单内容"
+            err = "「${c.name}」没有解析到榜单内容"
         } else {
-            cache.value = cache.value + (cur.id to res)
+            cache.value = cache.value + (c.id to res)
         }
         loading = false
     }
@@ -114,7 +128,7 @@ fun HotListScreen(onBack: () -> Unit) {
                 TextButton(onClick = { tick++ }) { Text("重试") }
             }
         }
-        if (list != null && list.isNotEmpty()) {
+        if (cur != null && list != null && list.isNotEmpty()) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                 item {
                     // TOP 1：大卡片

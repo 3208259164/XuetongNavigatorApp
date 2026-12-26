@@ -54,6 +54,11 @@ fun BlogScreen(onBack: () -> Unit) {
     var cache by remember { mutableStateOf<Map<String, List<BlogItem>>>(emptyMap()) }
     var loading by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
+    // 0.1.75：本地缓存提示 + 已读
+    var cachedTs by remember { mutableStateOf(0L) }
+    var fromCache by remember { mutableStateOf(false) }
+    var forceRefresh by remember { mutableStateOf(false) }
+    var read by remember { mutableStateOf(BlogApi.loadRead(ctx)) }
     var showAdd by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var newUrl by remember { mutableStateOf("") }
@@ -149,13 +154,27 @@ fun BlogScreen(onBack: () -> Unit) {
 
     LaunchedEffect(cur?.id, tick) {
         val c = cur ?: return@LaunchedEffect
+        // 先把本地缓存秒显示出来（没有内存态时读磁盘），再去联网比对更新
+        if (cache[c.id] == null) {
+            val ci = BlogApi.cachedItems(ctx, c.id)
+            if (ci != null) {
+                cache = cache + (c.id to ci)
+                cachedTs = BlogApi.cachedTs(ctx, c.id)
+                fromCache = true
+            }
+        }
         loading = true
         err = ""
-        val res = BlogApi.fetch(c)
+        val res = BlogApi.fetch(ctx, c, force = forceRefresh)
+        forceRefresh = false
         if (res == null) {
             err = "「${c.name}」加载失败：站点连不上、改版了，或这个 RSS 地址不是有效订阅源"
+            fromCache = cache[c.id] != null
+            cachedTs = BlogApi.cachedTs(ctx, c.id)
         } else {
-            cache = cache + (c.id to res)
+            cache = cache + (c.id to res.items)
+            fromCache = res.fromCache
+            cachedTs = res.ts
         }
         loading = false
     }
@@ -169,7 +188,7 @@ fun BlogScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { tick++ }) { Text("刷新") }
+            TextButton(onClick = { forceRefresh = true; tick++ }) { Text("刷新") }
             TextButton(onClick = { showAdd = true; addMsg = "" }) { Text("订阅") }
         }
         Row(
@@ -184,12 +203,30 @@ fun BlogScreen(onBack: () -> Unit) {
                 )
             }
         }
-        Text(
-            "内容来自第三方软件博客，本页只列标题与摘要，点开用内置浏览器看原文，应用不代下任何安装包。",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "内容来自第三方软件博客，本页只列标题与摘要，点开用内置浏览器看原文，应用不代下任何安装包。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = {
+                val links = list?.map { it.link } ?: emptyList()
+                if (links.isNotEmpty()) read = BlogApi.markRead(ctx, links)
+            }) { Text("全部已读") }
+        }
+        if (fromCache && list != null && cachedTs > 0) {
+            Text(
+                if (loading) "正在检查更新，先显示本地缓存（" + fmtCacheTime(cachedTs) + "）"
+                else "显示的是本地缓存（" + fmtCacheTime(cachedTs) + "），点右上角刷新可重新拉取",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+        }
         if (loading && list == null) {
             Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
                 CircularProgressIndicator()
@@ -209,22 +246,28 @@ fun BlogScreen(onBack: () -> Unit) {
         if (list != null) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(list) { it ->
+                    val isRead = it.link in read
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { openBlogWeb(ctx, it.link) }
+                            .clickable {
+                                read = BlogApi.markRead(ctx, listOf(it.link))
+                                openBlogWeb(ctx, it.link)
+                            }
                             .padding(horizontal = 16.dp, vertical = 10.dp)
                     ) {
                         Text(
                             it.title,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = if (isRead) FontWeight.Normal else FontWeight.Medium,
+                            color = if (isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
                         val meta = buildList {
                             if (it.date.isNotBlank()) add(it.date)
                             add(cur?.name.orEmpty())
+                            if (isRead) add("已读")
                         }.joinToString(" · ")
                         Text(
                             meta,
@@ -248,6 +291,18 @@ fun BlogScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+private fun fmtCacheTime(ts: Long): String {
+    val c = java.util.Calendar.getInstance()
+    c.timeInMillis = ts
+    return String.format(
+        "%02d-%02d %02d:%02d",
+        c.get(java.util.Calendar.MONTH) + 1,
+        c.get(java.util.Calendar.DAY_OF_MONTH),
+        c.get(java.util.Calendar.HOUR_OF_DAY),
+        c.get(java.util.Calendar.MINUTE)
+    )
 }
 
 private fun openBlogWeb(ctx: Context, url: String) {

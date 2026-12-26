@@ -28,11 +28,23 @@ data class BlogSource(
 
 data class BlogItem(val title: String, val link: String, val date: String, val desc: String)
 
+/**
+ * 一次拉取的结果（0.1.75）。
+ * fromCache=true 表示列表来自本地缓存（没到刷新时间、服务器回 304，或联网/解析失败时的兜底）；
+ * ts 是这份列表的落盘时间（毫秒）。
+ */
+data class BlogFetch(val items: List<BlogItem>, val fromCache: Boolean, val ts: Long)
+
 object BlogApi {
     private const val UA =
         "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
     private const val PREFS = "nav_blog"
     private const val KEY = "custom"
+    private const val KEY_CACHE = "cache_"
+    private const val KEY_READ = "read"
+    private const val READ_MAX = 800
+    /** 本地缓存有效期：10 分钟内再进页面直接用缓存，不联网 */
+    private const val CACHE_TTL = 10 * 60 * 1000L
 
     /** 内置源：均为实测能取到列表的地址 */
     val builtins: List<BlogSource> = listOf(
@@ -83,29 +95,130 @@ object BlogApi {
         runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply() }
     }
 
-    private fun httpGet(url: String): String? {
+    private data class HttpRes(val code: Int, val body: String?, val etag: String, val lm: String)
+
+    /** 带条件请求头的 GET：304 时 body 为 null、code=304；网络失败/非 2xx 返回 null */
+    private fun httpGetFull(url: String, etag: String, lastMod: String): HttpRes? {
         return runCatching {
-            val req = Request.Builder().url(url)
+            val b = Request.Builder().url(url)
                 .header("User-Agent", UA)
                 .header("Accept", "application/rss+xml, application/xml, text/xml, text/html, */*")
-                .build()
-            client.newCall(req).execute().use { resp ->
+            if (etag.isNotBlank()) b.header("If-None-Match", etag)
+            if (lastMod.isNotBlank()) b.header("If-Modified-Since", lastMod)
+            client.newCall(b.build()).execute().use { resp ->
+                val e = resp.header("ETag").orEmpty()
+                val l = resp.header("Last-Modified").orEmpty()
+                if (resp.code == 304) return@use HttpRes(304, null, e, l)
                 if (!resp.isSuccessful) return@use null
-                val body = resp.body?.string()
-                // 有些源限制字数或返回非 UTF-8，交给解码器兜底
-                body?.takeIf { it.isNotBlank() }
+                val body = resp.body?.string()?.takeIf { it.isNotBlank() } ?: return@use null
+                HttpRes(resp.code, body, e, l)
             }
         }.getOrNull()
     }
 
-    suspend fun fetch(source: BlogSource): List<BlogItem>? = withContext(Dispatchers.IO) {
-        val raw = httpGet(source.url) ?: return@withContext null
+    // ---------------------------------------------------------------- 缓存 --
+
+    private fun loadCache(ctx: Context, id: String): JSONObject? = runCatching {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CACHE + id, "") ?: ""
+        if (raw.isBlank()) null else JSONObject(raw)
+    }.getOrNull()
+
+    private fun parseItems(arr: JSONArray?): List<BlogItem>? {
+        if (arr == null) return null
+        val out = ArrayList<BlogItem>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val link = o.optString("l")
+            if (link.isBlank()) continue
+            out.add(BlogItem(o.optString("t"), link, o.optString("d"), o.optString("s")))
+        }
+        return out
+    }
+
+    private fun saveCache(ctx: Context, id: String, items: List<BlogItem>, etag: String, lm: String, ts: Long = System.currentTimeMillis()) {
+        val arr = JSONArray()
+        items.forEach {
+            arr.put(JSONObject().put("t", it.title).put("l", it.link).put("d", it.date).put("s", it.desc))
+        }
+        val o = JSONObject().put("items", arr).put("etag", etag).put("lm", lm).put("ts", ts)
         runCatching {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CACHE + id, o.toString()).apply()
+        }
+    }
+
+    /** 本地缓存里的列表（没有返回 null），供进页面先秒显示 */
+    fun cachedItems(ctx: Context, id: String): List<BlogItem>? =
+        parseItems(loadCache(ctx, id)?.optJSONArray("items"))?.takeIf { it.isNotEmpty() }
+
+    fun cachedTs(ctx: Context, id: String): Long = loadCache(ctx, id)?.optLong("ts", 0L) ?: 0L
+
+    /** 清掉某个源的缓存（点「刷新」时用，强制重新联网） */
+    fun clearCache(ctx: Context, id: String) {
+        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CACHE + id).apply() }
+    }
+
+    // ---------------------------------------------------------------- 已读 --
+
+    fun loadRead(ctx: Context): Set<String> = runCatching {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_READ, "") ?: ""
+        if (raw.isBlank()) return@runCatching emptySet()
+        val a = JSONArray(raw)
+        (0 until a.length()).mapNotNull { a.optString(it).takeIf { x -> x.isNotBlank() } }.toSet()
+    }.getOrDefault(emptySet())
+
+    /** 标为已读（保留最近 800 条），返回更新后的已读集合 */
+    fun markRead(ctx: Context, links: Collection<String>): Set<String> {
+        val list = loadRead(ctx).toMutableList()
+        var changed = false
+        for (l in links) {
+            if (l.isBlank()) continue
+            list.remove(l)
+            list.add(l)
+            changed = true
+        }
+        if (!changed) return list.toSet()
+        while (list.size > READ_MAX) list.removeAt(0)
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_READ, arr.toString()).apply() }
+        return list.toSet()
+    }
+
+    // ---------------------------------------------------------------- 拉取 --
+
+    /**
+     * 拉取某个源：先看本地缓存（未满 10 分钟直接用），否则带 ETag / Last-Modified 发条件请求；
+     * 304 说明没更新，直接用缓存并刷新时间戳；联网或解析失败时若有旧缓存就先用旧缓存。
+     */
+    suspend fun fetch(ctx: Context, source: BlogSource, force: Boolean = false): BlogFetch? = withContext(Dispatchers.IO) {
+        val c = loadCache(ctx, source.id)
+        val cached = parseItems(c?.optJSONArray("items"))?.takeIf { it.isNotEmpty() }
+        val oldTs = c?.optLong("ts", 0L) ?: 0L
+        if (!force && cached != null && System.currentTimeMillis() - oldTs < CACHE_TTL) {
+            return@withContext BlogFetch(cached, true, oldTs)
+        }
+        val res = httpGetFull(source.url, c?.optString("etag").orEmpty(), c?.optString("lm").orEmpty())
+        if (res == null) {
+            return@withContext if (cached != null) BlogFetch(cached, true, oldTs) else null
+        }
+        if (res.code == 304 && cached != null) {
+            val etag = res.etag.ifBlank { c?.optString("etag").orEmpty() }
+            val lm = res.lm.ifBlank { c?.optString("lm").orEmpty() }
+            saveCache(ctx, source.id, cached, etag, lm)
+            return@withContext BlogFetch(cached, true, System.currentTimeMillis())
+        }
+        val raw = res.body ?: return@withContext if (cached != null) BlogFetch(cached, true, oldTs) else null
+        val items = runCatching {
             when (source.kind) {
                 "gndown" -> parseGndown(raw)
                 else -> parseRss(raw)
             }
         }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (items == null) {
+            return@withContext if (cached != null) BlogFetch(cached, true, oldTs) else null
+        }
+        saveCache(ctx, source.id, items, res.etag, res.lm)
+        BlogFetch(items, false, System.currentTimeMillis())
     }
 
     // ------------------------------------------------------------------ RSS --
