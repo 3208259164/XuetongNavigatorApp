@@ -91,6 +91,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
+import com.yunx.app.data.book.SiteAuthStore
 import com.yunx.app.data.db.BaiduAccountEntity
 import com.yunx.app.data.db.C139AccountEntity
 import com.yunx.app.data.db.GuangYaAccountEntity
@@ -280,6 +281,8 @@ fun DriveScreen(
     var showILanzouCloud by rememberSaveable { mutableStateOf(false) }
     // 蓝奏云浏览：网盘 Tab 内切换（非全屏）
     var showLanzouCloud by rememberSaveable { mutableStateOf(false) }
+    // 0.1.80：自建站点登录（第 11 页）
+    var showSiteLogin by rememberSaveable { mutableStateOf(false) }
 
     // 网盘账号列表的滚动状态（与 show*Cloud 同在 DriveScreen 生命周期内；AnimatedContent 切页不会丢）
     val accountListState = rememberLazyListState()
@@ -563,6 +566,7 @@ fun DriveScreen(
         showGuangYaCloud -> 8
         showILanzouCloud -> 9
         showLanzouCloud -> 10
+        showSiteLogin -> 11
         else -> 0
     }
     LaunchedEffect(drivePage) { onSubPageChange(drivePage != 0) }
@@ -637,6 +641,7 @@ fun DriveScreen(
             onExit = { showLanzouCloud = false },
             onDownloadStarted = onDownloadStarted
         )
+        11 -> SiteLoginScreen(onBack = { showSiteLogin = false })
             else -> PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = { driveQuotaViewModel.loadAll() },
@@ -695,6 +700,24 @@ fun DriveScreen(
                         onLogin = onVideoLogin,
                         onManage = { showVideoSheet = it },
                         hideUnlogged = hideUnloggedDrives
+                    )
+                }
+                // 0.1.80：自建站点登录（图书馆等需登录的网站；供公版电子书的自定义书源选用）
+                item(key = "site_login_label") {
+                    AccountSectionLabel("站点登录")
+                }
+                item(key = "site_login_entry") {
+                    val siteCount = SiteAuthStore.load(context).size
+                    DriveAccountCard(
+                        account = DriveAccount(
+                            id = "sitelogin",
+                            name = "自建站点登录",
+                            description = if (siteCount > 0) "已保存 $siteCount 个站点，点进去管理登录态"
+                            else "自己添加想登录的网站（如图书馆读者入口），在内置页面登录后读取登录态，供自定义书源选用",
+                            avatarText = "站",
+                            isLoggedIn = siteCount > 0
+                        ),
+                        onClick = { showSiteLogin = true }
                     )
                 }
             }

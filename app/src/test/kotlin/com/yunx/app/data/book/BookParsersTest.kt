@@ -94,4 +94,54 @@ class BookParsersTest {
         assertEquals("英", BookParsers.langName("EN"))
         assertEquals("xx", BookParsers.langName("xx"))
     }
+
+    @Test
+    fun `parseShuge 按 article 切块取标题链接与摘要`() {
+        val html = """
+            <div><article><h2 class='portfolio-grid-title entry-title '><a href='https://www.shuge.org/view/lun_yu/'>论语集说</a></h2>
+            <div class='grid-entry-excerpt entry-content'>《论语集说》是宋代蔡节编撰的集注本。</div></article>
+            <article><h2 class='portfolio-grid-title entry-title '><a href='https://www.shuge.org/view/other/'>其他</a></h2>
+            <div class='grid-entry-excerpt entry-content'>另一本。</div></article></div>
+        """.trimIndent()
+        val list = BookParsers.parseShuge(html)
+        assertEquals(2, list.size)
+        assertEquals(BookApi.SRC_SHUGE, list[0].source)
+        assertEquals("书格", list[0].sourceName)
+        assertEquals("论语集说", list[0].title)
+        assertEquals("https://www.shuge.org/view/lun_yu/", list[0].openUrl)
+        assertTrue(list[0].snippet.startsWith("《论语集说》"))
+    }
+
+    @Test
+    fun `parseMarxists 按别名展开匹配首页链接并补全地址`() {
+        assertEquals(listOf("马克思", "列宁", "斯大林", "毛泽东"), BookParsers.expandMarxQuery("马列"))
+        assertEquals(listOf("我的"), BookParsers.expandMarxQuery("我的"))
+        val html = """<a href="marx/index.htm">马克思</a><a href="lenin/index.htm">列宁</a><a href="other.htm">别的内容</a><a href="https://x.example.com/c">马克思全集</a>"""
+        val list = BookParsers.parseMarxists(html, "马列")
+        assertEquals(3, list.size)
+        assertEquals("马克思", list[0].title)
+        assertEquals("https://marxists.org.cn.incn.me/chinese/marx/index.htm", list[0].openUrl)
+        assertEquals("列宁", list[1].title)
+        assertEquals("https://marxists.org.cn.incn.me/chinese/lenin/index.htm", list[1].openUrl)
+        assertEquals("https://x.example.com/c", list[2].openUrl)
+    }
+
+    @Test
+    fun `parseCustomList 按配置路径取列表并拼链接`() {
+        val src = CustomBookSource(
+            id = "s1", name = "测试书源", searchUrl = "https://api.example.com/search?q={q}",
+            listPath = "data.list[]", titleField = "name", authorField = "author.name",
+            linkField = "bid", linkTpl = "https://example.com/book/{id}"
+        )
+        val raw = """{"data":{"list":[{"name":"书一","author":{"name":"张三"},"bid":"b1"},{"name":"书二","bid":"b2"},{"name":""}]}}"""
+        val list = BookParsers.parseCustomList(raw, src)!!
+        assertEquals(2, list.size)
+        assertEquals("测试书源", list[0].sourceName)
+        assertEquals("书一", list[0].title)
+        assertEquals("张三", list[0].meta)
+        assertEquals("https://example.com/book/b1", list[0].openUrl)
+        assertNull(BookParsers.parseCustomList("<html>不是 JSON</html>", src))
+        // 相对链接补全成 searchUrl 的域名
+        assertEquals("https://api.example.com/x/y", BookParsers.absUrl("https://api.example.com/search?q=1", "/x/y"))
+    }
 }

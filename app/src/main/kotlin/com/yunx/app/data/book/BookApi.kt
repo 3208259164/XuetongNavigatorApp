@@ -36,6 +36,9 @@ data class BookHit(
 object BookApi {
     const val SRC_GUTENBERG = "gutenberg"
     const val SRC_WIKISOURCE = "wikisource"
+    const val SRC_SHUGE = "shuge"
+    const val SRC_MARXISTS = "marxists"
+    const val SRC_CUSTOM = "custom"
 
     private const val UA =
         "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -48,16 +51,69 @@ object BookApi {
             .build()
     }
 
-    private fun get(url: String): String? = runCatching {
+    private fun get(url: String, headers: Map<String, String> = emptyMap()): String? = runCatching {
+        // 调用方自带的 User-Agent / Accept 优先（覆盖默认头要 header 覆盖同名，先设默认再补）
         val req = Request.Builder().url(url)
             .header("User-Agent", UA)
             .header("Accept", "application/json, text/plain, */*")
-            .build()
-        client.newCall(req).execute().use { resp ->
+        headers.forEach { (k, v) -> req.header(k, v) }
+        client.newCall(req.build()).execute().use { resp ->
             if (!resp.isSuccessful) return@use null
             resp.body?.string()?.takeIf { it.isNotBlank() }
         }
     }.getOrNull()
+
+    private fun postForm(url: String, body: String, headers: Map<String, String> = emptyMap()): String? = runCatching {
+        val req = Request.Builder().url(url)
+            .header("User-Agent", UA)
+            .header("Accept", "application/json, text/plain, */*")
+            .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/x-www-form-urlencoded"), body))
+        headers.forEach { (k, v) -> req.header(k, v) }
+        client.newCall(req.build()).execute().use { resp ->
+            if (!resp.isSuccessful) return@use null
+            resp.body?.string()?.takeIf { it.isNotBlank() }
+        }
+    }.getOrNull()
+
+    /** 可达性探测：10 秒内拿到任何 2xx/3xx 响应即视为可达（给海外源置灰用） */
+    suspend fun probe(url: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val probeClient = client.newBuilder().callTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build()
+            val req = Request.Builder().url(url).header("User-Agent", UA).build()
+            probeClient.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+    }
+
+    /** 书格（shuge.org）：古籍影像/PDF，WordPress 搜索页 ?s=关键词 */
+    suspend fun searchShuge(q: String): List<BookHit>? = withContext(Dispatchers.IO) {
+        val kw = URLEncoder.encode(q.trim(), "UTF-8")
+        val raw = get("https://www.shuge.org/?s=$kw") ?: return@withContext null
+        runCatching { BookParsers.parseShuge(raw) }.getOrNull()
+    }
+
+    /** 中文马克思主义文库镜像：在文库首页链接里按标题筛选（含 马列/马恩 等别名展开） */
+    suspend fun searchMarxists(q: String): List<BookHit>? = withContext(Dispatchers.IO) {
+        val raw = get("https://marxists.org.cn.incn.me/chinese/index.html") ?: return@withContext null
+        runCatching { BookParsers.parseMarxists(raw, q) }.getOrNull()
+    }
+
+    /**
+     * 自定义书源：按用户填的搜索地址发请求（GET/POST），可选带某个自建站点登录的 cookie 与自定义请求头。
+     * 返回 null 表示请求失败，空列表表示接口通但没解析出条目。
+     */
+    suspend fun searchCustom(src: CustomBookSource, q: String, page: Int = 1, cookie: String = ""): List<BookHit>? =
+        withContext(Dispatchers.IO) {
+            val url = CustomBookSourceStore.fillUrl(src.searchUrl, q, page)
+            val headers = LinkedHashMap<String, String>()
+            headers.putAll(CustomBookSourceStore.parseHeaders(src.headers))
+            if (cookie.isNotBlank()) headers["Cookie"] = cookie
+            val raw = if (src.method.equals("POST", true)) {
+                postForm(url, CustomBookSourceStore.fillUrl(src.postBody.ifBlank { "q={q}" }, q, page), headers)
+            } else {
+                get(url, headers)
+            } ?: return@withContext null
+            runCatching { BookParsers.parseCustomList(raw, src) }.getOrNull()
+        }
 
     /** 古腾堡（Gutendex）。返回 null 表示接口不可达/解析失败；空列表表示查无此书 */
     suspend fun searchGutendex(q: String, page: Int = 1): List<BookHit>? = withContext(Dispatchers.IO) {

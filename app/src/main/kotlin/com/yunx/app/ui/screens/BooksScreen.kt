@@ -1,9 +1,12 @@
 /*
- * 学通导航 - 公版电子书检索页（0.1.79）
+ * 学通导航 - 公版电子书检索页（0.1.79 上线，0.1.80 扩充）
  *
- * 顶部搜索框 + 源筛选（全部 / 古腾堡 / 维基文库）；
- * 结果两条来源合并显示，每条给「阅读纯文本」（古腾堡有 txt 时，走内置文本阅读页）
- * 与「网页版 / 打开原文」（内置浏览器）。只做检索与跳转，不代存书。
+ * 书源：古腾堡（Gutendex）、中文维基文库（这两个是海外站，进页面先探测可达性，不通就标灰跳过）、
+ * 书格（shuge.org，国内可直连）、中文马克思主义文库镜像（marxists.org.cn.incn.me，国内可直连）、
+ * 以及用户在「书源」里自建的自定义书源（可带「账号 → 自建站点登录」的 cookie）。
+ *
+ * 结果卡片显示标题/作者/来源，点「阅读纯文本」（古腾堡有 txt 时）走内置文本阅读页，
+ * 其余点「打开原文 / 网页版」用内置浏览器（与 WebView 共用 cookie）。
  */
 
 package com.yunx.app.ui.screens
@@ -30,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,13 +47,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.book.BookApi
 import com.yunx.app.data.book.BookHit
+import com.yunx.app.data.book.CustomBookSourceStore
+import com.yunx.app.data.book.SiteAuthStore
 import com.yunx.app.ui.nav.WebViewActivity
 import com.yunx.app.ui.preview.PreviewLauncher
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 private const val BOOK_SRC_ALL = "all"
+
+/** 内置书源：[overseas]=true 的进页面先探测，不通就标灰跳过 */
+private data class BuiltinBookSource(val id: String, val label: String, val overseas: Boolean = false)
+
+private val BUILTIN_SOURCES = listOf(
+    BuiltinBookSource(BookApi.SRC_GUTENBERG, "古腾堡", true),
+    BuiltinBookSource(BookApi.SRC_WIKISOURCE, "维基文库", true),
+    BuiltinBookSource(BookApi.SRC_SHUGE, "书格"),
+    BuiltinBookSource(BookApi.SRC_MARXISTS, "马列文库")
+)
 
 @Composable
 fun BooksScreen(onBack: () -> Unit) {
@@ -57,46 +74,90 @@ fun BooksScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var src by remember { mutableStateOf(BOOK_SRC_ALL) }
+    var customs by remember { mutableStateOf(CustomBookSourceStore.load(ctx)) }
     var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<BookHit>>(emptyList()) }
+    // 探测结果：不可达的源 id 集合（只对海外源探测）
+    var down by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var probing by remember { mutableStateOf(true) }
+    var showSources by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = true) { onBack() }
+    BackHandler(enabled = true) { if (showSources) showSources = false else onBack() }
+
+    // 进页面探测两个海外源（8 秒超时，互不阻塞）
+    LaunchedEffect(Unit) {
+        val d = coroutineScope {
+            val g = async { BookApi.probe("https://gutendex.com/books/?page=1") }
+            val w = async { BookApi.probe("https://zh.wikisource.org/w/api.php?action=query&meta=siteinfo&format=json") }
+            val s = mutableSetOf<String>()
+            if (!g.await()) s.add(BookApi.SRC_GUTENBERG)
+            if (!w.await()) s.add(BookApi.SRC_WIKISOURCE)
+            s
+        }
+        down = d
+        probing = false
+        if (src in d) src = BOOK_SRC_ALL
+    }
+
+    if (showSources) {
+        BookSourceScreen(onBack = {
+            showSources = false
+            customs = CustomBookSourceStore.load(ctx)
+        })
+        return
+    }
 
     val runSearch: () -> Unit = {
         val kw = q.trim()
+        val pick = src
+        val downNow = down
+        val customNow = customs
         if (kw.isEmpty()) {
             err = "先输入书名或作者"
+            note = ""
         } else if (!loading) {
-            val pick = src
             loading = true
             searched = true
             err = ""
+            note = ""
             hits = emptyList()
             scope.launch {
-                val wantG = pick == BOOK_SRC_ALL || pick == BookApi.SRC_GUTENBERG
-                val wantW = pick == BOOK_SRC_ALL || pick == BookApi.SRC_WIKISOURCE
-                val pair = coroutineScope {
-                    val a = if (wantG) async { BookApi.searchGutendex(kw) } else null
-                    val b = if (wantW) async { BookApi.searchWikisource(kw) } else null
-                    (a?.await()) to (b?.await())
+                fun want(id: String): Boolean = (pick == BOOK_SRC_ALL || pick == id) && id !in downNow
+                val skipped = ArrayList<String>()
+                if (pick == BOOK_SRC_ALL) {
+                    if (BookApi.SRC_GUTENBERG in downNow) skipped.add("古腾堡")
+                    if (BookApi.SRC_WIKISOURCE in downNow) skipped.add("维基文库")
                 }
-                val g = pair.first
-                val w = pair.second
+                val results: List<Pair<String, List<BookHit>?>> = coroutineScope {
+                    val tasks = ArrayList<Pair<Deferred<List<BookHit>?>, String>>()
+                    fun add(name: String, id: String, block: suspend () -> List<BookHit>?) {
+                        if (want(id)) tasks.add(async { block() } to name)
+                    }
+                    add("古腾堡", BookApi.SRC_GUTENBERG) { BookApi.searchGutendex(kw) }
+                    add("维基文库", BookApi.SRC_WIKISOURCE) { BookApi.searchWikisource(kw) }
+                    add("书格", BookApi.SRC_SHUGE) { BookApi.searchShuge(kw) }
+                    add("马列文库", BookApi.SRC_MARXISTS) { BookApi.searchMarxists(kw) }
+                    customNow.filter { want(it.id) }.forEach { s ->
+                        tasks.add(
+                            async { BookApi.searchCustom(s, kw, 1, SiteAuthStore.cookieFor(ctx, s.siteId)) } to s.name
+                        )
+                    }
+                    tasks.map { (d, name) -> name to d.await() }
+                }
                 val all = ArrayList<BookHit>()
                 val fails = ArrayList<String>()
-                if (wantG) {
-                    if (g == null) fails.add("古腾堡（国外站，可能超时，稍后再试）") else all.addAll(g)
-                }
-                if (wantW) {
-                    if (w == null) fails.add("维基文库") else all.addAll(w)
+                results.forEach { (name, r) ->
+                    if (r == null) fails.add(name) else all.addAll(r)
                 }
                 hits = all
-                err = if (fails.isNotEmpty()) {
-                    if (all.isEmpty()) fails.joinToString("、") + " 查询失败，稍后再试"
-                    else fails.joinToString("、") + " 查询失败，下面只列了另一个源的结果"
-                } else ""
+                err = if (fails.isNotEmpty()) fails.joinToString("、") + " 查询失败" else ""
+                note = buildList {
+                    if (skipped.isNotEmpty()) add("已跳过当前网络不可达的源：" + skipped.joinToString("、") + "（需要科学上网）")
+                    if (pick in downNow) add("这个源当前网络不可达，需要科学上网")
+                }.joinToString("；")
                 loading = false
             }
         }
@@ -111,6 +172,7 @@ fun BooksScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
+            TextButton(onClick = { showSources = true }) { Text(if (customs.isEmpty()) "书源" else "书源 ${customs.size}") }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -121,7 +183,7 @@ fun BooksScreen(onBack: () -> Unit) {
                 onValueChange = { q = it },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
-                placeholder = { Text("书名或作者，如 红楼梦 / Austen") },
+                placeholder = { Text("书名或作者，如 红楼梦 / 马列 / 论语") },
                 shape = RoundedCornerShape(12.dp)
             )
             TextButton(enabled = !loading, onClick = { runSearch() }) { Text("搜索") }
@@ -130,21 +192,26 @@ fun BooksScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val opts = listOf(
-                BOOK_SRC_ALL to "全部",
-                BookApi.SRC_GUTENBERG to "古腾堡",
-                BookApi.SRC_WIKISOURCE to "维基文库"
-            )
-            opts.forEach { (k, label) ->
+            FilterChip(selected = src == BOOK_SRC_ALL, onClick = { src = BOOK_SRC_ALL }, label = { Text("全部") })
+            BUILTIN_SOURCES.forEach { s ->
+                val off = s.id in down
                 FilterChip(
-                    selected = src == k,
-                    onClick = { src = k },
-                    label = { Text(label) }
+                    selected = src == s.id,
+                    onClick = { src = s.id },
+                    label = { Text(s.label + if (off) " · 不可达" else "") }
+                )
+            }
+            customs.forEach { c ->
+                FilterChip(
+                    selected = src == c.id,
+                    onClick = { src = c.id },
+                    label = { Text(c.name) }
                 )
             }
         }
         Text(
-            "古腾堡计划经 Gutendex 接口检索，以英文公版书为主、也有数百本中文，能拿到 txt 时可在本页直接阅读（只取前 512KB）；中文维基文库搜中文公版古籍与文献，点开用内置浏览器。内容版权状态以各站标注为准，本页只做检索与跳转。",
+            if (probing) "正在检测海外源（古腾堡 / 维基文库）是否可达…"
+            else "古腾堡与维基文库是海外站，当前网络不通时会自动跳过（标「不可达」）；书格、马列文库为国内可直连源；自定义书源在「书源」里添加。点结果卡片的「打开原文 / 网页版」用内置浏览器，会带着你登录过的站点 cookie。",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -153,6 +220,14 @@ fun BooksScreen(onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
                 CircularProgressIndicator()
             }
+        }
+        if (note.isNotBlank()) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
         }
         if (err.isNotBlank()) {
             Row(

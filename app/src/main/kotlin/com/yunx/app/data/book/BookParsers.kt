@@ -102,4 +102,144 @@ object BookParsers {
         }
         out
     }.getOrNull()
+
+    // ---------------------------------------------------------------- 书格 --
+
+    /** 书格（shuge.org）古籍影像站：WordPress 搜索页 ?s=关键词，按 <article> 切块取标题/链接/摘要 */
+    fun parseShuge(html: String): List<BookHit> {
+        val out = ArrayList<BookHit>()
+        val titleRe = Regex("portfolio-grid-title[^>]*>\\s*<a href='([^']+)'[^>]*>([\\s\\S]*?)</a>")
+        val excerptRe = Regex("grid-entry-excerpt[^>]*>([\\s\\S]*?)</div>")
+        for (chunk in html.split("<article").drop(1)) {
+            val m = titleRe.find(chunk) ?: continue
+            val link = m.groupValues[1].trim()
+            val title = stripHtml(m.groupValues[2])
+            if (title.isBlank() || link.isBlank()) continue
+            val snip = excerptRe.find(chunk)?.groupValues?.get(1)?.let { stripHtml(it) }.orEmpty()
+            out.add(
+                BookHit(
+                    source = BookApi.SRC_SHUGE,
+                    sourceName = "书格",
+                    title = title,
+                    meta = "书格 · 古籍影像",
+                    snippet = snip.take(120),
+                    readUrl = "",
+                    openUrl = link,
+                    fileName = ""
+                )
+            )
+            if (out.size >= 30) break
+        }
+        return out
+    }
+
+    // -------------------------------------------------------- 中文马克思主义文库 --
+
+    /** 搜索词展开：搜「马列」等价于搜马克思/列宁/斯大林/毛泽东，「马恩」= 马克思/恩格斯 */
+    private val MARX_ALIAS: Map<String, List<String>> = mapOf(
+        "马列" to listOf("马克思", "列宁", "斯大林", "毛泽东"),
+        "马恩" to listOf("马克思", "恩格斯"),
+        "马恩列" to listOf("马克思", "恩格斯", "列宁"),
+        "马恩列斯" to listOf("马克思", "恩格斯", "列宁", "斯大林")
+    )
+
+    fun expandMarxQuery(q: String): List<String> {
+        val k = q.trim()
+        if (k.isEmpty()) return emptyList()
+        return MARX_ALIAS[k] ?: listOf(k)
+    }
+
+    /**
+     * 中文马克思主义文库镜像（marxists.org.cn.incn.me）：没有全文检索接口，
+     * 这里在文库首页的全部链接里按标题包含关键词筛选（含别名展开），点开是镜像站的栏目/篇目页。
+     */
+    fun parseMarxists(html: String, query: String): List<BookHit> {
+        val keys = expandMarxQuery(query)
+        if (keys.isEmpty()) return emptyList()
+        val out = ArrayList<BookHit>()
+        val seen = HashSet<String>()
+        val base = "https://marxists.org.cn.incn.me/chinese/"
+        val tagRe = Regex("(?is)<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>([\\s\\S]*?)</a>")
+        for (m in tagRe.findAll(html)) {
+            val href = m.groupValues[1].trim()
+            val text = stripHtml(m.groupValues[2])
+            if (text.isBlank() || text.length < 2) continue
+            if (href.startsWith("#") || href.startsWith("javascript", true) || href.startsWith("mailto", true)) continue
+            if (keys.none { text.contains(it) }) continue
+            val abs = when {
+                href.startsWith("http") -> href
+                href.startsWith("/") -> "https://marxists.org.cn.incn.me$href"
+                else -> base + href
+            }
+            if (!seen.add(abs)) continue
+            out.add(
+                BookHit(
+                    source = BookApi.SRC_MARXISTS,
+                    sourceName = "马列文库",
+                    title = text,
+                    meta = "中文马克思主义文库（镜像）",
+                    snippet = "",
+                    readUrl = "",
+                    openUrl = abs,
+                    fileName = ""
+                )
+            )
+            if (out.size >= 30) break
+        }
+        return out
+    }
+
+    // -------------------------------------------------------------- 自定义书源 --
+
+    /** 把相对链接补成绝对地址（相对 searchUrl 的协议+域名） */
+    fun absUrl(base: String, link: String): String {
+        val l = link.trim()
+        if (l.isBlank()) return ""
+        if (l.startsWith("http://") || l.startsWith("https://")) return l
+        val m = Regex("(https?://[^/]+)").find(base) ?: return l
+        val origin = m.groupValues[1]
+        return if (l.startsWith("/")) origin + l else origin + "/" + l
+    }
+
+    /**
+     * 自定义书源：按用户配置的路径解析 JSON 响应列表（路径语法同热榜配置，见 HotConfig.pickList）。
+     * 字段取不到时给空串；解析失败返回 null。
+     */
+    fun parseCustomList(raw: String, src: CustomBookSource): List<BookHit>? {
+        if (raw.trimStart().startsWith("<")) return null // 返回 HTML 的不是 JSON 接口
+        return runCatching {
+            val root = JSONObject(raw)
+            val arr = com.yunx.app.data.hot.HotConfig.pickList(root, src.listPath.ifBlank { "data[]" })
+            val out = ArrayList<BookHit>()
+            for (o in arr) {
+                val title = com.yunx.app.data.hot.HotConfig.pick(o, src.titleField.ifBlank { "title" }).trim()
+                if (title.isBlank()) continue
+                val author = com.yunx.app.data.hot.HotConfig.pick(o, src.authorField).trim()
+                val snip = com.yunx.app.data.hot.HotConfig.pick(o, src.snippetField).trim()
+                val linkVal = com.yunx.app.data.hot.HotConfig.pick(o, src.linkField).trim()
+                val url = when {
+                    src.linkTpl.isNotBlank() -> absUrl(
+                        src.searchUrl,
+                        src.linkTpl.replace("{id}", linkVal).replace("{title}", title)
+                    )
+                    linkVal.isNotBlank() -> absUrl(src.searchUrl, linkVal)
+                    else -> ""
+                }
+                out.add(
+                    BookHit(
+                        source = BookApi.SRC_CUSTOM,
+                        sourceName = src.name,
+                        title = title,
+                        meta = author,
+                        snippet = snip.take(120),
+                        readUrl = "",
+                        openUrl = url,
+                        fileName = ""
+                    )
+                )
+                if (out.size >= 40) break
+            }
+            out
+        }.getOrNull()
+    }
 }
