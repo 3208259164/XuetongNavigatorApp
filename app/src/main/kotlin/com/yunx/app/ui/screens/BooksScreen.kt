@@ -11,8 +11,6 @@
 
 package com.yunx.app.ui.screens
 
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +47,6 @@ import com.yunx.app.data.book.BookApi
 import com.yunx.app.data.book.BookHit
 import com.yunx.app.data.book.CustomBookSourceStore
 import com.yunx.app.data.book.SiteAuthStore
-import com.yunx.app.ui.nav.WebViewActivity
 import com.yunx.app.ui.preview.PreviewLauncher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -84,6 +81,8 @@ fun BooksScreen(onBack: () -> Unit) {
     var down by remember { mutableStateOf<Set<String>>(emptySet()) }
     var probing by remember { mutableStateOf(true) }
     var showSources by remember { mutableStateOf(false) }
+    // 0.1.82：全屏浏览器（打开结果原文用，无 WebViewActivity 的底部盖板）
+    var webUrl by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = true) { if (showSources) showSources = false else onBack() }
 
@@ -107,6 +106,12 @@ fun BooksScreen(onBack: () -> Unit) {
             showSources = false
             customs = CustomBookSourceStore.load(ctx)
         })
+        return
+    }
+
+    val wu = webUrl
+    if (wu != null) {
+        FullWebScreen(url = wu, onClose = { webUrl = null })
         return
     }
 
@@ -142,7 +147,7 @@ fun BooksScreen(onBack: () -> Unit) {
                     add("马列文库", BookApi.SRC_MARXISTS) { BookApi.searchMarxists(kw) }
                     customNow.filter { want(it.id) }.forEach { s ->
                         tasks.add(
-                            async { BookApi.searchCustom(s, kw, 1, SiteAuthStore.cookieFor(ctx, s.siteId)) } to s.name
+                            async { BookApi.searchCustom(s, kw, 1, SiteAuthStore.cookieForUrl(ctx, s.searchUrl, s.siteId)) } to s.name
                         )
                     }
                     tasks.map { (d, name) -> name to d.await() }
@@ -295,7 +300,7 @@ fun BooksScreen(onBack: () -> Unit) {
                                 }) { Text("阅读纯文本") }
                             }
                             if (b.openUrl.isNotBlank()) {
-                                TextButton(onClick = { openBookWeb(ctx, b.openUrl, b.sourceName) }) {
+                                TextButton(onClick = { webUrl = b.openUrl }) {
                                     Text(if (b.readUrl.isNotBlank()) "网页版" else "打开原文")
                                 }
                             }
@@ -306,17 +311,4 @@ fun BooksScreen(onBack: () -> Unit) {
             }
         }
     }
-}
-
-private fun openBookWeb(ctx: Context, url: String, from: String) {
-    if (url.isBlank()) return
-    val i = Intent(ctx, WebViewActivity::class.java).apply {
-        putExtra(WebViewActivity.EXTRA_URL, url)
-        putExtra(WebViewActivity.EXTRA_NAME, "公版电子书")
-        putExtra(WebViewActivity.EXTRA_CAT, "工具")
-        putExtra(WebViewActivity.EXTRA_SUB, from)
-        putExtra(WebViewActivity.EXTRA_DESC, "电子书检索")
-        putExtra(WebViewActivity.EXTRA_STATUS, "ok")
-    }
-    runCatching { ctx.startActivity(i) }
 }

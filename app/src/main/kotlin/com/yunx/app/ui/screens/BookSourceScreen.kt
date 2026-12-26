@@ -106,7 +106,7 @@ fun BookSourceScreen(onBack: () -> Unit) {
             if (sites.isNotEmpty()) {
                 Text("登录态（可选）", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = siteId.isBlank(), onClick = { siteId = "" }, label = { Text("不带") })
+                    FilterChip(selected = siteId.isBlank(), onClick = { siteId = "" }, label = { Text("自动（按域名匹配）") })
                     sites.forEach { s ->
                         FilterChip(
                             selected = siteId == s.id,
@@ -210,7 +210,10 @@ fun BookSourceScreen(onBack: () -> Unit) {
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             list.forEach { s ->
-                val site = sites.firstOrNull { it.id == s.siteId }
+                // 0.1.82：没指定站点时按搜索地址域名自动匹配（SiteAuthStore.matchSite）
+                val site = if (s.siteId.isNotBlank()) sites.firstOrNull { it.id == s.siteId }
+                else SiteAuthStore.matchSite(sites, s.searchUrl)
+                val auto = s.siteId.isBlank() && site != null
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -220,7 +223,7 @@ fun BookSourceScreen(onBack: () -> Unit) {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            s.method + (if (site != null) " · 登录态：" + site.name else ""),
+                            s.method + (if (site != null) " · 登录态：" + site.name + (if (auto) "（自动）" else "") else ""),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )

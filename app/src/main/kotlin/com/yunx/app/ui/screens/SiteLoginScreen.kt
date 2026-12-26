@@ -1,18 +1,16 @@
 /*
- * 学通导航 - 自建站点登录页（0.1.80）
+ * 学通导航 - 自建站点登录页（0.1.80 起；0.1.82 改为云盘账号式：自动抓取 + 多域）
  *
- * 用户在账号页进来，自己添加一个站点（图书馆读者入口、想登录的内置浏览器站点等）：
- * 「去登录」→ 内置浏览器打开该站官方登录页，用户自己在页面里完成登录；
- * 返回后点「读取登录态」→ CookieManager 读该域 cookie 存到本机私有 prefs，之后自定义书源请求会带上它。
+ * 用户自己添加一个站点 → 点「去登录」→ 全屏浏览器（FullWebScreen）打开该站，用户本人登录 →
+ * 关闭浏览器回来时自动读 cookie（不用手点），并把这次实际停留过的域名记进站点（域名轮换也能读到）。
+ * 之后自定义书源按域名自动带上该站 cookie（见 SiteAuthStore.cookieForUrl）。
  * App 不保存账号密码、不做登录表单。
  */
 
 package com.yunx.app.ui.screens
 
 import android.content.Context
-import android.content.Intent
 import android.webkit.CookieManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,10 +38,38 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.book.CustomSite
 import com.yunx.app.data.book.SiteAuthStore
-import com.yunx.app.ui.nav.WebViewActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/**
+ * 读 cookie：把站点所有已知域 + 这次最后停留地址都试一遍，合并成一个 cookie 串。
+ * 读到就保存，并把「读到 cookie 的域名」补记进站点（域名轮换后下次也能读到）。
+ * 返回合并后的 cookie 串（读不到返回空串）。
+ */
+private fun harvestCookies(ctx: Context, site: CustomSite, lastUrl: String): String {
+    val urls = LinkedHashSet<String>()
+    urls.add(site.homeUrl)
+    if (site.loginUrl.isNotBlank()) urls.add(site.loginUrl)
+    if (lastUrl.isNotBlank()) urls.add(lastUrl)
+    site.allHosts().forEach { h -> urls.add("https://$h/") }
+    val cm = CookieManager.getInstance()
+    val parts = ArrayList<String>()
+    val hostsWithCookie = ArrayList<String>()
+    urls.forEach { u ->
+        val ck = runCatching { cm.getCookie(u) }.getOrNull().orEmpty()
+        if (ck.isNotBlank()) {
+            parts.add(ck)
+            SiteAuthStore.hostOf(u).takeIf { it.isNotBlank() }?.let { hostsWithCookie.add(it) }
+        }
+    }
+    val merged = SiteAuthStore.mergeCookies(parts)
+    if (merged.isBlank()) return ""
+    SiteAuthStore.saveCookies(ctx, site.id, merged)
+    SiteAuthStore.addHosts(ctx, site.id, hostsWithCookie)
+    runCatching { cm.flush() }
+    return merged
+}
 
 @Composable
 fun SiteLoginScreen(onBack: () -> Unit) {
@@ -54,6 +80,23 @@ fun SiteLoginScreen(onBack: () -> Unit) {
     var home by remember { mutableStateOf("") }
     var loginUrl by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
+    // 正在全屏登录的站点（非空时整屏切到 FullWebScreen）
+    var webSite by remember { mutableStateOf<CustomSite?>(null) }
+
+    val ws = webSite
+    if (ws != null) {
+        FullWebScreen(url = ws.startUrl, onClose = { lastUrl ->
+            val merged = harvestCookies(ctx, ws, lastUrl)
+            webSite = null
+            sites = SiteAuthStore.load(ctx)
+            msg = if (merged.isBlank()) {
+                "已关闭浏览器，但没读到 cookie：确认已在页面里登录成功再返回"
+            } else {
+                "已自动保存「${ws.name}」的登录态（cookie ${merged.length} 字符）"
+            }
+        })
+        return
+    }
 
     BackHandler(enabled = true) { if (showAdd) showAdd = false else onBack() }
 
@@ -69,18 +112,18 @@ fun SiteLoginScreen(onBack: () -> Unit) {
                 )
             }
             Text(
-                "填你想登录的网站（例如图书馆读者入口）。登录在内置浏览器里由你本人完成，App 不保存账号密码，只在你点「读取登录态」时保存该站 cookie；自定义书源可以选用这份登录态。",
+                "填你想登录的网站（例如图书馆读者入口）。点「去登录」后用全屏浏览器打开，你自己登录，关掉浏览器时自动保存登录态；App 不保存账号密码。之后自定义书源按域名自动带上这份登录态。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = name, onValueChange = { name = it }, singleLine = true,
-                placeholder = { Text("名称（如 国家数字图书馆）") },
+                placeholder = { Text("名称（如 我的图书馆）") },
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
             OutlinedTextField(
                 value = home, onValueChange = { home = it }, singleLine = true,
-                placeholder = { Text("站点地址，如 https://read.nlc.cn/") },
+                placeholder = { Text("站点地址，如 https://example.com/") },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
             OutlinedTextField(
@@ -124,7 +167,7 @@ fun SiteLoginScreen(onBack: () -> Unit) {
             TextButton(onClick = { showAdd = true; msg = "" }) { Text("添加") }
         }
         Text(
-            "点「去登录」在内置浏览器里打开该站官方登录页，你自己登录完回来点「读取登录态」，cookie 存在本机，供自定义书源选用。App 不保存账号密码。",
+            "点「去登录」用全屏浏览器打开该站，你登录完关掉浏览器时会自动读取并保存登录态（换过域名也能读到，会记住实际登录的域）。App 不保存账号密码。",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -149,16 +192,14 @@ fun SiteLoginScreen(onBack: () -> Unit) {
             items(sites, key = { it.id }) { s ->
                 SiteRow(
                     site = s,
-                    onLogin = { openSiteLoginWeb(ctx, s) },
+                    onLogin = { webSite = s; msg = "" },
                     onRead = {
-                        val ck = runCatching { CookieManager.getInstance().getCookie(s.homeUrl) }.getOrNull().orEmpty()
-                        if (ck.isBlank()) {
-                            msg = "没读到登录 cookie：先在打开的页面里完成登录，再回来点「读取登录态」"
+                        val merged = harvestCookies(ctx, s, "")
+                        sites = SiteAuthStore.load(ctx)
+                        msg = if (merged.isBlank()) {
+                            "没读到登录 cookie：先点「去登录」在页面里完成登录，再回来读"
                         } else {
-                            val ok = SiteAuthStore.saveCookies(ctx, s.id, ck)
-                            runCatching { CookieManager.getInstance().flush() }
-                            sites = SiteAuthStore.load(ctx)
-                            msg = if (ok) "已保存「${s.name}」的登录态（cookie ${ck.length} 字符）" else "保存失败"
+                            "已保存「${s.name}」的登录态（cookie ${merged.length} 字符）"
                         }
                     },
                     onClear = {
@@ -210,6 +251,16 @@ private fun SiteRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp)
         )
+        val hosts = site.allHosts()
+        if (hosts.size > 1) {
+            Text(
+                "已知域：" + hosts.joinToString("、"),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (site.loggedIn && site.savedAt > 0) {
             Text(
                 "读取时间：" + SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(site.savedAt)),
@@ -224,18 +275,4 @@ private fun SiteRow(
             TextButton(onClick = onDelete) { Text("删除") }
         }
     }
-}
-
-private fun openSiteLoginWeb(ctx: Context, site: CustomSite) {
-    val i = Intent(ctx, WebViewActivity::class.java).apply {
-        putExtra(WebViewActivity.EXTRA_URL, site.startUrl)
-        putExtra(WebViewActivity.EXTRA_NAME, site.name)
-        putExtra(WebViewActivity.EXTRA_CAT, "账号")
-        putExtra(WebViewActivity.EXTRA_SUB, "站点登录")
-        putExtra(WebViewActivity.EXTRA_DESC, "自建站点登录")
-        putExtra(WebViewActivity.EXTRA_STATUS, "ok")
-    }
-    runCatching {
-        ctx.startActivity(i)
-    }.onFailure { Toast.makeText(ctx, "打不开内置浏览器", Toast.LENGTH_SHORT).show() }
 }

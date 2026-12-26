@@ -47,4 +47,21 @@ class CustomBookSourceTest {
         assertEquals("", SiteAuthStore.hostOf(""))
         assertFalse(SiteAuthStore.hostOf("not a url").contains(" "))
     }
+
+    @Test
+    fun `mergeCookies 同名覆盖、不同名保留`() {
+        assertEquals("a=1; b=3; c=4", SiteAuthStore.mergeCookies(listOf("a=1; b=2", "b=3; c=4")))
+        assertEquals("x=y", SiteAuthStore.mergeCookies(listOf("x=y", "")))
+        assertEquals("", SiteAuthStore.mergeCookies(listOf("坏行", "")))
+    }
+
+    @Test
+    fun `matchSite 按首页域与已知域匹配站点`() {
+        val s = CustomSite(id = "s1", name = "站一", homeUrl = "https://zh.101sun.ru/", hosts = listOf("zh.101sun.ru", "zh.fuckanthropic.ru"))
+        assertEquals(2, s.allHosts().size)
+        assertEquals("s1", SiteAuthStore.matchSite(listOf(s), "https://zh.fuckanthropic.ru/book/1")?.id)
+        assertEquals("s1", SiteAuthStore.matchSite(listOf(s), "https://zh.101sun.ru/")?.id)
+        assertEquals(null, SiteAuthStore.matchSite(listOf(s), "https://other.example.com/"))
+        assertEquals(null, SiteAuthStore.matchSite(listOf(s), ""))
+    }
 }
