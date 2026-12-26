@@ -155,6 +155,9 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     testImplementation("junit:junit:4.13.2")
+    // 0.1.76：JVM 单测要真解析 JSON。unitTests.isReturnDefaultValues=true 时 android.jar 里的 org.json 是空壳（返回 null），
+    // 加一份真实现放到测试 classpath 上，纯解析函数的单测才能断言内容（只影响单测，不进 APK）。
+    testImplementation("org.json:json:20231013")
     // 设置页目录选择器仪器测试：runner / JUnit 集成；Compose 测试库版本对齐现有 BOM
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

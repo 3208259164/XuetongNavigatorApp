@@ -37,6 +37,9 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/xuetong-nav.jks"
           ls -l "$RUNNER_TEMP/xuetong-nav.jks"
 
+      - name: Run JVM unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build release APK
         env:
           YUNX_USE_MIRROR: "false"

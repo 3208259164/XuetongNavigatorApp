@@ -210,7 +210,7 @@ object BlogApi {
         val raw = res.body ?: return@withContext if (cached != null) BlogFetch(cached, true, oldTs) else null
         val items = runCatching {
             when (source.kind) {
-                "gndown" -> parseGndown(raw)
+                "gndown" -> BlogParsers.parseGndown(raw)
                 else -> parseRss(raw)
             }
         }.getOrNull()?.takeIf { it.isNotEmpty() }
@@ -228,26 +228,6 @@ object BlogApi {
         c.find(block)?.let { return it.groupValues[1].trim() }
         val p = Regex("<$tag[^>]*>(.*?)</$tag>", RegexOption.DOT_MATCHES_ALL)
         return p.find(block)?.groupValues?.get(1)?.trim().orEmpty()
-    }
-
-    private fun stripHtml(s: String): String =
-        s.replace(Regex("<[^>]+>"), " ").replace("&#8230;", "…").replace("&#8211;", "–")
-            .replace("&#8212;", "—").replace("&amp;", "&").replace("&nbsp;", " ")
-            .replace(Regex("\\s+"), " ").trim()
-
-    private fun normalizeDate(s: String): String {
-        val d = Regex("(\\d{4}-\\d{2}-\\d{2})").find(s)
-        if (d != null) return d.groupValues[1]
-        // RSS：Fri, 25 Dec 2026 03:51:52 +0000 -> 2026-12-25
-        val m = Regex("(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{4})").find(s)
-        if (m != null) {
-            val mon = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-                .indexOf(m.groupValues[2].replaceFirstChar { it.uppercase() }) + 1
-            val mm = if (mon in 1..12) String.format("%02d", mon) else "01"
-            val dd = String.format("%02d", m.groupValues[1].toIntOrNull() ?: 1)
-            return "${m.groupValues[3]}-$mm-$dd"
-        }
-        return ""
     }
 
     /** 用 XmlPullParser 解析 RSS 2.0 的 <item> 与 Atom 的 <entry>：比正则稳，换行与属性顺序变化都不影响 */
@@ -292,9 +272,9 @@ object BlogApi {
                         val nm = p.name.lowercase()
                         if (inItem && (nm == "item" || nm == "entry")) {
                             inItem = false
-                            val t = stripHtml(title)
+                            val t = BlogParsers.stripHtml(title)
                             if (t.isNotBlank() && link.isNotBlank()) {
-                                out.add(BlogItem(t, link.trim(), normalizeDate(date), stripHtml(desc).take(80)))
+                                out.add(BlogItem(t, link.trim(), BlogParsers.normalizeDate(date), BlogParsers.stripHtml(desc).take(80)))
                             }
                             if (out.size >= 40) return out
                         }
@@ -302,31 +282,6 @@ object BlogApi {
                 }
                 ev = p.next()
             }
-        }
-        return out
-    }
-
-    // -------------------------------------------------------------- 绿软小站 --
-
-    private fun decodeEntities(s: String): String = s
-        .replace("&#038;", "&").replace("&amp;", "&").replace("&#8211;", "–").replace("&#8212;", "—")
-        .replace("&#8230;", "…").replace("&quot;", "\"").replace("&#039;", "'")
-
-    /** 绿软小站没开 RSS（/feed 返回 410），改从首页文章链接里取 */
-    fun parseGndown(html: String): List<BlogItem> {
-        val out = ArrayList<BlogItem>()
-        val seen = HashSet<String>()
-        val re = Regex("<a[^>]+href=\"(https?://www\\.gndown\\.com/(\\d+)\\.html)\"[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL)
-        for (m in re.findAll(html)) {
-            val link = m.groupValues[1]
-            if (!seen.add(link)) continue
-            var title = stripHtml(decodeEntities(m.groupValues[3]))
-            if (title.length < 6) continue
-            val dateMatch = Regex("(20\\d{2}-\\d{2}-\\d{2})\\s*$").find(title)
-            val date = dateMatch?.groupValues?.get(1).orEmpty()
-            if (dateMatch != null) title = title.removeRange(dateMatch.range).trim()
-            out.add(BlogItem(title, link, date, ""))
-            if (out.size >= 40) break
         }
         return out
     }
