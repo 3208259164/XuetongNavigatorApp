@@ -1,0 +1,437 @@
+/*
+ * 学通导航 - JS 插件页（0.1.84）
+ *
+ * 两个页签：
+ *  - 已安装：开关 / 删除 / 导入（选 .js 文件或粘贴脚本）；
+ *  - 商店：从商店源清单拉列表、安装 / 更新 / 重装；可增删商店源。
+ * 安装前一律弹告知：该脚本可以读写它匹配的网页内容、通过 App 发请求与下载文件。
+ * App 不内置任何插件与站点规则；商店默认源只是一个清单地址，内容由用户自己选择装机。
+ */
+
+package com.yunx.app.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yunx.app.data.plugin.CatalogItem
+import com.yunx.app.data.plugin.PluginLogs
+import com.yunx.app.data.plugin.PluginStore
+import com.yunx.app.data.plugin.UserscriptMetaParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+fun PluginsScreen(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(0) }
+    var installed by remember { mutableStateOf(PluginStore.load(ctx)) }
+    var sources by remember { mutableStateOf(PluginStore.sources(ctx)) }
+    var catalog by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var loadedOnce by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf("") }
+    var pendingCode by remember { mutableStateOf<String?>(null) }
+    var pendingSource by remember { mutableStateOf("本地导入") }
+    var showPaste by remember { mutableStateOf(false) }
+    var pasteText by remember { mutableStateOf("") }
+    var showSources by remember { mutableStateOf(false) }
+    var srcName by remember { mutableStateOf("") }
+    var srcUrl by remember { mutableStateOf("") }
+    var showLogs by remember { mutableStateOf(false) }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()
+                }.orEmpty()
+                if (text.isBlank()) {
+                    msg = "读不到文件内容"
+                } else {
+                    pendingCode = text
+                    pendingSource = "本地导入"
+                }
+            }
+        }
+    }
+
+    val loadCatalog: () -> Unit = {
+        if (!loading) {
+            loading = true
+            msg = ""
+            val now = sources
+            scope.launch {
+                val out = ArrayList<CatalogItem>()
+                now.forEach { s -> out.addAll(PluginStore.fetchCatalog(s)) }
+                catalog = out
+                loading = false
+                loadedOnce = true
+                msg = if (out.isEmpty()) "没拉到清单：检查网络，或到 源 里换一个地址" else "共 " + out.size + " 个插件"
+            }
+        }
+    }
+
+    LaunchedEffect(tab) {
+        if (tab == 1 && !loadedOnce) loadCatalog()
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            showPaste -> showPaste = false
+            showSources -> showSources = false
+            showLogs -> showLogs = false
+            else -> onBack()
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) { Text("返回") }
+            Text(
+                "JS 插件",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { filePicker.launch("*/*") }) { Text("导入") }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("已安装 " + installed.size) })
+            FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("商店") })
+            if (tab == 1) {
+                TextButton(onClick = { loadCatalog() }) { Text(if (loading) "刷新中…" else "刷新") }
+                TextButton(onClick = { showSources = true }) { Text("源") }
+            } else {
+                TextButton(onClick = { showPaste = true }) { Text("粘贴脚本") }
+                TextButton(onClick = { showLogs = true }) { Text("日志") }
+            }
+        }
+        Text(
+            "和油猴脚本同一格式：头部 @name 与 @match，按站点匹配后注入到内置浏览器页面；插件可用 GM_getValue、GM_xmlhttpRequest（自动带站点登录 Cookie）、GM_download。App 不内置插件，装哪个由你选择。",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        if (msg.isNotBlank()) {
+            Text(
+                msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+        }
+        if (tab == 0) {
+            if (installed.isEmpty()) {
+                Text(
+                    "还没有安装插件。点右上角 导入 选一个 .js 文件或粘贴脚本，或到 商店 里装一个。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(installed, key = { it.id }) { p ->
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    p.name + (if (p.version.isNotBlank()) "  " + p.version else ""),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (p.description.isNotBlank()) {
+                                    Text(
+                                        p.description,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                val pat = (p.matches + p.includes).take(3).joinToString("、")
+                                Text(
+                                    (if (pat.isNotBlank()) "匹配：" + pat else "匹配：未写 @match，不会生效") + " · 来源：" + p.source,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Switch(checked = p.enabled, onCheckedChange = { on ->
+                                PluginStore.setEnabled(ctx, p.id, on)
+                                installed = PluginStore.load(ctx)
+                            })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = {
+                                PluginStore.remove(ctx, p.id)
+                                installed = PluginStore.load(ctx)
+                                msg = "已删除 " + p.name
+                            }) { Text("删除") }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        } else {
+            if (catalog.isEmpty() && !loading) {
+                Text(
+                    if (loadedOnce) "清单里没有插件。" else "还没拉清单。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(catalog, key = { it.sourceId + "|" + it.id }) { item ->
+                    val have = installed.firstOrNull { x -> x.name == item.name }
+                    val sameVer = have != null && item.version.isNotBlank() && have.version == item.version
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    item.name + (if (item.version.isNotBlank()) "  " + item.version else ""),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (item.description.isNotBlank()) {
+                                    Text(
+                                        item.description,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (item.matches.isNotEmpty()) {
+                                    Text(
+                                        "匹配：" + item.matches.take(3).joinToString("、"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    "来源：" + item.sourceName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(
+                                enabled = !loading,
+                                onClick = {
+                                    scope.launch {
+                                        msg = "正在下载 " + item.name + " …"
+                                        val code = PluginStore.downloadCode(item)
+                                        if (code == null) {
+                                            msg = "下载失败：" + item.name + "（网络不通或校验失败）"
+                                        } else {
+                                            pendingCode = code
+                                            pendingSource = item.sourceName
+                                        }
+                                    }
+                                }
+                            ) { Text(if (sameVer) "重装" else if (have != null) "更新" else "安装") }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+
+    val pc = pendingCode
+    if (pc != null) {
+        val meta = remember(pc) { UserscriptMetaParser.parse(pc) }
+        AlertDialog(
+            onDismissRequest = { pendingCode = null },
+            title = { Text("安装插件") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        meta?.name ?: "没有 @name 元数据块，无法安装",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (meta != null && meta.description.isNotBlank()) {
+                        Text(meta.description, style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (meta != null) {
+                        Text("版本：" + meta.version.ifBlank { "未标注" }, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            "匹配：" + (meta.matches + meta.includes).take(4).joinToString("、").ifBlank { "没有 @match，不会生效" },
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    Text(
+                        "安装后该脚本可以读写它匹配的网页内容，并通过 App 发网络请求、下载文件。确定安装？",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = meta != null, onClick = {
+                    val p = PluginStore.install(ctx, pc, pendingSource)
+                    pendingCode = null
+                    if (p == null) {
+                        msg = "安装失败：脚本缺 @name 元数据块"
+                    } else {
+                        installed = PluginStore.load(ctx)
+                        msg = "已安装 " + p.name
+                    }
+                }) { Text("安装") }
+            },
+            dismissButton = { TextButton(onClick = { pendingCode = null }) { Text("取消") } }
+        )
+    }
+
+    if (showPaste) {
+        AlertDialog(
+            onDismissRequest = { showPaste = false },
+            title = { Text("粘贴脚本") },
+            text = {
+                Column {
+                    Text(
+                        "把 .js 脚本全文贴进来（头部要有 ==UserScript== 元数据块）。",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = pasteText,
+                        onValueChange = { pasteText = it },
+                        modifier = Modifier.fillMaxWidth().height(180.dp).padding(top = 6.dp),
+                        placeholder = { Text("// ==UserScript==") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = pasteText.isNotBlank(), onClick = {
+                    pendingCode = pasteText
+                    pendingSource = "本地导入"
+                    showPaste = false
+                    pasteText = ""
+                }) { Text("下一步") }
+            },
+            dismissButton = { TextButton(onClick = { showPaste = false }) { Text("取消") } }
+        )
+    }
+
+    if (showSources) {
+        AlertDialog(
+            onDismissRequest = { showSources = false },
+            title = { Text("商店源") },
+            text = {
+                Column(Modifier.height(280.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    sources.forEach { s ->
+                        Column {
+                            Text(s.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                s.url,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = {
+                                PluginStore.removeSource(ctx, s.id)
+                                sources = PluginStore.sources(ctx)
+                            }) { Text("删除这个源") }
+                        }
+                        HorizontalDivider()
+                    }
+                    OutlinedTextField(
+                        value = srcName, onValueChange = { srcName = it }, singleLine = true,
+                        placeholder = { Text("源名称（可空）") }, modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = srcUrl, onValueChange = { srcUrl = it }, singleLine = true,
+                        placeholder = { Text("清单地址，如 https://.../plugins.json") }, modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = {
+                        val added = PluginStore.addSource(ctx, srcName, srcUrl)
+                        if (added == null) {
+                            msg = "加源失败：地址不合法或已存在"
+                        } else {
+                            sources = PluginStore.sources(ctx)
+                            srcName = ""
+                            srcUrl = ""
+                            msg = "已添加源 " + added.name
+                        }
+                    }) { Text("添加源") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSources = false }) { Text("关闭") } }
+        )
+    }
+
+    if (showLogs) {
+        val lines = PluginLogs.recent()
+        AlertDialog(
+            onDismissRequest = { showLogs = false },
+            title = { Text("插件日志") },
+            text = {
+                Column(Modifier.height(240.dp).verticalScroll(rememberScrollState())) {
+                    if (lines.isEmpty()) {
+                        Text(
+                            "还没有日志。插件里 GM_log 和下载结果会记在这里。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    lines.forEach { ln ->
+                        Text(ln, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    PluginLogs.clear()
+                    showLogs = false
+                }) { Text("清空并关闭") }
+            },
+            dismissButton = { TextButton(onClick = { showLogs = false }) { Text("关闭") } }
+        )
+    }
+}

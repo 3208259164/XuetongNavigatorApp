@@ -14,10 +14,8 @@ package com.yunx.app.data.book
 import com.yunx.app.data.network.HttpClients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
@@ -40,7 +38,6 @@ object BookApi {
     const val SRC_WIKISOURCE = "wikisource"
     const val SRC_SHUGE = "shuge"
     const val SRC_MARXISTS = "marxists"
-    const val SRC_CUSTOM = "custom"
 
     private const val UA =
         "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -65,17 +62,6 @@ object BookApi {
         }
     }.getOrNull()
 
-    private fun postForm(url: String, body: String, headers: Map<String, String> = emptyMap()): String? = runCatching {
-        val req = Request.Builder().url(url)
-            .header("User-Agent", UA)
-            .header("Accept", "application/json, text/plain, */*")
-            .post(body.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
-        headers.forEach { (k, v) -> req.header(k, v) }
-        client.newCall(req.build()).execute().use { resp ->
-            if (!resp.isSuccessful) return@use null
-            resp.body?.string()?.takeIf { it.isNotBlank() }
-        }
-    }.getOrNull()
 
     /** 可达性探测：10 秒内拿到任何 2xx/3xx 响应即视为可达（给海外源置灰用） */
     suspend fun probe(url: String): Boolean = withContext(Dispatchers.IO) {
@@ -98,24 +84,6 @@ object BookApi {
         val raw = get("https://marxists.org.cn.incn.me/chinese/index.html") ?: return@withContext null
         runCatching { BookParsers.parseMarxists(raw, q) }.getOrNull()
     }
-
-    /**
-     * 自定义书源：按用户填的搜索地址发请求（GET/POST），可选带某个自建站点登录的 cookie 与自定义请求头。
-     * 返回 null 表示请求失败，空列表表示接口通但没解析出条目。
-     */
-    suspend fun searchCustom(src: CustomBookSource, q: String, page: Int = 1, cookie: String = ""): List<BookHit>? =
-        withContext(Dispatchers.IO) {
-            val url = CustomBookSourceStore.fillUrl(src.searchUrl, q, page)
-            val headers = LinkedHashMap<String, String>()
-            headers.putAll(CustomBookSourceStore.parseHeaders(src.headers))
-            if (cookie.isNotBlank()) headers["Cookie"] = cookie
-            val raw = if (src.method.equals("POST", true)) {
-                postForm(url, CustomBookSourceStore.fillUrl(src.postBody.ifBlank { "q={q}" }, q, page), headers)
-            } else {
-                get(url, headers)
-            } ?: return@withContext null
-            runCatching { BookParsers.parseCustomList(raw, src) }.getOrNull()
-        }
 
     /** 古腾堡（Gutendex）。返回 null 表示接口不可达/解析失败；空列表表示查无此书 */
     suspend fun searchGutendex(q: String, page: Int = 1): List<BookHit>? = withContext(Dispatchers.IO) {

@@ -1,18 +1,20 @@
 /*
- * 学通导航 - 全屏浏览器页（0.1.82）
+ * 学通导航 - 全屏浏览器页（0.1.82；0.1.84 接入 JS 插件）
  *
  * 和 WebViewActivity（X/推特式底部站点信息盖板）不同：这里只给网页本身，
- * 顶部只有一条细进度和一个「← 返回」小按钮，没有标题栏、底部卡片、分类描述。
- * 用于「自建站点登录 → 去登录」和公版电子书结果打开原文。
+ * 顶部只有一条细进度和一个← 返回小按钮，没有标题栏、底部卡片、分类描述。
+ * 用于自建站点登录 → 去登录和公版电子书结果打开原文。
  *
- * 与 App 内其它 WebView 共用系统 CookieManager（同一进程同一 cookie 池），
- * 所以这里登录过的站，自定义书源请求带上 cookie 后也是登录态。
+ * 与 App 内其它 WebView 共用系统 CookieManager（同一进程同一 cookie 池）。
+ * 0.1.84 起：给 WebView 挂上 GM 桥（__navGM），把启用中的 JS 插件按 @match 注入，
+ * 插件用 GM_xmlhttpRequest / GM_download 发请求与下载（自动带站点登录态）。
  * 关闭时把最后停留的 URL 回调出去（域名轮换时用它抓该域的 cookie）。
  */
 
 package com.yunx.app.ui.screens
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -45,13 +47,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.yunx.app.data.book.NET_HOOK_JS
-import com.yunx.app.data.book.NetJsBridge
-import com.yunx.app.data.book.NetRecorder
+import androidx.webkit.WebViewCompat
+import com.yunx.app.data.plugin.GmBridge
+import com.yunx.app.data.plugin.GmScript
+import com.yunx.app.data.plugin.PluginStore
+import com.yunx.app.data.plugin.UserscriptMetaParser
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun FullWebScreen(url: String, record: Boolean = false, onClose: (lastUrl: String) -> Unit) {
+fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Boolean = true) {
     val ctx = LocalContext.current
     var progress by remember { mutableStateOf(0) }
     var lastUrl by remember { mutableStateOf(url) }
@@ -109,12 +113,20 @@ fun FullWebScreen(url: String, record: Boolean = false, onClose: (lastUrl: Strin
                             if (!u.isNullOrBlank()) lastUrl = u
                         }
 
-                        override fun onPageCommitVisible(view: WebView?, u: String?) {
-                            if (record) view?.evaluateJavascript(NET_HOOK_JS, null)
-                        }
-
                         override fun onPageFinished(view: WebView?, u: String?) {
-                            if (record) view?.evaluateJavascript(NET_HOOK_JS, null)
+                            if (!plugins || view == null) return
+                            val pageUrl = u ?: return
+                            if (pageUrl.isBlank()) return
+                            runCatching {
+                                val list = PluginStore.matchForUrl(ctx, pageUrl)
+                                if (list.isEmpty()) return@runCatching
+                                val sb = StringBuilder()
+                                list.forEach { pl ->
+                                    val code = PluginStore.codeOf(ctx, pl.id)
+                                    if (code.isNotBlank()) sb.append(GmScript.scriptFor(pl.id, pl.runAt, code))
+                                }
+                                if (sb.isNotEmpty()) view.evaluateJavascript(sb.toString(), null)
+                            }
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
@@ -122,9 +134,9 @@ fun FullWebScreen(url: String, record: Boolean = false, onClose: (lastUrl: Strin
                             progress = newProgress
                         }
                     }
-                    if (record) {
-                        NetRecorder.clear()
-                        addJavascriptInterface(NetJsBridge(), "YZNetLog")
+                    if (plugins) {
+                        runCatching { addJavascriptInterface(GmBridge(ctx) { webRef }, "__navGM") }
+                        registerDocumentStart(this, ctx)
                     }
                     webRef = this
                     loadUrl(url)
@@ -152,5 +164,21 @@ fun FullWebScreen(url: String, record: Boolean = false, onClose: (lastUrl: Strin
             },
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 4.dp)
         ) { Text("← 返回") }
+    }
+}
+
+/** 注册文档开始注入（WebViewCompat.addDocumentStartJavaScript）：按每个插件的 @match origin 限定 */
+private fun registerDocumentStart(web: WebView, ctx: Context) {
+    runCatching {
+        val list = PluginStore.load(ctx).filter { it.enabled }
+        list.forEach { p ->
+            val code = PluginStore.codeOf(ctx, p.id)
+            if (code.isBlank()) return@forEach
+            val meta = p.toMeta()
+            val rules = (meta.matches + meta.includes).flatMap { UserscriptMetaParser.originRules(it) }.toSet()
+            if (rules.isEmpty()) return@forEach
+            val js = GmScript.scriptFor(p.id, p.runAt, code)
+            runCatching { WebViewCompat.addDocumentStartJavaScript(web, js, rules) }
+        }
     }
 }

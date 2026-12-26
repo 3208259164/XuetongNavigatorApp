@@ -3,7 +3,6 @@
  *
  * 书源：古腾堡（Gutendex）、中文维基文库（这两个是海外站，进页面先探测可达性，不通就标灰跳过）、
  * 书格（shuge.org，国内可直连）、中文马克思主义文库镜像（marxists.org.cn.incn.me，国内可直连）、
- * 以及用户在「书源」里自建的自定义书源（可带「账号 → 自建站点登录」的 cookie）。
  *
  * 结果卡片显示标题/作者/来源，点「阅读纯文本」（古腾堡有 txt 时）走内置文本阅读页，
  * 其余点「打开原文 / 网页版」用内置浏览器（与 WebView 共用 cookie）。
@@ -45,8 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.book.BookApi
 import com.yunx.app.data.book.BookHit
-import com.yunx.app.data.book.CustomBookSourceStore
-import com.yunx.app.data.book.SiteAuthStore
 import com.yunx.app.ui.preview.PreviewLauncher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -67,11 +64,9 @@ private val BUILTIN_SOURCES = listOf(
 
 @Composable
 fun BooksScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var src by remember { mutableStateOf(BOOK_SRC_ALL) }
-    var customs by remember { mutableStateOf(CustomBookSourceStore.load(ctx)) }
     var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
@@ -80,11 +75,10 @@ fun BooksScreen(onBack: () -> Unit) {
     // 探测结果：不可达的源 id 集合（只对海外源探测）
     var down by remember { mutableStateOf<Set<String>>(emptySet()) }
     var probing by remember { mutableStateOf(true) }
-    var showSources by remember { mutableStateOf(false) }
     // 0.1.82：全屏浏览器（打开结果原文用，无 WebViewActivity 的底部盖板）
     var webUrl by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = true) { if (showSources) showSources = false else onBack() }
+    BackHandler(enabled = true) { onBack() }
 
     // 进页面探测两个海外源（8 秒超时，互不阻塞）
     LaunchedEffect(Unit) {
@@ -101,14 +95,6 @@ fun BooksScreen(onBack: () -> Unit) {
         if (src in d) src = BOOK_SRC_ALL
     }
 
-    if (showSources) {
-        BookSourceScreen(onBack = {
-            showSources = false
-            customs = CustomBookSourceStore.load(ctx)
-        })
-        return
-    }
-
     val wu = webUrl
     if (wu != null) {
         FullWebScreen(url = wu, onClose = { webUrl = null })
@@ -119,7 +105,6 @@ fun BooksScreen(onBack: () -> Unit) {
         val kw = q.trim()
         val pick = src
         val downNow = down
-        val customNow = customs
         if (kw.isEmpty()) {
             err = "先输入书名或作者"
             note = ""
@@ -145,11 +130,6 @@ fun BooksScreen(onBack: () -> Unit) {
                     add("维基文库", BookApi.SRC_WIKISOURCE) { BookApi.searchWikisource(kw) }
                     add("书格", BookApi.SRC_SHUGE) { BookApi.searchShuge(kw) }
                     add("马列文库", BookApi.SRC_MARXISTS) { BookApi.searchMarxists(kw) }
-                    customNow.filter { want(it.id) }.forEach { s ->
-                        tasks.add(
-                            async { BookApi.searchCustom(s, kw, 1, SiteAuthStore.cookieForUrl(ctx, s.searchUrl, s.siteId)) } to s.name
-                        )
-                    }
                     tasks.map { (d, name) -> name to d.await() }
                 }
                 val all = ArrayList<BookHit>()
@@ -177,7 +157,6 @@ fun BooksScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { showSources = true }) { Text(if (customs.isEmpty()) "书源" else "书源 ${customs.size}") }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -206,17 +185,10 @@ fun BooksScreen(onBack: () -> Unit) {
                     label = { Text(s.label + if (off) " · 不可达" else "") }
                 )
             }
-            customs.forEach { c ->
-                FilterChip(
-                    selected = src == c.id,
-                    onClick = { src = c.id },
-                    label = { Text(c.name) }
-                )
-            }
         }
         Text(
             if (probing) "正在检测海外源（古腾堡 / 维基文库）是否可达…"
-            else "古腾堡与维基文库是海外站，当前网络不通时会自动跳过（标「不可达」）；书格、马列文库为国内可直连源；自定义书源在「书源」里添加。点结果卡片的「打开原文 / 网页版」用内置浏览器，会带着你登录过的站点 cookie。",
+            else "古腾堡与维基文库是海外站，当前网络不通时会自动跳过（标 不可达）；书格、马列文库为国内可直连源。点结果卡片的 打开原文 / 网页版 用内置浏览器，带站点登录态的页面里已装的 JS 插件也会生效。",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
