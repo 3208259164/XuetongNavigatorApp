@@ -82,12 +82,14 @@ object Platforms {
         for (m in re.findAll(html)) {
             val id = m.groupValues[1]
             if (seen.contains(id)) continue
-            val start = (m.range.first - 320).coerceAtLeast(0)
-            val end = (m.range.first + 1400).coerceAtMost(html.length)
-            val seg = html.substring(start, end)
-            var title = Regex("title=\"([^\"]+)\"").find(seg)?.groupValues?.get(1).orEmpty()
-            if (title.isBlank()) title = Regex(">([^<>]{2,80})</a>").find(seg)?.groupValues?.get(1).orEmpty()
+            // 标题只看这条 a 标签本身（不要往前找，会捡到上一个结果的 title 属性）
+            val open = html.lastIndexOf("<a ", m.range.first).let { if (it < 0) m.range.first else it }
+            val close = html.indexOf('>', m.range.last).let { if (it < 0) html.length - 1 else it }
+            val anchor = html.substring(open, (close + 1).coerceAtMost(html.length))
+            var title = Regex("title=\"([^\"]+)\"").find(anchor)?.groupValues?.get(1).orEmpty()
+            if (title.isBlank()) title = Regex(">([^<>]{2,80})</a>").find(anchor)?.groupValues?.get(1).orEmpty()
             title = unesc(title).trim()
+            val seg = html.substring(m.range.first, (m.range.first + 1400).coerceAtMost(html.length))
             if (title.isBlank()) continue
             seen.add(id)
             val ver = Regex(">v([0-9A-Za-z._-]+)<").find(seg)?.groupValues?.get(1)?.trim().orEmpty()
