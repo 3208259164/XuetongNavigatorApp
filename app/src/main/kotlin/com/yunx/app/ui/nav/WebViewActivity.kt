@@ -30,6 +30,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -38,6 +39,19 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.yunx.app.data.plugin.PluginHook
+
+/** 嗅探分类：扩展名 → 分类（video / audio / image / doc / archive / other） */
+private val SNIFF_EXT_CAT: Map<String, String> = buildMap {
+    listOf("mp4", "webm", "flv", "mkv", "mov", "avi", "rmvb", "3gp", "wmv", "ts", "mpd", "m3u8").forEach { put(it, "video") }
+    listOf("mp3", "m4a", "flac", "ogg", "wav", "aac", "wma", "opus").forEach { put(it, "audio") }
+    listOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif", "ico").forEach { put(it, "image") }
+    listOf(
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "epub", "mobi", "csv", "md", "rtf", "chm",
+        "srt", "vtt", "ass", "ssa", "lrc"
+    ).forEach { put(it, "doc") }
+    listOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz", "apk", "iso", "exe", "msi", "dmg").forEach { put(it, "archive") }
+    listOf("bin", "dat", "torrent").forEach { put(it, "other") }
+}
 
 /**
  * 站点浏览页，照 X（推特）2025 年的外链形态做：
@@ -52,10 +66,14 @@ class WebViewActivity : Activity() {
     private var prog: ProgressBar? = null
     private var bar: LinearLayout? = null
     private var sheet: LinearLayout? = null
-    private var findBtn: TextView? = null
     private var rootView: FrameLayout? = null
-    private var foundOverlay: FrameLayout? = null
-    private val found = LinkedHashMap<String, String>()
+    private var sniffFab: TextView? = null
+    private var sniffPage: FrameLayout? = null
+    private var sniffCat: String = "all"
+    private val found = LinkedHashMap<String, SniffItem>()
+
+    /** 嗅探到的一条资源：url、类型标签（如 PDF / MP4 / HLS）、分类（video/audio/image/doc/archive/other） */
+    private data class SniffItem(val url: String, val kind: String, val cat: String)
 
     private var peekPx = 0
     private var expandPx = 0
@@ -132,17 +150,7 @@ class WebViewActivity : Activity() {
                 // 资源嗅探：抓播放列表与媒体文件
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                     val u = request?.url?.toString() ?: return null
-                    val low = u.lowercase()
-                    val kind = when {
-                        low.contains(".m3u8") -> "HLS"
-                        low.contains(".mp4") -> "MP4"
-                        low.contains(".webm") -> "WEBM"
-                        low.contains(".flv") -> "FLV"
-                        low.contains(".mp3") -> "MP3"
-                        low.contains(".m4a") -> "M4A"
-                        else -> null
-                    }
-                    if (kind != null) addFound(u, kind)
+                    classifyMedia(u)?.let { (kind, cat) -> addFound(u, kind, cat) }
                     return null
                 }
             }
@@ -175,6 +183,11 @@ class WebViewActivity : Activity() {
         applySheetShape(panel, curPx >= expandPx - dp(4))
 
         rootView = root
+        // 0.1.94：资源嗅探浮钮（右下角，可拖动，显示已发现数量；点开独立资源列表页，不遮网页）
+        val fab = buildSniffFab()
+        root.addView(fab)
+        sniffFab = fab
+
         setContentView(root)
     }
 
@@ -195,16 +208,11 @@ class WebViewActivity : Activity() {
             maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE; setPadding(dp(4), 0, dp(4), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        findBtn = TextView(this).apply {
-            text = "\u2193"; textSize = 17f; setTextColor(Color.parseColor("#2F6BFF"))
-            setPadding(dp(10), dp(2), dp(10), dp(2)); visibility = View.GONE
-            setOnClickListener { showFound() }
-        }
         val more = TextView(this).apply {
             text = "\u22EF"; textSize = 22f; setTextColor(Color.parseColor("#1A1A1A"))
             setPadding(dp(4), 0, dp(12), dp(4)); setOnClickListener { showMenu() }
         }
-        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(findBtn); toolbar.addView(more)
+        toolbar.addView(back); toolbar.addView(hostView); toolbar.addView(more)
         return toolbar
     }
 
@@ -773,142 +781,263 @@ class WebViewActivity : Activity() {
                 .apply { setMargins(0, 0, dp(10), 0) }
         }
 
-    private fun addFound(url: String, kind: String) {
-        if (found.containsKey(url) || found.size >= 40) return
-        found[url] = kind
-        runOnUiThread {
-            findBtn?.let {
-                it.visibility = View.VISIBLE
-                it.text = "\u2193 ${found.size}"
+    // ─────────────── 0.1.94 资源嗅探（所有可下载文件）与独立列表页 ───────────────
+
+    /** 右下角小浮钮：显示已发现数量，可拖动，不挡网页；点开资源列表页 */
+    private fun buildSniffFab(): TextView {
+        val size = dp(46)
+        return TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#2F6BFF"))
+            }
+            elevation = dp(10).toFloat()
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                rightMargin = dp(12)
+                bottomMargin = peekPx + dp(18)
+            }
+            setOnClickListener { showSniffPage() }
+            var dx = 0f
+            var dy = 0f
+            var downRawX = 0f
+            var downRawY = 0f
+            var moved = false
+            setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downRawX = e.rawX
+                        downRawY = e.rawY
+                        dx = v.translationX
+                        dy = v.translationY
+                        moved = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val mx = e.rawX - downRawX
+                        val my = e.rawY - downRawY
+                        if (Math.abs(mx) > dp(4) || Math.abs(my) > dp(4)) moved = true
+                        val rv = rootView
+                        if (rv != null) {
+                            val minX = -v.left.toFloat()
+                            val maxX = (rv.width - v.width - v.left).toFloat()
+                            val minY = -v.top.toFloat()
+                            val maxY = (rv.height - v.height - v.top).toFloat()
+                            v.translationX = (dx + mx).coerceIn(minX, maxX)
+                            v.translationY = (dy + my).coerceIn(minY, maxY)
+                        } else {
+                            v.translationX = dx + mx
+                            v.translationY = dy + my
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (!moved) v.performClick()
+                        true
+                    }
+                    else -> false
+                }
             }
         }
     }
 
-    private fun showFound() {
+    private fun addFound(url: String, kind: String, cat: String) {
+        if (url.isBlank() || !url.startsWith("http")) return
+        synchronized(found) {
+            if (found.containsKey(url) || found.size >= 200) return
+            found[url] = SniffItem(url, kind, cat)
+        }
+        runOnUiThread {
+            sniffFab?.let {
+                it.visibility = View.VISIBLE
+                it.text = found.size.toString()
+            }
+        }
+    }
+
+    private fun classifyMedia(u: String): Pair<String, String>? {
+        val path = u.substringBefore('#').substringBefore('?').lowercase()
+        val name = path.substringAfterLast('/')
+        val dot = name.lastIndexOf('.')
+        if (dot < 0 || dot == name.length - 1) return null
+        val ext = name.substring(dot + 1)
+        val cat = SNIFF_EXT_CAT[ext] ?: return null
+        val kind = if (ext == "m3u8") "HLS" else ext.uppercase()
+        return kind to cat
+    }
+
+    /** 资源列表页（全屏，独立页面；KB 视频工厂 / Via 都是独立列表页，不在网页上盖弹层） */
+    private fun showSniffPage() {
         if (found.isEmpty()) return
         val parent = rootView ?: return
-        closeFoundPanel()
-        val urls = found.keys.toList()
-
-        val overlay = FrameLayout(this)
-        val scrim = View(this).apply {
-            setBackgroundColor(Color.parseColor("#88000000"))
-            setOnClickListener { closeFoundPanel() }
-        }
-        overlay.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            elevation = dp(16).toFloat()
-            setPadding(0, 0, 0, dp(8))
-        }
-        panel.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(4)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(8)
-                bottomMargin = dp(4)
-            }
-            background = GradientDrawable().apply {
-                cornerRadius = dp(2).toFloat()
-                setColor(Color.parseColor("#DDDDDD"))
-            }
-        })
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(4), dp(10), dp(6))
-        }
-        head.addView(TextView(this).apply {
-            text = "发现 " + urls.size + " 个可下载资源"
-            textSize = 16f
-            setTextColor(Color.parseColor("#1A1A1A"))
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        head.addView(pillButton("全部下载", "#2F6BFF", Color.WHITE) {
-            urls.forEach { enqueueResource(it) }
-        })
-        head.addView(pillButton("关闭", "#F0F2F5", Color.parseColor("#1A1A1A")) { closeFoundPanel() })
-        panel.addView(head)
-
-        val scroll = ScrollView(this)
-        val listBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, dp(12), 0)
-        }
-        urls.forEach { u ->
-            val kind = found[u] ?: "媒体"
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(4), dp(12), dp(2), dp(12))
-            }
-            row.addView(TextView(this).apply {
-                text = kind
-                textSize = 11f
-                setTextColor(Color.WHITE)
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(6).toFloat()
-                    setColor(Color.parseColor(kindColor(kind)))
-                }
-                setPadding(dp(7), dp(3), dp(7), dp(3))
-            })
-            val nameCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), 0, dp(6), 0)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val base = u.substringBefore('?').substringAfterLast('/').let { if (it.isBlank()) u else it }
-            nameCol.addView(TextView(this).apply {
-                text = base.take(64)
-                textSize = 13f
-                setTextColor(Color.parseColor("#1A1A1A"))
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.MIDDLE
-            })
-            nameCol.addView(TextView(this).apply {
-                text = hostOf(u)
-                textSize = 11f
-                setTextColor(Color.parseColor("#888888"))
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.MIDDLE
-            })
-            row.addView(nameCol)
-            row.addView(pillButton("下载", "#2F6BFF", Color.WHITE) { enqueueResource(u) })
-            row.addView(pillButton("复制", "#F0F2F5", Color.parseColor("#1A1A1A")) { copyText(u) })
-            listBox.addView(row)
-            listBox.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-                setBackgroundColor(Color.parseColor("#EEEEEE"))
-            })
-        }
-        scroll.addView(listBox)
-        panel.addView(scroll)
-
-        val maxH = (resources.displayMetrics.heightPixels * 0.62f).toInt()
-        overlay.addView(panel, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { gravity = Gravity.BOTTOM })
-        panel.post {
-            // 条目多时限制高度，列表在弹层内滚动
-            if (panel.height > maxH) {
-                panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { height = maxH }
-                scroll.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-                panel.requestLayout()
-            }
-        }
-        parent.addView(overlay, FrameLayout.LayoutParams(
+        closeSniffPage()
+        val page = FrameLayout(this)
+        page.setBackgroundColor(Color.WHITE)
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(col, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
-        foundOverlay = overlay
+
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(10), dp(10), dp(8))
+            setBackgroundColor(Color.WHITE)
+        }
+        top.addView(TextView(this).apply {
+            text = "←"
+            textSize = 20f
+            setTextColor(Color.parseColor("#1A1A1A"))
+            setPadding(dp(12), 0, dp(10), dp(2))
+            setOnClickListener { closeSniffPage() }
+        })
+        top.addView(TextView(this).apply {
+            text = "发现 " + found.size + " 个可下载资源"
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#1A1A1A"))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        top.addView(pillButton("复制全部", "#F0F2F5", Color.parseColor("#1A1A1A")) {
+            val all = synchronized(found) { found.values.map { it.url } }
+            copyText(all.joinToString("\n"))
+        })
+        col.addView(top)
+
+        val tabsScroll = HorizontalScrollView(this)
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), 0, dp(12), dp(8))
+        }
+        tabsScroll.addView(tabs)
+        col.addView(tabsScroll)
+
+        val listScroll = ScrollView(this)
+        val listBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(12), dp(20))
+        }
+        listScroll.addView(listBox)
+        col.addView(listScroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        fun renderList() {
+            listBox.removeAllViews()
+            val items = synchronized(found) {
+                if (sniffCat == "all") found.values.toList() else found.values.filter { it.cat == sniffCat }
+            }
+            if (items.isEmpty()) {
+                listBox.addView(TextView(this).apply {
+                    text = "这一类还没有发现资源"
+                    textSize = 13f
+                    setTextColor(Color.parseColor("#888888"))
+                    setPadding(dp(4), dp(20), 0, 0)
+                })
+                return
+            }
+            items.forEach { item ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(4), dp(12), dp(2), dp(12))
+                }
+                row.addView(TextView(this).apply {
+                    text = item.kind
+                    textSize = 11f
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(6).toFloat()
+                        setColor(Color.parseColor(catColor(item.cat)))
+                    }
+                    setPadding(dp(7), dp(3), dp(7), dp(3))
+                })
+                val nameCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), 0, dp(6), 0)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val base = item.url.substringBefore('?').substringAfterLast('/')
+                    .let { if (it.isBlank()) item.url else it }
+                nameCol.addView(TextView(this).apply {
+                    text = runCatching { java.net.URLDecoder.decode(base, "UTF-8") }.getOrDefault(base).take(64)
+                    textSize = 13f
+                    setTextColor(Color.parseColor("#1A1A1A"))
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.MIDDLE
+                })
+                nameCol.addView(TextView(this).apply {
+                    text = hostOf(item.url)
+                    textSize = 11f
+                    setTextColor(Color.parseColor("#888888"))
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.MIDDLE
+                })
+                row.addView(nameCol)
+                row.addView(pillButton("下载", "#2F6BFF", Color.WHITE) { enqueueResource(item) })
+                row.addView(pillButton("复制", "#F0F2F5", Color.parseColor("#1A1A1A")) { copyText(item.url) })
+                listBox.addView(row)
+                listBox.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+                    setBackgroundColor(Color.parseColor("#EEEEEE"))
+                })
+            }
+        }
+
+        fun renderTabs() {
+            tabs.removeAllViews()
+            val cats = listOf(
+                "all" to "全部", "video" to "视频", "audio" to "音频", "image" to "图片",
+                "doc" to "文档", "archive" to "压缩包", "other" to "其他"
+            )
+            cats.forEach { (c, label) ->
+                val cnt = synchronized(found) {
+                    if (c == "all") found.size else found.values.count { it.cat == c }
+                }
+                if (c != "all" && cnt == 0) return@forEach
+                tabs.addView(tabChip(label + " " + cnt, sniffCat == c) {
+                    sniffCat = c
+                    renderTabs()
+                    renderList()
+                })
+            }
+        }
+
+        renderTabs()
+        renderList()
+        parent.addView(page, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        sniffPage = page
     }
 
-    private fun closeFoundPanel() {
-        val o = foundOverlay
-        foundOverlay = null
-        if (o != null) runCatching { rootView?.removeView(o) }
+    private fun closeSniffPage() {
+        val p = sniffPage
+        sniffPage = null
+        if (p != null) runCatching { rootView?.removeView(p) }
     }
+
+    private fun tabChip(text: String, selected: Boolean, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(if (selected) Color.WHITE else Color.parseColor("#333333"))
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.parseColor(if (selected) "#2F6BFF" else "#F0F2F5"))
+            }
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener { onClick() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, dp(8), 0) }
+        }
 
     private fun pillButton(text: String, bg: String, fg: Int, onClick: () -> Unit): TextView =
         TextView(this).apply {
@@ -927,11 +1056,13 @@ class WebViewActivity : Activity() {
             ).apply { setMargins(dp(3), 0, dp(3), 0) }
         }
 
-    private fun kindColor(kind: String): String = when (kind) {
-        "HLS" -> "#7C4DFF"
-        "MP4", "WEBM" -> "#2F6BFF"
-        "MP3", "M4A" -> "#00A36C"
-        else -> "#FF8F00"
+    private fun catColor(cat: String): String = when (cat) {
+        "video" -> "#7C4DFF"
+        "audio" -> "#00A36C"
+        "image" -> "#E91E63"
+        "doc" -> "#FF8F00"
+        "archive" -> "#00897B"
+        else -> "#607D8B"
     }
 
     /** 当前页面的请求头（Referer / UA / Cookie），下载与解析清晰度都要带 */
@@ -948,9 +1079,9 @@ class WebViewActivity : Activity() {
     }
 
     /** m3u8 先解析清晰度（多个变体时让用户选），其他直接入队 */
-    private fun enqueueResource(url: String) {
-        val kind = found[url] ?: ""
-        if (kind == "HLS") {
+    private fun enqueueResource(item: SniffItem) {
+        val url = item.url
+        if (item.kind == "HLS") {
             val headers = currentHeaders(url)
             Toast.makeText(this, "正在解析清晰度…", Toast.LENGTH_SHORT).show()
             Thread {
@@ -999,12 +1130,22 @@ class WebViewActivity : Activity() {
         Toast.makeText(this, "已加入下载：" + name, Toast.LENGTH_SHORT).show()
     }
 
-    /** 网页里的 video/audio/source 标签也扫一遍（有些地址不经过请求拦截） */
+    /**
+     * 页面 DOM 里扫可下载地址：视频/音频/图片/链接/懒加载属性 + performance 里已加载的资源。
+     * 返回 JSON 数组字符串，Kotlin 这边再按扩展名分类（与请求拦截同一套分类）。
+     */
     private fun sniffDom(view: WebView) {
-        val js = "(function(){try{var o=[];var es=document.querySelectorAll('video,audio,source');" +
-            "for(var i=0;i<es.length;i++){var e=es[i];var s=e.currentSrc||e.src||(e.getAttribute?e.getAttribute('src'):'')||'';" +
-            "if(s&&/\\.(m3u8|mp4|webm|flv|mp3|m4a)(\\?|" + "${'$'}" + ")/i.test(s))o.push(s);}" +
-            "return JSON.stringify(o);}catch(e){return '[]';}})()"
+        val js = "(function(){try{var o={},n=0;function add(s){if(!s||n>=300)return;s=String(s).trim();" +
+            "if(!/^https?:/i.test(s)&&!/^\//.test(s))return;try{s=new URL(s,location.href).href;}catch(e){return;}" +
+            "if(!o[s]){o[s]=1;n++;}}var es=document.querySelectorAll('video,audio,source');" +
+            "for(var i=0;i<es.length;i++){var e=es[i];add(e.currentSrc||e.src||(e.getAttribute?e.getAttribute('src'):''));}" +
+            "var imgs=document.querySelectorAll('img');for(var i=0;i<imgs.length;i++){var im=imgs[i];" +
+            "add(im.currentSrc||im.src||im.getAttribute('data-src')||im.getAttribute('data-original'));" +
+            "var ss=im.getAttribute('srcset');if(ss){var p=ss.split(',');for(var k=0;k<p.length;k++){add(p[k].trim().split(' ')[0]);}}}" +
+            "var as=document.querySelectorAll('a[href]');for(var i=0;i<as.length;i++){var a=as[i];var h=a.getAttribute('href')||'';" +
+            "if(/[.](mp4|webm|flv|m3u8|mpd|mkv|mov|avi|mp3|m4a|flac|ogg|wav|aac|jpg|jpeg|png|gif|webp|bmp|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|txt|epub|zip|rar|7z|tar|gz|apk|srt|ass|csv|md)([?#]|$)/i.test(h)||a.hasAttribute('download'))add(h);}" +
+            "try{var pe=performance.getEntriesByType('resource');for(var i=0;i<pe.length;i++){add(pe[i].name);}}catch(e){}" +
+            "var out=[];for(var k in o)out.push(k);return JSON.stringify(out);}catch(e){return '[]';}})()"
         runCatching {
             view.evaluateJavascript(js) { raw ->
                 runCatching {
@@ -1012,18 +1153,7 @@ class WebViewActivity : Activity() {
                     val arr = org.json.JSONArray(inner)
                     for (i in 0 until arr.length()) {
                         val u = arr.optString(i)
-                        if (!u.startsWith("http")) continue
-                        val low = u.lowercase()
-                        val kind = when {
-                            low.contains(".m3u8") -> "HLS"
-                            low.contains(".mp4") -> "MP4"
-                            low.contains(".webm") -> "WEBM"
-                            low.contains(".flv") -> "FLV"
-                            low.contains(".mp3") -> "MP3"
-                            low.contains(".m4a") -> "M4A"
-                            else -> null
-                        }
-                        if (kind != null) addFound(u, kind)
+                        classifyMedia(u)?.let { (kind, cat) -> addFound(u, kind, cat) }
                     }
                 }
             }
@@ -1035,10 +1165,10 @@ class WebViewActivity : Activity() {
         var name = if (base.isBlank() || !base.contains('.')) {
             "xuetong_" + System.currentTimeMillis() + ".mp4"
         } else {
-            base
+            runCatching { java.net.URLDecoder.decode(base, "UTF-8") }.getOrDefault(base)
         }
         if (name.contains(".m3u8", true) || name.contains(".m3u", true)) {
-            name = name.replace(Regex("\\.m3u8?\$", RegexOption.IGNORE_CASE), ".mp4")
+            name = name.replace(Regex("\\.m3u8?$", RegexOption.IGNORE_CASE), ".mp4")
         }
         return name.take(120)
     }
@@ -1083,8 +1213,8 @@ class WebViewActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (foundOverlay != null) {
-            closeFoundPanel()
+        if (sniffPage != null) {
+            closeSniffPage()
             return
         }
         val wv = web

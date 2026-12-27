@@ -73,11 +73,13 @@ private val QUICK_KEYS = listOf("翻译", "去广告", "视频下载", "网盘",
 fun PluginsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf(0) }
+    // 0.1.94：点开就是商店列表（默认 tab=1），先出上次的缓存榜单，后台再刷新
+    var tab by remember { mutableStateOf(1) }
     var installed by remember { mutableStateOf(PluginStore.load(ctx)) }
     var sources by remember { mutableStateOf(PluginStore.sources(ctx)) }
     var gfBase by remember { mutableStateOf(PluginStore.greasyforkBase(ctx)) }
-    var catalog by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
+    var catalog by remember { mutableStateOf(PluginStore.loadCatalogCache(ctx)) }
+    var showSearch by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
@@ -156,7 +158,9 @@ fun PluginsScreen(onBack: () -> Unit) {
                     jobs.forEach { it.join() }
                 }
                 loading = false
-                msg = if (out.isEmpty()) "没有结果：换个关键词或检查网络" else "共 " + out.size + " 个结果"
+                val finalList = out.toList()
+                if (finalList.isNotEmpty()) PluginStore.saveCatalogCache(ctx, finalList)
+                msg = if (finalList.isEmpty()) "没有结果：换个关键词或检查网络" else "共 " + finalList.size + " 个结果"
             }
         }
     }
@@ -211,6 +215,15 @@ fun PluginsScreen(onBack: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
+            if (tab == 1) {
+                TextButton(onClick = {
+                    showSearch = !showSearch
+                }) { Text(if (showSearch) "收起" else "搜索") }
+                TextButton(onClick = { showSources = true }) { Text("源") }
+            } else {
+                TextButton(onClick = { showPaste = true }) { Text("粘贴脚本") }
+                TextButton(onClick = { showLogs = true }) { Text("日志") }
+            }
             TextButton(onClick = { filePicker.launch("*/*") }) { Text("导入") }
         }
         Row(
@@ -218,14 +231,8 @@ fun PluginsScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("已安装 " + installed.size) })
             FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("商店") })
-            if (tab == 1) {
-                TextButton(onClick = { showSources = true }) { Text("源") }
-            } else {
-                TextButton(onClick = { showPaste = true }) { Text("粘贴脚本") }
-                TextButton(onClick = { showLogs = true }) { Text("日志") }
-            }
+            FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("已安装 " + installed.size) })
         }
         if (tab == 0) {
             Text(
@@ -306,32 +313,6 @@ fun PluginsScreen(onBack: () -> Unit) {
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text("搜插件，如 阅读 / 去广告") },
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(enabled = !loading, onClick = { runSearch(query) }) { Text(if (loading) "搜索中" else "搜索") }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = siteInput,
-                    onValueChange = { siteInput = it },
-                    singleLine = true,
-                    placeholder = { Text("按网站查：填域名，如 zhihu.com") },
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(enabled = !loading, onClick = { runBySite() }) { Text("按站点") }
-            }
-            Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -347,35 +328,49 @@ fun PluginsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SORT_OPTIONS.forEach { (v, label) ->
-                    FilterChip(
-                        selected = sort == v,
-                        onClick = {
-                            sort = v
-                            runSearch(query)
-                        },
-                        label = { Text(label) }
+            if (showSearch) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        placeholder = { Text("搜插件，如 阅读 / 去广告") },
+                        modifier = Modifier.weight(1f)
                     )
+                    TextButton(enabled = !loading, onClick = { runSearch(query) }) { Text(if (loading) "搜索中" else "搜索") }
                 }
-            }
-            Text(
-                "平台源：GreasyFork（公开 JSON 接口，可按站点/安装量/评分）、ScriptCat 脚本猫、Userscript.Zone；另加自建清单源。GreasyFork 地址：" + gfBase,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-            )
-            if (catalog.isEmpty() && !loading && !searched) {
-                Text(
-                    "点 搜索 或 按站点 开始。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = siteInput,
+                        onValueChange = { siteInput = it },
+                        singleLine = true,
+                        placeholder = { Text("按网站查：填域名，如 zhihu.com") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(enabled = !loading, onClick = { runBySite() }) { Text("按站点") }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SORT_OPTIONS.forEach { (v, label) ->
+                        FilterChip(
+                            selected = sort == v,
+                            onClick = {
+                                sort = v
+                                runSearch(query)
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
             }
             LazyColumn(Modifier.fillMaxSize()) {
                 items(catalog, key = { it.sourceId + "|" + it.id + "|" + it.name }) { item ->

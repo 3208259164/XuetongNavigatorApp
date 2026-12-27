@@ -325,4 +325,44 @@ object PluginStore {
         val d = MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
         d.joinToString("") { "%02x".format(it) }
     }.getOrDefault("")
+
+    // ---------- 商店榜单缓存（0.1.94：点开插件页先出上次的列表，不白屏） ----------
+
+    private const val KEY_CACHE = "catalog_cache"
+
+    fun saveCatalogCache(ctx: Context, list: List<CatalogItem>) {
+        runCatching {
+            val arr = JSONArray()
+            list.take(80).forEach { it ->
+                arr.put(
+                    JSONObject()
+                        .put("id", it.id).put("name", it.name).put("version", it.version)
+                        .put("description", it.description).put("codeUrl", it.codeUrl)
+                        .put("sourceId", it.sourceId).put("sourceName", it.sourceName)
+                        .put("installs", it.installs).put("rating", it.rating)
+                        .put("updatedAt", it.updatedAt).put("pageUrl", it.pageUrl)
+                )
+            }
+            prefs(ctx).edit().putString(KEY_CACHE, arr.toString()).apply()
+        }
+    }
+
+    fun loadCatalogCache(ctx: Context): List<CatalogItem> = runCatching {
+        val raw = prefs(ctx).getString(KEY_CACHE, "") ?: ""
+        if (raw.isBlank()) return@runCatching emptyList()
+        val arr = JSONArray(raw)
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val name = o.optString("name").trim()
+            if (name.isBlank()) return@mapNotNull null
+            CatalogItem(
+                id = o.optString("id"), name = name, version = o.optString("version"),
+                description = o.optString("description"), codeUrl = o.optString("codeUrl"),
+                sha256 = "", matches = emptyList(), sourceId = o.optString("sourceId"),
+                sourceName = o.optString("sourceName"), installs = o.optLong("installs", 0L),
+                rating = o.optString("rating"), updatedAt = o.optString("updatedAt"),
+                pageUrl = o.optString("pageUrl")
+            )
+        }
+    }.getOrDefault(emptyList())
 }
