@@ -876,10 +876,7 @@ class WebViewActivity : Activity() {
             })
             row.addView(nameCol)
             row.addView(pillButton("下载", "#2F6BFF", Color.WHITE) { enqueueResource(u) })
-            row.addView(pillButton("复制", "#F0F2F5", Color.parseColor("#1A1A1A")) {
-                copyText(u)
-                Toast.makeText(this, "链接已复制", Toast.LENGTH_SHORT).show()
-            })
+            row.addView(pillButton("复制", "#F0F2F5", Color.parseColor("#1A1A1A")) { copyText(u) })
             listBox.addView(row)
             listBox.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
@@ -913,7 +910,7 @@ class WebViewActivity : Activity() {
         if (o != null) runCatching { rootView?.removeView(o) }
     }
 
-    private fun pillButton(text: String, bg: String, fg: Color, onClick: () -> Unit): TextView =
+    private fun pillButton(text: String, bg: String, fg: Int, onClick: () -> Unit): TextView =
         TextView(this).apply {
             this.text = text
             textSize = 13f
@@ -935,13 +932,6 @@ class WebViewActivity : Activity() {
         "MP4", "WEBM" -> "#2F6BFF"
         "MP3", "M4A" -> "#00A36C"
         else -> "#FF8F00"
-    }
-
-    private fun copyText(t: String) {
-        runCatching {
-            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("url", t))
-        }
     }
 
     /** 当前页面的请求头（Referer / UA / Cookie），下载与解析清晰度都要带 */
