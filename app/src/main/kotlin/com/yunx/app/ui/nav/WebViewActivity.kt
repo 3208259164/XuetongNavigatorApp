@@ -1136,7 +1136,7 @@ class WebViewActivity : Activity() {
      */
     private fun sniffDom(view: WebView) {
         val js = "(function(){try{var o={},n=0;function add(s){if(!s||n>=300)return;s=String(s).trim();" +
-            "if(!/^https?:/i.test(s)&&!/^\//.test(s))return;try{s=new URL(s,location.href).href;}catch(e){return;}" +
+            "if(!/^https?:/i.test(s)&&!/^\\//.test(s))return;try{s=new URL(s,location.href).href;}catch(e){return;}" +
             "if(!o[s]){o[s]=1;n++;}}var es=document.querySelectorAll('video,audio,source');" +
             "for(var i=0;i<es.length;i++){var e=es[i];add(e.currentSrc||e.src||(e.getAttribute?e.getAttribute('src'):''));}" +
             "var imgs=document.querySelectorAll('img');for(var i=0;i<imgs.length;i++){var im=imgs[i];" +
