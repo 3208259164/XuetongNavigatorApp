@@ -1,3 +1,10 @@
+学通导航 0.1.90 更新内容
+
+- 去掉模块相关功能（ModuleRunner、公版电子书里的隐藏 WebView 与模块下载弹窗、界面上的模块说明都不再保留）
+- 公版电子书页打开白屏几秒的问题随之消失：元凶就是 0.1.89 在页面首帧同步创建的隐藏 WebView（首次创建 WebView 要在主线程初始化内核，官方文档也点名这一点）
+- 插件注入从只接 FullWebScreen 抽成公共 PluginHook，导航里点开站点的浏览页（WebViewActivity）也接上：装了 @match 命中的插件后，在导航里打开的站点也会生效
+- 插件页说明更新：插件在 App 内打开的网页都生效
+
 学通导航 0.1.89 更新内容
 
 - 插件商店改成接平台：GreasyFork（公开 JSON 接口）、ScriptCat 脚本猫、Userscript.Zone，不再只有自带示例

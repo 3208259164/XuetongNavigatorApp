@@ -203,7 +203,7 @@ fun PluginsScreen(onBack: () -> Unit) {
         }
         if (tab == 0) {
             Text(
-                "和油猴脚本同一格式：头部 @name 与 @match，按站点匹配后注入内置浏览器页面；插件可用 GM_getValue、GM_xmlhttpRequest（自动带站点登录 Cookie）、GM_download。写 window.NAVPLUGIN 的插件还能当数据源（模块）。",
+                "和油猴脚本同一格式：头部 @name 与 @match，按站点匹配后注入 App 内打开的网页（导航里的站点、内置浏览器页面都生效）；插件可用 GM_getValue、GM_xmlhttpRequest（自动带站点登录 Cookie）、GM_download。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)

@@ -37,6 +37,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.yunx.app.data.plugin.PluginHook
 
 /**
  * 站点浏览页，照 X（推特）2025 年的外链形态做：
@@ -119,6 +120,10 @@ class WebViewActivity : Activity() {
                     hostView?.text = hostOf(u ?: "")
                 }
 
+                override fun onPageFinished(view: WebView?, u: String?) {
+                    if (view != null && !u.isNullOrBlank()) PluginHook.onPageFinished(view, u, this@WebViewActivity)
+                }
+
                 // 资源嗅探：抓播放列表与媒体文件
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                     val u = request?.url?.toString() ?: return null
@@ -145,6 +150,7 @@ class WebViewActivity : Activity() {
             setDownloadListener { dlUrl, _, _, _, _ ->
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(dlUrl))) }
             }
+            runCatching { PluginHook.attach(this, this@WebViewActivity) }
             loadUrl(url)
         }
         web = wv

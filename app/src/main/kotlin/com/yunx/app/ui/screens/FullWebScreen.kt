@@ -14,7 +14,6 @@
 package com.yunx.app.ui.screens
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -47,11 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.WebViewCompat
-import com.yunx.app.data.plugin.GmBridge
-import com.yunx.app.data.plugin.GmScript
-import com.yunx.app.data.plugin.PluginStore
-import com.yunx.app.data.plugin.UserscriptMetaParser
+import com.yunx.app.data.plugin.PluginHook
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -114,19 +109,8 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Bool
                         }
 
                         override fun onPageFinished(view: WebView?, u: String?) {
-                            if (!plugins || view == null) return
-                            val pageUrl = u ?: return
-                            if (pageUrl.isBlank()) return
-                            runCatching {
-                                val list = PluginStore.matchForUrl(ctx, pageUrl)
-                                if (list.isEmpty()) return@runCatching
-                                val sb = StringBuilder()
-                                list.forEach { pl ->
-                                    val code = PluginStore.codeOf(ctx, pl.id)
-                                    if (code.isNotBlank()) sb.append(GmScript.scriptFor(pl.id, pl.runAt, code))
-                                }
-                                if (sb.isNotEmpty()) view.evaluateJavascript(sb.toString(), null)
-                            }
+                            if (!plugins || view == null || u.isNullOrBlank()) return
+                            PluginHook.onPageFinished(view, u, ctx)
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
@@ -134,10 +118,7 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Bool
                             progress = newProgress
                         }
                     }
-                    if (plugins) {
-                        runCatching { addJavascriptInterface(GmBridge(ctx) { webRef }, "__navGM") }
-                        registerDocumentStart(this, ctx)
-                    }
+                    if (plugins) PluginHook.attach(this, ctx)
                     webRef = this
                     loadUrl(url)
                 }
@@ -164,21 +145,5 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Bool
             },
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 4.dp)
         ) { Text("← 返回") }
-    }
-}
-
-/** 注册文档开始注入（WebViewCompat.addDocumentStartJavaScript）：按每个插件的 @match origin 限定 */
-private fun registerDocumentStart(web: WebView, ctx: Context) {
-    runCatching {
-        val list = PluginStore.load(ctx).filter { it.enabled }
-        list.forEach { p ->
-            val code = PluginStore.codeOf(ctx, p.id)
-            if (code.isBlank()) return@forEach
-            val meta = p.toMeta()
-            val rules = (meta.matches + meta.includes).flatMap { UserscriptMetaParser.originRules(it) }.toSet()
-            if (rules.isEmpty()) return@forEach
-            val js = GmScript.scriptFor(p.id, p.runAt, code)
-            runCatching { WebViewCompat.addDocumentStartJavaScript(web, js, rules) }
-        }
     }
 }
