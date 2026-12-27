@@ -1,11 +1,13 @@
 /*
- * 学通导航 - JS 插件页（0.1.84）
+ * 学通导航 - JS 插件页（0.1.84 起；0.1.88 商店接平台源）
  *
  * 两个页签：
- *  - 已安装：开关 / 删除 / 导入（选 .js 文件或粘贴脚本）；
- *  - 商店：从商店源清单拉列表、安装 / 更新 / 重装；可增删商店源。
+ *  - 已安装：开关 / 删除 / 导入（选 .js 文件或粘贴脚本）/ 日志；
+ *  - 商店：不是手写清单，接成熟平台（GreasyFork 公开 JSON API、ScriptCat 脚本猫、Userscript.Zone），
+ *    可按关键词搜、按网站域名查（GreasyFork by-site）、按安装量 / 评分 / 最近更新排序；
+ *    自建清单源（tools/plugins.json）作为补充继续保留。
  * 安装前一律弹告知：该脚本可以读写它匹配的网页内容、通过 App 发请求与下载文件。
- * App 不内置任何插件与站点规则；商店默认源只是一个清单地址，内容由用户自己选择装机。
+ * App 不内置任何插件与站点规则。
  */
 
 package com.yunx.app.ui.screens
@@ -46,12 +48,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.data.plugin.CatalogItem
+import com.yunx.app.data.plugin.PlatformService
+import com.yunx.app.data.plugin.Platforms
 import com.yunx.app.data.plugin.PluginLogs
 import com.yunx.app.data.plugin.PluginStore
 import com.yunx.app.data.plugin.UserscriptMetaParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private val SORT_OPTIONS = listOf(
+    "total_installs" to "安装量",
+    "rating" to "评分",
+    "updated" to "最近更新"
+)
 
 @Composable
 fun PluginsScreen(onBack: () -> Unit) {
@@ -60,10 +70,15 @@ fun PluginsScreen(onBack: () -> Unit) {
     var tab by remember { mutableStateOf(0) }
     var installed by remember { mutableStateOf(PluginStore.load(ctx)) }
     var sources by remember { mutableStateOf(PluginStore.sources(ctx)) }
+    var gfBase by remember { mutableStateOf(PluginStore.greasyforkBase(ctx)) }
     var catalog by remember { mutableStateOf<List<CatalogItem>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var loadedOnce by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var siteInput by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf("total_installs") }
+    var webUrl by remember { mutableStateOf<String?>(null) }
     var pendingCode by remember { mutableStateOf<String?>(null) }
     var pendingSource by remember { mutableStateOf("本地导入") }
     var showPaste by remember { mutableStateOf(false) }
@@ -91,24 +106,56 @@ fun PluginsScreen(onBack: () -> Unit) {
         }
     }
 
-    val loadCatalog: () -> Unit = {
+    // 关键词搜索：平台源（GreasyFork / ScriptCat / Userscript.Zone）+ 自建清单源按名字过滤
+    val runSearch: (String) -> Unit = { kw ->
         if (!loading) {
             loading = true
             msg = ""
-            val now = sources
+            searched = true
+            val sortNow = sort
+            val srcNow = sources
             scope.launch {
                 val out = ArrayList<CatalogItem>()
-                now.forEach { s -> out.addAll(PluginStore.fetchCatalog(s)) }
+                out.addAll(runCatching { PlatformService.search(ctx, kw, sortNow) }.getOrDefault(emptyList()))
+                val manifests = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val m = ArrayList<CatalogItem>()
+                        srcNow.forEach { s -> m.addAll(PluginStore.fetchCatalog(s)) }
+                        m
+                    }
+                }.getOrDefault(emptyList())
+                val k = kw.trim().lowercase()
+                manifests.forEach { it ->
+                    if (k.isBlank() || it.name.lowercase().contains(k) || it.description.lowercase().contains(k)) out.add(it)
+                }
                 catalog = out
                 loading = false
-                loadedOnce = true
-                msg = if (out.isEmpty()) "没拉到清单：检查网络，或到 源 里换一个地址" else "共 " + out.size + " 个插件"
+                msg = if (out.isEmpty()) "没有结果：换个关键词，或检查网络；GreasyFork 可在 源 里换镜像地址" else "共 " + out.size + " 个结果"
+            }
+        }
+    }
+
+    // 按站点查：GreasyFork by-site + 另两平台按域名关键词
+    val runBySite: () -> Unit = {
+        val h = siteInput.trim()
+        if (h.isBlank()) {
+            msg = "先填要查的网站域名，例如 zhihu.com"
+        } else if (!loading) {
+            loading = true
+            msg = ""
+            searched = true
+            val sortNow = sort
+            scope.launch {
+                val out = runCatching { PlatformService.searchBySite(ctx, h, sortNow) }.getOrDefault(emptyList())
+                catalog = out
+                loading = false
+                msg = if (out.isEmpty()) "没查到 " + h + " 的插件" else h + " 共 " + out.size + " 个插件"
             }
         }
     }
 
     LaunchedEffect(tab) {
-        if (tab == 1 && !loadedOnce) loadCatalog()
+        if (tab == 1 && !searched) runSearch(query)
     }
 
     BackHandler(enabled = true) {
@@ -118,6 +165,12 @@ fun PluginsScreen(onBack: () -> Unit) {
             showLogs -> showLogs = false
             else -> onBack()
         }
+    }
+
+    val wu = webUrl
+    if (wu != null) {
+        FullWebScreen(url = wu, onClose = { webUrl = null })
+        return
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -142,19 +195,20 @@ fun PluginsScreen(onBack: () -> Unit) {
             FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("已安装 " + installed.size) })
             FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("商店") })
             if (tab == 1) {
-                TextButton(onClick = { loadCatalog() }) { Text(if (loading) "刷新中…" else "刷新") }
                 TextButton(onClick = { showSources = true }) { Text("源") }
             } else {
                 TextButton(onClick = { showPaste = true }) { Text("粘贴脚本") }
                 TextButton(onClick = { showLogs = true }) { Text("日志") }
             }
         }
-        Text(
-            "和油猴脚本同一格式：头部 @name 与 @match，按站点匹配后注入到内置浏览器页面；插件可用 GM_getValue、GM_xmlhttpRequest（自动带站点登录 Cookie）、GM_download。App 不内置插件，装哪个由你选择。",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        if (tab == 0) {
+            Text(
+                "和油猴脚本同一格式：头部 @name 与 @match，按站点匹配后注入内置浏览器页面；插件可用 GM_getValue、GM_xmlhttpRequest（自动带站点登录 Cookie）、GM_download。写 window.NAVPLUGIN 的插件还能当数据源（模块）。",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
         if (msg.isNotBlank()) {
             Text(
                 msg,
@@ -166,7 +220,7 @@ fun PluginsScreen(onBack: () -> Unit) {
         if (tab == 0) {
             if (installed.isEmpty()) {
                 Text(
-                    "还没有安装插件。点右上角 导入 选一个 .js 文件或粘贴脚本，或到 商店 里装一个。",
+                    "还没有安装插件。点右上角 导入 选一个 .js 文件或粘贴脚本，或到 商店 里装。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
@@ -217,18 +271,72 @@ fun PluginsScreen(onBack: () -> Unit) {
                 }
             }
         } else {
-            if (catalog.isEmpty() && !loading) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text("搜插件，如 阅读 / 去广告") },
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(enabled = !loading, onClick = { runSearch(query) }) { Text(if (loading) "搜索中" else "搜索") }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = siteInput,
+                    onValueChange = { siteInput = it },
+                    singleLine = true,
+                    placeholder = { Text("按网站查：填域名，如 zhihu.com") },
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(enabled = !loading, onClick = { runBySite() }) { Text("按站点") }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SORT_OPTIONS.forEach { (v, label) ->
+                    FilterChip(
+                        selected = sort == v,
+                        onClick = {
+                            sort = v
+                            runSearch(query)
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Text(
+                "平台源：GreasyFork（公开 JSON 接口，可按站点/安装量/评分）、ScriptCat 脚本猫、Userscript.Zone；另加自建清单源。GreasyFork 地址：" + gfBase,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+            if (catalog.isEmpty() && !loading && !searched) {
                 Text(
-                    if (loadedOnce) "清单里没有插件。" else "还没拉清单。",
+                    "点 搜索 或 按站点 开始。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                 )
             }
             LazyColumn(Modifier.fillMaxSize()) {
-                items(catalog, key = { it.sourceId + "|" + it.id }) { item ->
+                items(catalog, key = { it.sourceId + "|" + it.id + "|" + it.name }) { item ->
                     val have = installed.firstOrNull { x -> x.name == item.name }
                     val sameVer = have != null && item.version.isNotBlank() && have.version == item.version
+                    val metaLine = listOf(
+                        item.sourceName,
+                        if (item.installs > 0) "安装 " + Platforms.fmtInstalls(item.installs) else "",
+                        if (item.rating.isNotBlank()) "评分 " + item.rating else "",
+                        item.updatedAt
+                    ).filter { it.isNotBlank() }.joinToString(" · ")
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -256,26 +364,30 @@ fun PluginsScreen(onBack: () -> Unit) {
                                     )
                                 }
                                 Text(
-                                    "来源：" + item.sourceName,
+                                    metaLine,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            TextButton(
-                                enabled = !loading,
-                                onClick = {
-                                    scope.launch {
-                                        msg = "正在下载 " + item.name + " …"
-                                        val code = PluginStore.downloadCode(item)
-                                        if (code == null) {
-                                            msg = "下载失败：" + item.name + "（网络不通或校验失败）"
-                                        } else {
-                                            pendingCode = code
-                                            pendingSource = item.sourceName
+                            if (item.codeUrl.isNotBlank() || item.sourceId == Platforms.SC) {
+                                TextButton(
+                                    enabled = !loading,
+                                    onClick = {
+                                        scope.launch {
+                                            msg = "正在下载 " + item.name + " …"
+                                            val code = PlatformService.downloadCode(ctx, item)
+                                            if (code == null) {
+                                                msg = "下载失败：" + item.name + "（网络不通或该平台没给直链）"
+                                            } else {
+                                                pendingCode = code
+                                                pendingSource = item.sourceName
+                                            }
                                         }
                                     }
-                                }
-                            ) { Text(if (sameVer) "重装" else if (have != null) "更新" else "安装") }
+                                ) { Text(if (sameVer) "重装" else if (have != null) "更新" else "安装") }
+                            } else if (item.pageUrl.isNotBlank()) {
+                                TextButton(onClick = { webUrl = item.pageUrl }) { Text("打开") }
+                            }
                         }
                     }
                     HorizontalDivider()
@@ -365,7 +477,26 @@ fun PluginsScreen(onBack: () -> Unit) {
             onDismissRequest = { showSources = false },
             title = { Text("商店源") },
             text = {
-                Column(Modifier.height(280.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.height(300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("平台源（只读）", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Platforms.LIST.forEach { p ->
+                        Column {
+                            Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(p.desc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Text("GreasyFork 地址（可换成镜像）", style = MaterialTheme.typography.labelSmall)
+                    OutlinedTextField(
+                        value = gfBase, onValueChange = { gfBase = it }, singleLine = true,
+                        placeholder = { Text(Platforms.DEFAULT_GF_BASE) }, modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = {
+                        PluginStore.setGreasyforkBase(ctx, gfBase)
+                        gfBase = PluginStore.greasyforkBase(ctx)
+                        msg = "GreasyFork 地址已保存"
+                    }) { Text("保存 GreasyFork 地址") }
+                    HorizontalDivider()
+                    Text("自建清单源", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     sources.forEach { s ->
                         Column {
                             Text(s.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)

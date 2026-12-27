@@ -1,3 +1,11 @@
+学通导航 0.1.88 更新内容
+
+- 插件商店改成接平台：GreasyFork（公开 JSON 接口）、ScriptCat 脚本猫、Userscript.Zone，不再只有自带示例
+- 商店页可按关键词搜、按网站域名查（GreasyFork by-site），可切换排序（安装量 / 评分 / 最近更新），每条显示安装量、评分、更新时间
+- GreasyFork 地址可在 源 里改成镜像（默认官方 zh-CN 站）；国内直连不通时换镜像即可；自建清单源保留
+- 新增模块式插件：脚本里写 window.NAVPLUGIN = { name, search(q), detail(url) } 即可当数据源，公版电子书搜索时会把它的结果一并列出；点下载列出下载候选，选中后经 GM_download 落盘（带站点登录态）
+- 新增 JVM 单测：GreasyFork JSON 解析、ScriptCat 搜索页与详情页解析、Userscript.Zone 解析、安装量格式化
+
 学通导航 0.1.87 更新内容
 
 - 账号页新增 JS 插件（像装扩展一样）：内置一个商店源（清单 JSON），可安装 / 卸载 / 更新；也可自己加源，或从本机导入 .js、粘贴脚本

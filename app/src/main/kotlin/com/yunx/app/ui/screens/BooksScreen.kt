@@ -10,18 +10,23 @@
 
 package com.yunx.app.ui.screens
 
+import android.annotation.SuppressLint
+import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -42,8 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.yunx.app.data.book.BookApi
 import com.yunx.app.data.book.BookHit
+import com.yunx.app.data.plugin.ModuleRunner
 import com.yunx.app.ui.preview.PreviewLauncher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -62,9 +69,12 @@ private val BUILTIN_SOURCES = listOf(
     BuiltinBookSource(BookApi.SRC_MARXISTS, "马列文库")
 )
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun BooksScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    val moduleRunner = remember { ModuleRunner(ctx) }
     var q by remember { mutableStateOf("") }
     var src by remember { mutableStateOf(BOOK_SRC_ALL) }
     var loading by remember { mutableStateOf(false) }
@@ -77,6 +87,8 @@ fun BooksScreen(onBack: () -> Unit) {
     var probing by remember { mutableStateOf(true) }
     // 0.1.82：全屏浏览器（打开结果原文用，无 WebViewActivity 的底部盖板）
     var webUrl by remember { mutableStateOf<String?>(null) }
+    // 0.1.88：模块插件的下载候选（标题 到 名称/地址列表）
+    var modDl by remember { mutableStateOf<Pair<String, List<Pair<String, String>>>?>(null) }
 
     BackHandler(enabled = true) { onBack() }
 
@@ -137,6 +149,11 @@ fun BooksScreen(onBack: () -> Unit) {
                 results.forEach { (name, r) ->
                     if (r == null) fails.add(name) else all.addAll(r)
                 }
+                // 0.1.88：模块插件（写 window.NAVPLUGIN 的）作为数据源一起搜
+                val modHits = if (pick == BOOK_SRC_ALL) {
+                    runCatching { moduleRunner.search(kw) }.getOrDefault(emptyList())
+                } else emptyList()
+                all.addAll(modHits)
                 hits = all
                 err = if (fails.isNotEmpty()) fails.joinToString("、") + " 查询失败" else ""
                 note = buildList {
@@ -276,11 +293,63 @@ fun BooksScreen(onBack: () -> Unit) {
                                     Text(if (b.readUrl.isNotBlank()) "网页版" else "打开原文")
                                 }
                             }
+                            if (b.source.startsWith(ModuleRunner.PREFIX)) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val files = runCatching {
+                                            moduleRunner.detail(ModuleRunner.moduleIdOf(b.source), b.openUrl)
+                                        }.getOrDefault(emptyList())
+                                        if (files.isEmpty()) {
+                                            note = "这个模块没给下载地址，可点 网页版 自己下"
+                                        } else {
+                                            modDl = b.title to files
+                                        }
+                                    }
+                                }) { Text("下载") }
+                            }
                         }
                     }
                     HorizontalDivider()
                 }
             }
         }
+        // 0.1.88：模块插件运行器（1dp 高、不可见；只跑写了 window.NAVPLUGIN 的插件）
+        Box(Modifier.fillMaxWidth().height(1.dp)) {
+            AndroidView(
+                factory = { c ->
+                    WebView(c).also { w ->
+                        w.settings.javaScriptEnabled = true
+                        w.settings.domStorageEnabled = true
+                        moduleRunner.attach(w)
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+
+    val dl = modDl
+    if (dl != null) {
+        AlertDialog(
+            onDismissRequest = { modDl = null },
+            title = { Text(dl.first) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    dl.second.forEach { pair ->
+                        TextButton(onClick = {
+                            val name = pair.first
+                            val url = pair.second
+                            modDl = null
+                            scope.launch {
+                                note = "开始下载 " + name + " …"
+                                val ok = runCatching { moduleRunner.download(url, name) }.getOrDefault(false)
+                                note = if (ok) "已下载 " + name + "（在系统下载目录）" else "下载失败：" + name
+                            }
+                        }) { Text(pair.first, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { modDl = null }) { Text("取消") } }
+        )
     }
 }

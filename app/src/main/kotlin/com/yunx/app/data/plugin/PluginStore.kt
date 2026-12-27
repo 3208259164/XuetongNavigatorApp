@@ -47,7 +47,7 @@ data class InstalledPlugin(
 /** 一个商店源（清单 JSON 的地址） */
 data class PluginSource(val id: String, val name: String, val url: String)
 
-/** 商店清单里的一条 */
+/** 商店里的一条（平台源与清单源共用） */
 data class CatalogItem(
     val id: String,
     val name: String,
@@ -57,7 +57,15 @@ data class CatalogItem(
     val sha256: String = "",
     val matches: List<String> = emptyList(),
     val sourceId: String = "",
-    val sourceName: String = ""
+    val sourceName: String = "",
+    /** 安装量（GreasyFork 有） */
+    val installs: Long = 0L,
+    /** 评分（GreasyFork 是 fan_score） */
+    val rating: String = "",
+    /** 更新时间（2026-01-01 这种） */
+    val updatedAt: String = "",
+    /** 脚本主页地址（没有 codeUrl 的平台安装时从这页解析） */
+    val pageUrl: String = ""
 )
 
 object PluginStore {
@@ -78,6 +86,21 @@ object PluginStore {
 
     fun defaultSources(): List<PluginSource> =
         listOf(PluginSource(DEFAULT_SOURCE_ID, "学通插件源", DEFAULT_SOURCE_URL))
+
+    private const val KEY_GF_BASE = "gf_base"
+
+    /** GreasyFork 基础地址（官方简体中文站；国内不通时可在「源」里换成镜像） */
+    fun greasyforkBase(ctx: Context): String = runCatching {
+        prefs(ctx).getString(KEY_GF_BASE, "")?.trim().orEmpty().ifBlank { Platforms.DEFAULT_GF_BASE }
+    }.getOrDefault(Platforms.DEFAULT_GF_BASE)
+
+    fun setGreasyforkBase(ctx: Context, base: String) {
+        val b = base.trim()
+        runCatching {
+            if (b.isBlank()) prefs(ctx).edit().remove(KEY_GF_BASE).apply()
+            else prefs(ctx).edit().putString(KEY_GF_BASE, b).apply()
+        }
+    }
 
     fun load(ctx: Context): List<InstalledPlugin> = runCatching {
         val raw = prefs(ctx).getString(KEY_LIST, "") ?: ""
