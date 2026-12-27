@@ -27,17 +27,32 @@ object PluginHook {
     /** 页面加载完成时调用（兜底注入；本地页面与 about:blank 不注入） */
     fun onPageFinished(web: WebView, url: String, ctx: Context) {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        // 站点显示修补（与插件开关无关，占位图/边框这类页面问题总是修）
+        runCatching {
+            SitePatch.jsFor(url)?.let { web.evaluateJavascript(it, null) }
+        }
         runCatching {
             val list = PluginStore.matchForUrl(ctx, url)
             if (list.isEmpty()) return@runCatching
             val sb = StringBuilder()
+            val names = ArrayList<String>()
             list.forEach { pl ->
                 val code = PluginStore.codeOf(ctx, pl.id)
-                if (code.isNotBlank()) sb.append(GmScript.scriptFor(pl.id, pl.runAt, code))
+                if (code.isNotBlank()) {
+                    val full = PluginStore.depsOf(ctx, pl.id) + "\n" + code
+                    sb.append(GmScript.scriptFor(pl.id, pl.runAt, full, pl.name, pl.version))
+                    names.add(pl.name)
+                }
             }
-            if (sb.isNotEmpty()) web.evaluateJavascript(sb.toString(), null)
+            if (sb.isNotEmpty()) {
+                web.evaluateJavascript(sb.toString(), null)
+                PluginLogs.add("注入 " + names.joinToString("、") + " → " + hostOf(url))
+            }
         }
     }
+
+    private fun hostOf(url: String): String =
+        runCatching { java.net.URI(url).host ?: url }.getOrNull() ?: url
 
     private fun registerDocumentStart(web: WebView, ctx: Context) {
         runCatching {
@@ -48,7 +63,8 @@ object PluginHook {
                 val meta = p.toMeta()
                 val rules = (meta.matches + meta.includes).flatMap { UserscriptMetaParser.originRules(it) }.toSet()
                 if (rules.isEmpty()) return@forEach
-                val js = GmScript.scriptFor(p.id, p.runAt, code)
+                val full = PluginStore.depsOf(ctx, p.id) + "\n" + code
+                val js = GmScript.scriptFor(p.id, p.runAt, full, p.name, p.version)
                 runCatching { WebViewCompat.addDocumentStartJavaScript(web, js, rules) }
             }
         }

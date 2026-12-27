@@ -151,6 +151,37 @@ object PluginStore {
     fun codeOf(ctx: Context, id: String): String =
         runCatching { File(dir(ctx), id + ".js").readText() }.getOrDefault("")
 
+    /** @require 依赖脚本（安装时预取，拼在插件本体前面一起注入） */
+    fun depsOf(ctx: Context, id: String): String =
+        runCatching { File(dir(ctx), "$id.deps.js").takeIf { it.isFile }?.readText().orEmpty() }.getOrDefault("")
+
+    /**
+     * 安装后按元数据里的 @require 预取依赖（只认 http/https），拼成一个文件存到 <id>.deps.js。
+     * 失败不影响安装，只记日志。返回取到的个数。
+     */
+    suspend fun ensureRequires(ctx: Context, id: String, code: String): Int = withContext(Dispatchers.IO) {
+        val meta = UserscriptMetaParser.parse(code) ?: return@withContext 0
+        val urls = meta.requires.filter { it.startsWith("http://") || it.startsWith("https://") }
+        val f = File(dir(ctx), "$id.deps.js")
+        if (urls.isEmpty()) {
+            runCatching { if (f.exists()) f.delete() }
+            return@withContext 0
+        }
+        val sb = StringBuilder()
+        var ok = 0
+        urls.forEach { u ->
+            val body = fetchText(u)
+            if (body.isNullOrBlank()) {
+                PluginLogs.add("依赖拉取失败：" + u)
+            } else {
+                sb.append(body).append("\n;\n")
+                ok += 1
+            }
+        }
+        runCatching { f.writeText(sb.toString()) }
+        ok
+    }
+
     /** 安装（同名同源覆盖）；脚本缺元数据块或没有 @name 返回 null */
     fun install(ctx: Context, code: String, sourceName: String = "本地导入"): InstalledPlugin? {
         val meta = UserscriptMetaParser.parse(code) ?: return null

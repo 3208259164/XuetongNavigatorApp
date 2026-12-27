@@ -15,6 +15,7 @@ package com.yunx.app.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,8 @@ import com.yunx.app.data.plugin.PluginLogs
 import com.yunx.app.data.plugin.PluginStore
 import com.yunx.app.data.plugin.UserscriptMetaParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -62,6 +65,9 @@ private val SORT_OPTIONS = listOf(
     "rating" to "评分",
     "updated" to "最近更新"
 )
+
+/** 商店热门分类词（点一下直接搜） */
+private val QUICK_KEYS = listOf("翻译", "去广告", "视频下载", "网盘", "阅读", "学术", "购物", "工具")
 
 @Composable
 fun PluginsScreen(onBack: () -> Unit) {
@@ -106,7 +112,7 @@ fun PluginsScreen(onBack: () -> Unit) {
         }
     }
 
-    // 关键词搜索：平台源（GreasyFork / ScriptCat / Userscript.Zone）+ 自建清单源按名字过滤
+    // 关键词搜索：平台源三路并发（GreasyFork / ScriptCat / Userscript.Zone，谁先回来先显示）+ 自建清单源
     val runSearch: (String) -> Unit = { kw ->
         if (!loading) {
             loading = true
@@ -115,22 +121,42 @@ fun PluginsScreen(onBack: () -> Unit) {
             val sortNow = sort
             val srcNow = sources
             scope.launch {
-                val out = ArrayList<CatalogItem>()
-                out.addAll(runCatching { PlatformService.search(ctx, kw, sortNow) }.getOrDefault(emptyList()))
-                val manifests = runCatching {
-                    withContext(Dispatchers.IO) {
-                        val m = ArrayList<CatalogItem>()
-                        srcNow.forEach { s -> m.addAll(PluginStore.fetchCatalog(s)) }
-                        m
+                catalog = emptyList()
+                val out = java.util.Collections.synchronizedList(ArrayList<CatalogItem>())
+                coroutineScope {
+                    val jobs = ArrayList<Job>()
+                    listOf(Platforms.GF, Platforms.SC, Platforms.UZ).forEach { pid ->
+                        jobs.add(launch {
+                            val items = runCatching {
+                                PlatformService.searchPlatform(ctx, pid, kw, sortNow)
+                            }.getOrDefault(emptyList())
+                            if (items.isNotEmpty()) {
+                                out.addAll(items)
+                                catalog = out.toList()
+                            }
+                        })
                     }
-                }.getOrDefault(emptyList())
-                val k = kw.trim().lowercase()
-                manifests.forEach { it ->
-                    if (k.isBlank() || it.name.lowercase().contains(k) || it.description.lowercase().contains(k)) out.add(it)
+                    jobs.add(launch {
+                        val manifests = runCatching {
+                            withContext(Dispatchers.IO) {
+                                val m = ArrayList<CatalogItem>()
+                                srcNow.forEach { s -> m.addAll(PluginStore.fetchCatalog(s)) }
+                                m
+                            }
+                        }.getOrDefault(emptyList())
+                        val k = kw.trim().lowercase()
+                        val hit = manifests.filter {
+                            k.isBlank() || it.name.lowercase().contains(k) || it.description.lowercase().contains(k)
+                        }
+                        if (hit.isNotEmpty()) {
+                            out.addAll(hit)
+                            catalog = out.toList()
+                        }
+                    })
+                    jobs.forEach { it.join() }
                 }
-                catalog = out
                 loading = false
-                msg = if (out.isEmpty()) "没有结果：换个关键词，或检查网络；GreasyFork 可在 源 里换镜像地址" else "共 " + out.size + " 个结果"
+                msg = if (out.isEmpty()) "没有结果：换个关键词或检查网络" else "共 " + out.size + " 个结果"
             }
         }
     }
@@ -217,6 +243,14 @@ fun PluginsScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
             )
         }
+        if (loading && catalog.isEmpty()) {
+            Text(
+                "正在加载榜单（三平台并发，先到的先显示）…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+        }
         if (tab == 0) {
             if (installed.isEmpty()) {
                 Text(
@@ -296,6 +330,22 @@ fun PluginsScreen(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(enabled = !loading, onClick = { runBySite() }) { Text("按站点") }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                QUICK_KEYS.forEach { k ->
+                    FilterChip(
+                        selected = query.trim() == k,
+                        onClick = {
+                            query = k
+                            runSearch(k)
+                        },
+                        label = { Text(k) }
+                    )
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -428,13 +478,21 @@ fun PluginsScreen(onBack: () -> Unit) {
             },
             confirmButton = {
                 TextButton(enabled = meta != null, onClick = {
-                    val p = PluginStore.install(ctx, pc, pendingSource)
+                    val code = pc
                     pendingCode = null
-                    if (p == null) {
-                        msg = "安装失败：脚本缺 @name 元数据块"
-                    } else {
-                        installed = PluginStore.load(ctx)
-                        msg = "已安装 " + p.name
+                    scope.launch {
+                        val p = runCatching {
+                            withContext(Dispatchers.IO) { PluginStore.install(ctx, code, pendingSource) }
+                        }.getOrNull()
+                        if (p == null) {
+                            msg = "安装失败：脚本缺 @name 元数据块"
+                        } else {
+                            val dep = runCatching {
+                                withContext(Dispatchers.IO) { PluginStore.ensureRequires(ctx, p.id, code) }
+                            }.getOrDefault(0)
+                            installed = PluginStore.load(ctx)
+                            msg = "已安装 " + p.name + (if (dep > 0) "（含 " + dep + " 个 @require 依赖）" else "")
+                        }
                     }
                 }) { Text("安装") }
             },

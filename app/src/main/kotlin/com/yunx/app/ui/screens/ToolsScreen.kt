@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yunx.app.data.network.GitHubApi
+import com.yunx.app.data.plugin.PluginStore
 import com.yunx.app.data.network.GitHubAsset
 import com.yunx.app.data.network.GitHubTokenStore
 import com.yunx.app.data.network.KomiStoreApi
@@ -74,6 +75,7 @@ fun ToolsScreen(
     var showBlog by remember { mutableStateOf(false) }
     var showRec by remember { mutableStateOf(false) }
     var showBook by remember { mutableStateOf(false) }
+    var showPlugins by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -104,6 +106,11 @@ fun ToolsScreen(
     if (showBook) {
         BackHandler(enabled = true) { showBook = false }
         BooksScreen(onBack = { showBook = false })
+        return
+    }
+    if (showPlugins) {
+        BackHandler(enabled = true) { showPlugins = false }
+        PluginsScreen(onBack = { showPlugins = false })
         return
     }
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
@@ -158,6 +165,15 @@ fun ToolsScreen(
                         desc = "软件资讯站聚合：果核剥壳、异星软件空间、绿软小站，标题摘要日期一页看；可自加 RSS 订阅，点条目用内置浏览器看原文，不代下安装包。",
                         badge = "已内置"
                     ) { showBlog = true }
+                }
+                item { ToolGroupTitle("扩展") }
+                item {
+                    val pluginCount = PluginStore.load(ctx).size
+                    ToolCard(
+                        title = "JS 插件",
+                        desc = "油猴（UserScript）格式：从 ScriptCat / GreasyFork 商店装、导入本地脚本或粘贴脚本；按 @match 注入 App 内打开的网页，提供 GM_getValue、GM_xmlhttpRequest（自动带站点 Cookie）、GM_download 等接口。",
+                        badge = if (pluginCount > 0) "已装 " + pluginCount + " 个" else "已内置"
+                    ) { showPlugins = true }
                 }
                 item { ToolGroupTitle("电子书") }
                 item {

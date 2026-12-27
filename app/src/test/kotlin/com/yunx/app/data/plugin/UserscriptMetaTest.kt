@@ -94,6 +94,7 @@ class UserscriptMetaTest {
         assertEquals(setOf("https://www.example.com"), UserscriptMetaParser.originRules("https://www.example.com/*"))
         assertEquals(setOf("http://*.example.com", "https://*.example.com"), UserscriptMetaParser.originRules("*://*.example.com/book/*"))
         assertEquals(setOf("*"), UserscriptMetaParser.originRules("*://*/*"))
+        assertEquals(setOf("*"), UserscriptMetaParser.originRules("https://*/*"))
         assertEquals(emptySet<String>(), UserscriptMetaParser.originRules("/regex/"))
     }
 }

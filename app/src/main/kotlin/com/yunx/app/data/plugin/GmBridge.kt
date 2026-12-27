@@ -21,7 +21,6 @@ import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import com.yunx.app.data.book.SiteAuthStore
 import com.yunx.app.data.download.DownloadSaver
 import com.yunx.app.data.network.HttpClients
 import okhttp3.MediaType.Companion.toMediaType
@@ -66,57 +65,165 @@ object GmScript {
   window.__navGmShim = 1;
   window.unsafeWindow = window;
   var pending = {};
-  function settle(id, json){
+  var dlPending = {};
+  var listeners = {};
+  var menuSeq = 0;
+  function jparse(v){
+    if (v === null || v === undefined) return undefined;
+    try { return JSON.parse(v); } catch (e) { return v; }
+  }
+  function fireChange(k, oldV, newV){
+    var arr = listeners[k] || [];
+    for (var i = 0; i < arr.length; i++) { try { arr[i](k, oldV, newV, false); } catch (e) { } }
+  }
+  window.__navGM_RESOLVE__ = function(id, json){
     var h = pending[id];
     if (!h) return;
     delete pending[id];
     var r = {};
-    try { r = JSON.parse(json || '{}'); } catch (e) { r = { ok:false, error:'返回内容无法解析' }; }
+    try { r = JSON.parse(json || '{}'); } catch (e) { r = { ok: false, status: 0, error: '返回内容无法解析' }; }
     try {
-      if (r.ok) { if (h.onload) h.onload(r); } else { if (h.onerror) h.onerror(r); }
+      var status = Number(r.status || 0);
+      var body = (r.body === undefined || r.body === null) ? '' : String(r.body);
+      if (status > 0) {
+        var resp = {
+          readyState: 4,
+          status: status,
+          statusText: r.ok ? 'OK' : '',
+          responseText: body,
+          response: body,
+          finalUrl: r.finalUrl || '',
+          responseHeaders: r.headers || ''
+        };
+        var rt = String(h.responseType || '').toLowerCase();
+        if (rt === 'json') { try { resp.response = JSON.parse(body); } catch (e2) { resp.response = null; } }
+        if (h.onload) h.onload(resp);
+      } else {
+        if (h.onerror) h.onerror({ status: 0, statusText: '', readyState: 4, responseText: '', error: r.error || '网络错误' });
+        if (h.ontimeout && /超时|timeout/i.test(String(r.error || ''))) h.ontimeout(r);
+      }
     } catch (e) { }
-  }
-  window.__navGM_RESOLVE__ = settle;
-  window.__navGM_DLDONE__ = settle;
-  window.GM_getValue = function(k, d){
-    try { var v = G.getValue(String(k)); return (v === null || v === undefined || v === '') ? d : v; } catch (e) { return d; }
   };
-  window.GM_setValue = function(k, v){ try { G.setValue(String(k), String(v)); } catch (e) { } };
+  window.__navGM_DLDONE__ = function(id, json){
+    var h = dlPending[id];
+    if (!h) return;
+    delete dlPending[id];
+    var r = {};
+    try { r = JSON.parse(json || '{}'); } catch (e) { r = { ok: false, error: '返回内容无法解析' }; }
+    try { if (r.ok) { if (h.onload) h.onload({ filename: h.name || '' }); } else { if (h.onerror) h.onerror(r); } } catch (e) { }
+  };
+  window.GM_getValue = function(k, d){
+    try {
+      var raw = G.getValue(String(k));
+      if (raw === null || raw === undefined) return d;
+      var v = jparse(raw);
+      return v === undefined ? d : v;
+    } catch (e) { return d; }
+  };
+  window.GM_setValue = function(k, v){
+    var key = String(k);
+    var oldV = undefined;
+    try { var oldRaw = G.getValue(key); if (oldRaw !== null && oldRaw !== undefined) oldV = jparse(oldRaw); } catch (e) { }
+    var s;
+    try { s = JSON.stringify(v); } catch (e) { s = String(v); }
+    if (s === undefined) s = 'null';
+    try { G.setValue(key, s); } catch (e) { }
+    fireChange(key, oldV, v);
+  };
   window.GM_deleteValue = function(k){ try { G.deleteValue(String(k)); } catch (e) { } };
   window.GM_listValues = function(){ try { return JSON.parse(G.listValues()); } catch (e) { return []; } };
-  window.GM_log = function(){ try { G.log(Array.prototype.map.call(arguments, String).join(' ')); } catch (e) { } };
+  window.GM_log = function(){
+    try {
+      G.log(Array.prototype.map.call(arguments, function(x){ return typeof x === 'string' ? x : JSON.stringify(x); }).join(' '));
+    } catch (e) { }
+  };
   window.GM_addStyle = function(css){
     var s = document.createElement('style');
     s.textContent = css;
     (document.head || document.documentElement).appendChild(s);
     return s;
   };
-  window.GM_registerMenuCommand = function(){ };
+  window.GM_registerMenuCommand = function(name, fn){
+    menuSeq += 1;
+    return 'navmenu' + menuSeq;
+  };
+  window.GM_unregisterMenuCommand = function(id){ };
+  window.GM_notification = function(d){
+    try {
+      var text = typeof d === 'string' ? d : (d ? (d.title ? d.title + ' ' : '') + (d.text || '') : '');
+      G.log('通知：' + String(text));
+    } catch (e) { }
+  };
+  window.GM_openInTab = function(u){
+    try { window.open(String(u), '_blank'); } catch (e) { }
+    return { close: function(){ } };
+  };
+  window.GM_setClipboard = function(t){
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = String(t); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+    } catch (e) { }
+  };
+  window.GM_addValueChangeListener = function(k, fn){
+    var key = String(k);
+    if (!listeners[key]) listeners[key] = [];
+    listeners[key].push(fn);
+    return listeners[key].length;
+  };
+  window.GM_removeValueChangeListener = function(id){ };
+  window.GM_download = function(a, b){
+    var o = (typeof a === 'string') ? { url: a, name: b || '' } : (a || {});
+    var id = 'd' + (window.__navGmSeq = (window.__navGmSeq || 0) + 1);
+    dlPending[id] = o;
+    var hs = '{}';
+    try { hs = JSON.stringify(o.headers || {}); } catch (e) { }
+    try { G.download(id, String(o.url || ''), String(o.name || ''), hs); } catch (e) { }
+    return { abort: function(){ delete dlPending[id]; } };
+  };
   window.GM_xmlhttpRequest = function(d){
     d = d || {};
     var id = 'h' + (window.__navGmSeq = (window.__navGmSeq || 0) + 1);
     pending[id] = d;
     var hs = '{}';
     try { hs = JSON.stringify(d.headers || {}); } catch (e) { }
+    var data = d.data;
+    if (data !== undefined && data !== null && typeof data !== 'string') {
+      try { data = JSON.stringify(data); } catch (e) { data = String(data); }
+    }
     try {
-      G.httpRequest(id, String(d.method || 'GET').toUpperCase(), String(d.url || ''), hs, d.data == null ? '' : String(d.data));
+      G.httpRequest(id, String(d.method || 'GET').toUpperCase(), String(d.url || ''), hs, data == null ? '' : String(data));
     } catch (e) { }
     return { abort: function(){ delete pending[id]; } };
   };
-  window.GM_download = function(a, b){
-    var o = (typeof a === 'string') ? { url: a, name: b || '' } : (a || {});
-    var id = 'd' + (window.__navGmSeq = (window.__navGmSeq || 0) + 1);
-    pending[id] = o;
-    var hs = '{}';
-    try { hs = JSON.stringify(o.headers || {}); } catch (e) { }
-    try { G.download(id, String(o.url || ''), String(o.name || ''), hs); } catch (e) { }
+  window.GM_info = { script: { name: '', version: '', description: '' }, scriptMetaStr: '', scriptHandler: 'NavUserscript', version: '1.0', injectMode: 'auto' };
+  window.GM = {
+    info: window.GM_info,
+    getValue: function(k, d){ return window.GM_getValue(k, d); },
+    setValue: function(k, v){ window.GM_setValue(k, v); },
+    deleteValue: function(k){ window.GM_deleteValue(k); },
+    listValues: function(){ return window.GM_listValues(); },
+    xmlHttpRequest: function(d){ return window.GM_xmlhttpRequest(d); },
+    download: function(a, b){ return window.GM_download(a, b); },
+    addStyle: function(css){ return window.GM_addStyle(css); },
+    log: function(){ return window.GM_log.apply(null, arguments); },
+    notification: function(d){ return window.GM_notification(d); },
+    openInTab: function(u){ return window.GM_openInTab(u); },
+    setClipboard: function(t){ return window.GM_setClipboard(t); },
+    registerMenuCommand: function(n, f){ return window.GM_registerMenuCommand(n, f); },
+    unregisterMenuCommand: function(i){ return window.GM_unregisterMenuCommand(i); },
+    addValueChangeListener: function(k, f){ return window.GM_addValueChangeListener(k, f); },
+    removeValueChangeListener: function(i){ return window.GM_removeValueChangeListener(i); }
   };
 })();
 """
 
     /** 一个插件的完整注入脚本（垫片 + 防重复 + run-at 包装） */
-    fun scriptFor(id: String, runAt: String, code: String): String {
+    fun scriptFor(id: String, runAt: String, code: String, name: String = "", version: String = ""): String {
         val q = JSONObject.quote(id)
+        val nq = JSONObject.quote(name)
+        val vq = JSONObject.quote(version)
         val body = if (runAt.equals("document-start", true)) {
             code
         } else {
@@ -125,6 +232,8 @@ object GmScript {
         }
         return SHIM_JS + "\n;(function(){ if (!window.__navGmLoaded) window.__navGmLoaded = {}; " +
             "if (window.__navGmLoaded[" + q + "]) return; window.__navGmLoaded[" + q + "] = 1; " +
+            "try { window.GM_info = { script: { name: " + nq + ", version: " + vq + " }, scriptHandler: 'NavUserscript', version: '1.0' }; " +
+            "window.GM = window.GM || {}; window.GM.info = window.GM_info; } catch (_) { } " +
             "try { " + body + " } catch (e) { try { window.__navGM && window.__navGM.log('插件出错: ' + e); } catch (_) { } } })();\n"
     }
 }
@@ -203,15 +312,9 @@ class GmBridge(
         }
     }
 
-    /** 必须在主线程调用（CookieManager 的主线程约束）：合并站点已保存的 cookie 与 WebView 当前 cookie */
+    /** 必须在主线程调用（CookieManager 的主线程约束）：取 WebView 当前 cookie */
     private fun jarCookie(url: String): String = runCatching {
-        val jar = CookieManager.getInstance().getCookie(url).orEmpty()
-        val saved = SiteAuthStore.cookieForUrl(ctx, url)
-        when {
-            saved.isBlank() -> jar
-            jar.isBlank() -> saved
-            else -> SiteAuthStore.mergeCookies(listOf(saved, jar))
-        }
+        CookieManager.getInstance().getCookie(url).orEmpty()
     }.getOrDefault("")
 
     private fun doHttp(method: String, url: String, headersJson: String, body: String, cookie: String): String {

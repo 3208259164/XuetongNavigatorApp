@@ -25,6 +25,7 @@ data class UserscriptMeta(
     val includes: List<String> = emptyList(),
     val excludes: List<String> = emptyList(),
     val grants: List<String> = emptyList(),
+    val requires: List<String> = emptyList(),
     val runAt: String = "document-end"
 )
 
@@ -44,6 +45,7 @@ object UserscriptMetaParser {
         val includes = ArrayList<String>()
         val excludes = ArrayList<String>()
         val grants = ArrayList<String>()
+        val requires = ArrayList<String>()
         var n = 0
         for (raw in src.lineSequence()) {
             if (n++ > 300) break
@@ -72,6 +74,7 @@ object UserscriptMetaParser {
                 "include" -> if (value.isNotBlank()) includes.add(value)
                 "exclude" -> if (value.isNotBlank()) excludes.add(value)
                 "grant" -> if (value.isNotBlank()) grants.add(value)
+                "require" -> if (value.isNotBlank()) requires.add(value)
                 "run-at" -> if (value.isNotBlank()) runAt = value.lowercase()
             }
         }
@@ -85,6 +88,7 @@ object UserscriptMetaParser {
             includes = includes,
             excludes = excludes,
             grants = grants,
+            requires = requires,
             runAt = runAt
         )
     }
@@ -158,6 +162,7 @@ object UserscriptMetaParser {
             return setOf("http://" + host, "https://" + host)
         }
         if (scheme != "http" && scheme != "https") return emptySet()
+        if (host == "*") return setOf("*")
         return setOf(scheme + "://" + host)
     }
 

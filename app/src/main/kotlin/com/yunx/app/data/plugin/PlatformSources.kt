@@ -15,6 +15,9 @@ package com.yunx.app.data.plugin
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.URLEncoder
@@ -73,7 +76,11 @@ object Platforms {
         return out
     }
 
-    /** ScriptCat 搜索页 HTML 解析 */
+    /**
+     * ScriptCat 搜索页/首页 HTML 解析。
+     * 2026-12 线上结构：卡片是 <a href="/zh-CN/script-show-page/<id>"> 包着内层 div，
+     * 标题与简介在 div 的 title 属性上（老结构把标题写在 a 标签 title 上，这里两种都认）。
+     */
     fun parseScriptCat(html: String): List<CatalogItem> {
         if (html.isBlank()) return emptyList()
         val out = ArrayList<CatalogItem>()
@@ -82,34 +89,62 @@ object Platforms {
         for (m in re.findAll(html)) {
             val id = m.groupValues[1]
             if (seen.contains(id)) continue
-            // 标题只看这条 a 标签本身（不要往前找，会捡到上一个结果的 title 属性）
-            val open = html.lastIndexOf("<a ", m.range.first).let { if (it < 0) m.range.first else it }
-            val close = html.indexOf('>', m.range.last).let { if (it < 0) html.length - 1 else it }
-            val anchor = html.substring(open, (close + 1).coerceAtMost(html.length))
-            var title = Regex("title=\"([^\"]+)\"").find(anchor)?.groupValues?.get(1).orEmpty()
-            if (title.isBlank()) title = Regex(">([^<>]{2,80})</a>").find(anchor)?.groupValues?.get(1).orEmpty()
-            title = unesc(title).trim()
-            val seg = html.substring(m.range.first, (m.range.first + 1400).coerceAtMost(html.length))
+            val anchorStart = html.lastIndexOf("<a ", m.range.first).let { if (it < 0) m.range.first else it }
+            val closeIdx = html.indexOf("</a>", m.range.last)
+            // 卡片窗口到下一个结果锚点为止：新结构（内容都在 a 里）与老结构（版本/描述在 a 后面的兄弟节点）都能取全
+            val nextAnchor = html.indexOf("script-show-page", (if (closeIdx < 0) m.range.last else closeIdx) + 1)
+            val end = when {
+                nextAnchor in 0 until html.length -> nextAnchor
+                else -> (anchorStart + 4000).coerceAtMost(html.length)
+            }
+            val card = html.substring(anchorStart, end.coerceAtMost(html.length))
+            val titles = Regex("title=\"([^\"]+)\"").findAll(card)
+                .map { unesc(it.groupValues[1]).trim() }.toList()
+            var title = titles.firstOrNull { it.isNotBlank() && !it.startsWith("@") }.orEmpty()
+            if (title.isBlank()) {
+                title = Regex(">([^<>]{2,80})</a>").find(card)?.groupValues?.get(1)
+                    ?.let { unesc(it).trim() }.orEmpty()
+            }
             if (title.isBlank()) continue
             seen.add(id)
-            val ver = Regex(">v([0-9A-Za-z._-]+)<").find(seg)?.groupValues?.get(1)?.trim().orEmpty()
-            val desc = Regex("data-testid=\"script-card-description\"[^>]*>([^<]*)<").find(seg)?.groupValues?.get(1)?.trim().orEmpty()
+            val desc = titles.filter { !it.startsWith("@") && it.length > title.length }
+                .maxByOrNull { it.length }.orEmpty().take(220)
+            val ver = Regex(">v([0-9A-Za-z._-]+)<").find(card)?.groupValues?.get(1)?.trim().orEmpty()
+            val installs = parseCount(Regex("\u2193</span>\\s*([0-9][0-9,.]*\\s*[\u4e07\u4ebf]?)").find(card)?.groupValues?.get(1).orEmpty())
+            val rating = Regex("\u2605</span>\\s*([0-9.]+)").find(card)?.groupValues?.get(1)?.trim().orEmpty()
+            val updated = Regex("ml-auto[^>]*>\\s*([^<]+)<").find(card)?.groupValues?.get(1)?.trim().orEmpty()
             out.add(
                 CatalogItem(
-                    id = "sc" + id,
+                    id = "sc$id",
                     name = title,
                     version = ver,
-                    description = unesc(desc),
+                    description = desc,
                     codeUrl = "",
                     sha256 = "",
                     matches = emptyList(),
                     sourceId = SC,
                     sourceName = "ScriptCat",
+                    installs = installs,
+                    rating = rating,
+                    updatedAt = updated,
                     pageUrl = SC_BASE + "/zh-CN/script-show-page/" + id
                 )
             )
         }
         return out
+    }
+
+    /** 安装量文本转数字：1,060 / 34.3万 / 1.2亿 */
+    fun parseCount(s: String): Long {
+        val t = s.trim().replace(",", "").replace(" ", "")
+        if (t.isEmpty()) return 0L
+        val mul = when {
+            t.endsWith("\u4ebf") -> 100_000_000.0
+            t.endsWith("\u4e07") -> 10_000.0
+            else -> 1.0
+        }
+        val num = t.removeSuffix("\u4ebf").removeSuffix("\u4e07").toDoubleOrNull() ?: return 0L
+        return (num * mul).toLong()
     }
 
     /** ScriptCat 详情页里的安装地址（/scripts/code/<id>/<name>.user.js） */
@@ -161,40 +196,70 @@ object PlatformService {
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-    /** 三平台一起搜（任一失败不影响其他）；sort 只对 GreasyFork 生效 */
+    /** 单平台搜索（商店逐平台回显用；GreasyFork 可按 sort 排序，ScriptCat / Userscript.Zone 忽略 sort） */
+    suspend fun searchPlatform(
+        ctx: Context,
+        platformId: String,
+        q: String,
+        sort: String = "total_installs"
+    ): List<CatalogItem> = withContext(Dispatchers.IO) {
+        val kw = q.trim()
+        when (platformId) {
+            Platforms.GF -> {
+                val gb = PluginStore.greasyforkBase(ctx).trimEnd('/')
+                val url = gb + "/scripts.json?q=" + enc(kw) + "&page=1" + (if (sort.isNotBlank()) "&sort=" + sort else "")
+                val raw = PluginStore.fetchText(url) ?: return@withContext emptyList()
+                Platforms.parseGreasyFork(raw)
+            }
+            Platforms.SC -> {
+                val raw = PluginStore.fetchText(Platforms.SC_BASE + "/zh-CN/search?keyword=" + enc(kw))
+                    ?: return@withContext emptyList()
+                Platforms.parseScriptCat(raw)
+            }
+            Platforms.UZ -> {
+                if (kw.isBlank()) return@withContext emptyList()
+                val raw = PluginStore.fetchText(Platforms.UZ_BASE + "/search?q=" + enc(kw))
+                    ?: return@withContext emptyList()
+                Platforms.parseUserScriptZone(raw)
+            }
+            else -> emptyList()
+        }
+    }
+
+    /** 三平台并发搜（任一失败不影响其他） */
     suspend fun search(ctx: Context, q: String, sort: String = "total_installs"): List<CatalogItem> =
-        withContext(Dispatchers.IO) {
-            val out = ArrayList<CatalogItem>()
-            val kw = q.trim()
-            val gb = PluginStore.greasyforkBase(ctx).trimEnd('/')
-            val gfUrl = gb + "/scripts.json?q=" + enc(kw) + "&page=1" + (if (sort.isNotBlank()) "&sort=" + sort else "")
-            runCatching { PluginStore.fetchText(gfUrl) }.getOrNull()?.let { out.addAll(Platforms.parseGreasyFork(it)) }
-            runCatching {
-                PluginStore.fetchText(Platforms.SC_BASE + "/zh-CN/search?keyword=" + enc(kw))
-            }.getOrNull()?.let { out.addAll(Platforms.parseScriptCat(it)) }
-            runCatching {
-                PluginStore.fetchText(Platforms.UZ_BASE + "/search?q=" + enc(kw))
-            }.getOrNull()?.let { out.addAll(Platforms.parseUserScriptZone(it)) }
-            out
+        coroutineScope {
+            listOf(Platforms.GF, Platforms.SC, Platforms.UZ).map { pid ->
+                async { runCatching { searchPlatform(ctx, pid, q, sort) }.getOrDefault(emptyList()) }
+            }.awaitAll().flatten()
         }
 
-    /** 按站点（域名）查：GreasyFork by-site + 另两平台按域名关键词搜 */
+    /** 按站点（域名）查：GreasyFork by-site + 另两平台按域名关键词，并发 */
     suspend fun searchBySite(ctx: Context, host: String, sort: String = "total_installs"): List<CatalogItem> =
-        withContext(Dispatchers.IO) {
+        coroutineScope {
             val h = host.trim().lowercase().removePrefix("http://").removePrefix("https://").substringBefore('/')
-            if (h.isBlank()) return@withContext emptyList()
-            val out = ArrayList<CatalogItem>()
+            if (h.isBlank()) return@coroutineScope emptyList()
             val gb = PluginStore.greasyforkBase(ctx).trimEnd('/')
             val gfUrl = gb + "/scripts/by-site/" + enc(h).replace("%2F", "") + ".json?page=1" +
                 (if (sort.isNotBlank()) "&sort=" + sort else "")
-            runCatching { PluginStore.fetchText(gfUrl) }.getOrNull()?.let { out.addAll(Platforms.parseGreasyFork(it)) }
-            runCatching {
-                PluginStore.fetchText(Platforms.SC_BASE + "/zh-CN/search?keyword=" + enc(h))
-            }.getOrNull()?.let { out.addAll(Platforms.parseScriptCat(it)) }
-            runCatching {
-                PluginStore.fetchText(Platforms.UZ_BASE + "/search?q=" + enc(h))
-            }.getOrNull()?.let { out.addAll(Platforms.parseUserScriptZone(it)) }
-            out
+            val gf = async {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        PluginStore.fetchText(gfUrl)?.let { Platforms.parseGreasyFork(it) }.orEmpty()
+                    }.getOrDefault(emptyList())
+                }
+            }
+            val sc = async {
+                runCatching {
+                    searchPlatform(ctx, Platforms.SC, h, sort)
+                }.getOrDefault(emptyList())
+            }
+            val uz = async {
+                runCatching {
+                    searchPlatform(ctx, Platforms.UZ, h, sort)
+                }.getOrDefault(emptyList())
+            }
+            gf.await() + sc.await() + uz.await()
         }
 
     /** 取可安装脚本原文：直接 codeUrl，或 ScriptCat 详情页里解析安装地址 */

@@ -40,23 +40,49 @@ class PlatformSourcesTest {
     }
 
     @Test
-    fun `scriptcat 搜索页解析标题 版本 描述`() {
+    fun `scriptcat 搜索页新结构卡片解析标题 简介 安装量 评分`() {
         val html = """
-            <div><a class="x" target="_blank" title="小说阅读脚本" href="/zh-CN/script-show-page/201">小说阅读脚本</a>
-            <span class="ant-tag">v6.4.2</span></div>
-            <div data-testid="script-card-description" title="小说阅读脚本，统一阅读样式">小说阅读脚本，统一阅读样式</div>
-            <div><a href="/zh-CN/script-show-page/9050" title="去广告">去广告</a></div>
+            <div class="grid"><a target="_blank" class="block" href="/zh-CN/script-show-page/4277"><div class="h-full">
+            <div class="flex-1"><div class="text-sm font-semibold" title="木金网课助手">木金网课助手</div>
+            <div class="text-xs truncate" title="@xiamo123">@xiamo123</div></div>
+            <div class="text-xs line-clamp-2" title="超星学习通、智慧树、知到 网课助手：免费题库+自动答题">超星学习通、智慧树、知到 网课助手：免费题库+自动答题</div>
+            <div class="flex items-center"><span><span>↓</span>1,060</span><span><span>★</span>5.0</span>
+            <span class="text-app-tertiary ml-auto truncate">5 天前</span></div></div></a>
+            <a target="_blank" href="/zh-CN/script-show-page/9050"><div class="flex-1"><div title="去广告">去广告</div></div></a></div>
         """.trimIndent()
         val list = Platforms.parseScriptCat(html)
         assertEquals(2, list.size)
         val a = list[0]
-        assertEquals("sc201", a.id)
-        assertEquals("小说阅读脚本", a.name)
-        assertEquals("6.4.2", a.version)
-        assertEquals("小说阅读脚本，统一阅读样式", a.description)
-        assertEquals("https://scriptcat.org/zh-CN/script-show-page/201", a.pageUrl)
+        assertEquals("sc4277", a.id)
+        assertEquals("木金网课助手", a.name)
+        assertEquals("超星学习通、智慧树、知到 网课助手：免费题库+自动答题", a.description)
+        assertEquals(1060L, a.installs)
+        assertEquals("5.0", a.rating)
+        assertEquals("5 天前", a.updatedAt)
+        assertEquals("https://scriptcat.org/zh-CN/script-show-page/4277", a.pageUrl)
         assertEquals(Platforms.SC, a.sourceId)
         assertEquals("去广告", list[1].name)
+    }
+
+    @Test
+    fun `scriptcat 老结构 a 标签 title 也能解析`() {
+        val html = """
+            <div><a class="x" target="_blank" title="小说阅读脚本" href="/zh-CN/script-show-page/201">小说阅读脚本</a>
+            <span class="ant-tag">v6.4.2</span></div>
+            <div data-testid="script-card-description" title="小说阅读脚本，统一阅读样式">小说阅读脚本，统一阅读样式</div>
+        """.trimIndent()
+        val list = Platforms.parseScriptCat(html)
+        assertEquals(1, list.size)
+        assertEquals("小说阅读脚本", list[0].name)
+        assertEquals("6.4.2", list[0].version)
+    }
+
+    @Test
+    fun `parseCount 解析安装量文本`() {
+        assertEquals(1060L, Platforms.parseCount("1,060"))
+        assertEquals(343000L, Platforms.parseCount("34.3万"))
+        assertEquals(120000000L, Platforms.parseCount("1.2亿"))
+        assertEquals(0L, Platforms.parseCount(""))
     }
 
     @Test

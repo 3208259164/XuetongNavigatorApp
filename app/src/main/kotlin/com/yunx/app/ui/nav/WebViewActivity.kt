@@ -53,6 +53,8 @@ class WebViewActivity : Activity() {
     private var bar: LinearLayout? = null
     private var sheet: LinearLayout? = null
     private var findBtn: TextView? = null
+    private var rootView: FrameLayout? = null
+    private var foundOverlay: FrameLayout? = null
     private val found = LinkedHashMap<String, String>()
 
     private var peekPx = 0
@@ -121,7 +123,10 @@ class WebViewActivity : Activity() {
                 }
 
                 override fun onPageFinished(view: WebView?, u: String?) {
-                    if (view != null && !u.isNullOrBlank()) PluginHook.onPageFinished(view, u, this@WebViewActivity)
+                    if (view != null && !u.isNullOrBlank()) {
+                        PluginHook.onPageFinished(view, u, this@WebViewActivity)
+                        sniffDom(view)
+                    }
                 }
 
                 // 资源嗅探：抓播放列表与媒体文件
@@ -169,6 +174,7 @@ class WebViewActivity : Activity() {
         sheet = panel
         applySheetShape(panel, curPx >= expandPx - dp(4))
 
+        rootView = root
         setContentView(root)
     }
 
@@ -780,55 +786,270 @@ class WebViewActivity : Activity() {
 
     private fun showFound() {
         if (found.isEmpty()) return
+        val parent = rootView ?: return
+        closeFoundPanel()
         val urls = found.keys.toList()
-        val labels = urls.map { u ->
-            found[u] + "  \u00B7  " + u.substringAfterLast('/').take(56)
-        }.toTypedArray()
-        android.app.AlertDialog.Builder(this)
-            .setTitle("发现 ${urls.size} 个可下载资源")
-            .setItems(labels) { _, i ->
-                val u = urls[i]
-                if (found[u] == "HLS") {
-                    Toast.makeText(this, "播放列表交给云析处理", Toast.LENGTH_SHORT).show()
-                    sendToResolver(u)
-                } else {
-                    downloadWithHeaders(u)
-                }
+
+        val overlay = FrameLayout(this)
+        val scrim = View(this).apply {
+            setBackgroundColor(Color.parseColor("#88000000"))
+            setOnClickListener { closeFoundPanel() }
+        }
+        overlay.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            elevation = dp(16).toFloat()
+            setPadding(0, 0, 0, dp(8))
+        }
+        panel.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(8)
+                bottomMargin = dp(4)
             }
-            .setMessage("选中后交给云析的解析器处理")
-            .setNegativeButton("关闭", null)
-            .show()
+            background = GradientDrawable().apply {
+                cornerRadius = dp(2).toFloat()
+                setColor(Color.parseColor("#DDDDDD"))
+            }
+        })
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(4), dp(10), dp(6))
+        }
+        head.addView(TextView(this).apply {
+            text = "发现 " + urls.size + " 个可下载资源"
+            textSize = 16f
+            setTextColor(Color.parseColor("#1A1A1A"))
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        head.addView(pillButton("全部下载", "#2F6BFF", Color.WHITE) {
+            urls.forEach { enqueueResource(it) }
+        })
+        head.addView(pillButton("关闭", "#F0F2F5", Color.parseColor("#1A1A1A")) { closeFoundPanel() })
+        panel.addView(head)
+
+        val scroll = ScrollView(this)
+        val listBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(12), 0)
+        }
+        urls.forEach { u ->
+            val kind = found[u] ?: "媒体"
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(12), dp(2), dp(12))
+            }
+            row.addView(TextView(this).apply {
+                text = kind
+                textSize = 11f
+                setTextColor(Color.WHITE)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(6).toFloat()
+                    setColor(Color.parseColor(kindColor(kind)))
+                }
+                setPadding(dp(7), dp(3), dp(7), dp(3))
+            })
+            val nameCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), 0, dp(6), 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val base = u.substringBefore('?').substringAfterLast('/').let { if (it.isBlank()) u else it }
+            nameCol.addView(TextView(this).apply {
+                text = base.take(64)
+                textSize = 13f
+                setTextColor(Color.parseColor("#1A1A1A"))
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+            })
+            nameCol.addView(TextView(this).apply {
+                text = hostOf(u)
+                textSize = 11f
+                setTextColor(Color.parseColor("#888888"))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+            })
+            row.addView(nameCol)
+            row.addView(pillButton("下载", "#2F6BFF", Color.WHITE) { enqueueResource(u) })
+            row.addView(pillButton("复制", "#F0F2F5", Color.parseColor("#1A1A1A")) {
+                copyText(u)
+                Toast.makeText(this, "链接已复制", Toast.LENGTH_SHORT).show()
+            })
+            listBox.addView(row)
+            listBox.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+                setBackgroundColor(Color.parseColor("#EEEEEE"))
+            })
+        }
+        scroll.addView(listBox)
+        panel.addView(scroll)
+
+        val maxH = (resources.displayMetrics.heightPixels * 0.62f).toInt()
+        overlay.addView(panel, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.BOTTOM })
+        panel.post {
+            // 条目多时限制高度，列表在弹层内滚动
+            if (panel.height > maxH) {
+                panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { height = maxH }
+                scroll.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                panel.requestLayout()
+            }
+        }
+        parent.addView(overlay, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        foundOverlay = overlay
     }
 
-    /**
-     * 带防盗链请求头直接下载。
-     * 很多影视站/图床的资源光有 URL 打不开，必须带 Referer 和 Cookie，
-     * 这里从当前 WebView 取，交给系统 DownloadManager 落盘。
-     */
-    private fun downloadWithHeaders(url: String) {
+    private fun closeFoundPanel() {
+        val o = foundOverlay
+        foundOverlay = null
+        if (o != null) runCatching { rootView?.removeView(o) }
+    }
+
+    private fun pillButton(text: String, bg: String, fg: Color, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(fg)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(Color.parseColor(bg))
+            }
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setOnClickListener { onClick() }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(dp(3), 0, dp(3), 0) }
+        }
+
+    private fun kindColor(kind: String): String = when (kind) {
+        "HLS" -> "#7C4DFF"
+        "MP4", "WEBM" -> "#2F6BFF"
+        "MP3", "M4A" -> "#00A36C"
+        else -> "#FF8F00"
+    }
+
+    private fun copyText(t: String) {
         runCatching {
-            val dm = getSystemService(android.content.Context.DOWNLOAD_SERVICE) as DownloadManager
-            val req = DownloadManager.Request(Uri.parse(url))
-            val wv = web
-            val referer = wv?.url ?: url
-            req.addRequestHeader("Referer", referer)
-            val ua = wv?.settings?.userAgentString
-            if (!ua.isNullOrBlank()) req.addRequestHeader("User-Agent", ua)
-            val cookie = CookieManager.getInstance().getCookie(url)
-            if (!cookie.isNullOrBlank()) req.addRequestHeader("Cookie", cookie)
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nameFromUrl(url))
-            req.setTitle(nameFromUrl(url))
-            dm.enqueue(req)
-            Toast.makeText(this, "已开始下载：${nameFromUrl(url)}", Toast.LENGTH_SHORT).show()
-        }.onFailure {
-            Toast.makeText(this, "下载失败：${it.message}", Toast.LENGTH_SHORT).show()
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("url", t))
+        }
+    }
+
+    /** 当前页面的请求头（Referer / UA / Cookie），下载与解析清晰度都要带 */
+    private fun currentHeaders(url: String): Map<String, String> {
+        val h = LinkedHashMap<String, String>()
+        val wv = web
+        val ref = wv?.url
+        if (!ref.isNullOrBlank()) h["Referer"] = ref
+        val ua = wv?.settings?.userAgentString
+        if (!ua.isNullOrBlank()) h["User-Agent"] = ua
+        val ck = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+        if (!ck.isNullOrBlank()) h["Cookie"] = ck
+        return h
+    }
+
+    /** m3u8 先解析清晰度（多个变体时让用户选），其他直接入队 */
+    private fun enqueueResource(url: String) {
+        val kind = found[url] ?: ""
+        if (kind == "HLS") {
+            val headers = currentHeaders(url)
+            Toast.makeText(this, "正在解析清晰度…", Toast.LENGTH_SHORT).show()
+            Thread {
+                val variants = runCatching {
+                    kotlinx.coroutines.runBlocking {
+                        com.yunx.app.data.download.HlsDownloader.listVariants(url, headers)
+                    }
+                }.getOrDefault(emptyList())
+                runOnUiThread {
+                    if (variants.size > 1) {
+                        val labels = variants.map { v ->
+                            (if (v.resolution.isNotBlank()) v.resolution + "  " else "") +
+                                (v.bandwidth / 1000).toString() + " kbps"
+                        }.toTypedArray()
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle("选择清晰度")
+                            .setItems(labels) { _, i -> enqueueDownload(variants[i].url) }
+                            .setNegativeButton("取消", null)
+                            .show()
+                    } else {
+                        enqueueDownload(url)
+                    }
+                }
+            }.start()
+        } else {
+            enqueueDownload(url)
+        }
+    }
+
+    /** 入队到 App 的下载中心（内置分片下载器 / 用户选的 Gopeed 引擎都由 DownloadManager 自己路由） */
+    private fun enqueueDownload(url: String) {
+        val headers = currentHeaders(url)
+        val name = nameFromUrl(url)
+        Thread {
+            runCatching {
+                kotlinx.coroutines.runBlocking {
+                    com.yunx.app.data.download.DownloadManagerHolder.get(applicationContext)
+                        .enqueue(url = url, fileName = name, headers = headers)
+                }
+            }.onFailure { e ->
+                runOnUiThread {
+                    Toast.makeText(this, "加入下载失败：" + (e.message ?: e.toString()), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+        Toast.makeText(this, "已加入下载：" + name, Toast.LENGTH_SHORT).show()
+    }
+
+    /** 网页里的 video/audio/source 标签也扫一遍（有些地址不经过请求拦截） */
+    private fun sniffDom(view: WebView) {
+        val js = "(function(){try{var o=[];var es=document.querySelectorAll('video,audio,source');" +
+            "for(var i=0;i<es.length;i++){var e=es[i];var s=e.currentSrc||e.src||(e.getAttribute?e.getAttribute('src'):'')||'';" +
+            "if(s&&/\\.(m3u8|mp4|webm|flv|mp3|m4a)(\\?|" + "${'$'}" + ")/i.test(s))o.push(s);}" +
+            "return JSON.stringify(o);}catch(e){return '[]';}})()"
+        runCatching {
+            view.evaluateJavascript(js) { raw ->
+                runCatching {
+                    val inner = org.json.JSONTokener(raw ?: "").nextValue() as? String ?: "[]"
+                    val arr = org.json.JSONArray(inner)
+                    for (i in 0 until arr.length()) {
+                        val u = arr.optString(i)
+                        if (!u.startsWith("http")) continue
+                        val low = u.lowercase()
+                        val kind = when {
+                            low.contains(".m3u8") -> "HLS"
+                            low.contains(".mp4") -> "MP4"
+                            low.contains(".webm") -> "WEBM"
+                            low.contains(".flv") -> "FLV"
+                            low.contains(".mp3") -> "MP3"
+                            low.contains(".m4a") -> "M4A"
+                            else -> null
+                        }
+                        if (kind != null) addFound(u, kind)
+                    }
+                }
+            }
         }
     }
 
     private fun nameFromUrl(url: String): String {
         val base = url.substringBefore('?').substringAfterLast('/')
-        val name = if (base.isBlank() || !base.contains('.')) "xuetong_${System.currentTimeMillis()}.mp4" else base
+        var name = if (base.isBlank() || !base.contains('.')) {
+            "xuetong_" + System.currentTimeMillis() + ".mp4"
+        } else {
+            base
+        }
+        if (name.contains(".m3u8", true) || name.contains(".m3u", true)) {
+            name = name.replace(Regex("\\.m3u8?\$", RegexOption.IGNORE_CASE), ".mp4")
+        }
         return name.take(120)
     }
 
@@ -851,6 +1072,14 @@ class WebViewActivity : Activity() {
         val anchor = bar ?: return
         val pop = PopupMenu(this, anchor)
         pop.menu.add("刷新").setOnMenuItemClickListener { wv.reload(); true }
+        pop.menu.add("全屏浏览").setOnMenuItemClickListener {
+            runCatching {
+                startActivity(Intent(this@WebViewActivity, FullWebActivity::class.java).apply {
+                    putExtra(FullWebActivity.EXTRA_URL, wv.url)
+                })
+            }
+            true
+        }
         pop.menu.add("在浏览器中打开").setOnMenuItemClickListener {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(wv.url))) }; true
         }
@@ -864,6 +1093,10 @@ class WebViewActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (foundOverlay != null) {
+            closeFoundPanel()
+            return
+        }
         val wv = web
         if (wv != null && wv.canGoBack()) wv.goBack() else super.onBackPressed()
     }

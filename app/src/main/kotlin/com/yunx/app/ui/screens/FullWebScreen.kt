@@ -137,7 +137,7 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Bool
                 )
             }
         }
-        // 唯一的按钮：返回（网页能后退就后退，否则关闭）
+        // 返回（网页能后退就后退，否则关闭）
         TextButton(
             onClick = {
                 val w = webRef
@@ -145,5 +145,23 @@ fun FullWebScreen(url: String, onClose: (lastUrl: String) -> Unit, plugins: Bool
             },
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 4.dp)
         ) { Text("← 返回") }
+        // 0.1.91：切到推特式浏览（底部站点信息盖板，WebViewActivity，共用同一份 WebView 设置与插件注入）
+        TextButton(
+            onClick = {
+                val cur = webRef?.url?.takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: lastUrl
+                runCatching {
+                    ctx.startActivity(
+                        Intent(ctx, com.yunx.app.ui.nav.WebViewActivity::class.java).apply {
+                            putExtra(com.yunx.app.ui.nav.WebViewActivity.EXTRA_URL, cur)
+                            putExtra(
+                                com.yunx.app.ui.nav.WebViewActivity.EXTRA_NAME,
+                                runCatching { android.net.Uri.parse(cur).host }.getOrNull() ?: ""
+                            )
+                        }
+                    )
+                }
+            },
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 4.dp)
+        ) { Text("推特式") }
     }
 }

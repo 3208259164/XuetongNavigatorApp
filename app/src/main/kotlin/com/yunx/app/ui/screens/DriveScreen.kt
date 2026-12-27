@@ -91,8 +91,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yunx.app.R
-import com.yunx.app.data.book.SiteAuthStore
-import com.yunx.app.data.plugin.PluginStore
 import com.yunx.app.data.db.BaiduAccountEntity
 import com.yunx.app.data.db.C139AccountEntity
 import com.yunx.app.data.db.GuangYaAccountEntity
@@ -282,10 +280,6 @@ fun DriveScreen(
     var showILanzouCloud by rememberSaveable { mutableStateOf(false) }
     // 蓝奏云浏览：网盘 Tab 内切换（非全屏）
     var showLanzouCloud by rememberSaveable { mutableStateOf(false) }
-    // 0.1.80：自建站点登录（第 11 页）
-    var showSiteLogin by rememberSaveable { mutableStateOf(false) }
-    // 0.1.84：JS 插件（第 12 页）
-    var showPlugins by rememberSaveable { mutableStateOf(false) }
 
     // 网盘账号列表的滚动状态（与 show*Cloud 同在 DriveScreen 生命周期内；AnimatedContent 切页不会丢）
     val accountListState = rememberLazyListState()
@@ -569,8 +563,6 @@ fun DriveScreen(
         showGuangYaCloud -> 8
         showILanzouCloud -> 9
         showLanzouCloud -> 10
-        showSiteLogin -> 11
-        showPlugins -> 12
         else -> 0
     }
     LaunchedEffect(drivePage) { onSubPageChange(drivePage != 0) }
@@ -645,8 +637,6 @@ fun DriveScreen(
             onExit = { showLanzouCloud = false },
             onDownloadStarted = onDownloadStarted
         )
-        11 -> SiteLoginScreen(onBack = { showSiteLogin = false })
-        12 -> PluginsScreen(onBack = { showPlugins = false })
             else -> PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = { driveQuotaViewModel.loadAll() },
@@ -705,38 +695,6 @@ fun DriveScreen(
                         onLogin = onVideoLogin,
                         onManage = { showVideoSheet = it },
                         hideUnlogged = hideUnloggedDrives
-                    )
-                }
-                // 0.1.80：自建站点登录（图书馆等需登录的网站）
-                item(key = "site_login_label") {
-                    AccountSectionLabel("站点与扩展")
-                }
-                item(key = "site_login_entry") {
-                    val siteCount = SiteAuthStore.load(context).size
-                    DriveAccountCard(
-                        account = DriveAccount(
-                            id = "sitelogin",
-                            name = "站点登录",
-                            description = if (siteCount > 0) "已保存 $siteCount 个站点，点进去管理登录态"
-                            else "自己添加想登录的网站，在内置页面里登录，登录态只存在本机",
-                            avatarText = "站",
-                            isLoggedIn = siteCount > 0
-                        ),
-                        onClick = { showSiteLogin = true }
-                    )
-                }
-                item(key = "plugin_entry") {
-                    val pluginCount = PluginStore.load(context).size
-                    DriveAccountCard(
-                        account = DriveAccount(
-                            id = "plugins",
-                            name = "JS 插件",
-                            description = if (pluginCount > 0) "已安装 $pluginCount 个插件，点进去管理"
-                            else "像装扩展一样导入 JS 插件（内置商店源，也可加源或本地导入）",
-                            avatarText = "插",
-                            isLoggedIn = pluginCount > 0
-                        ),
-                        onClick = { showPlugins = true }
                     )
                 }
             }
