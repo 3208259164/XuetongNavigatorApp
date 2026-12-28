@@ -45,9 +45,9 @@ import com.yunx.app.data.guard.GuardSettings
 import com.yunx.app.data.guard.GuardStats
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
-import android.webkit.WebResourceError
 import androidx.webkit.SafeBrowsingResponseCompat
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebResourceErrorCompat
 import com.yunx.app.data.sniff.SniffEngine
 import com.yunx.app.data.sniff.SniffHook
 import com.yunx.app.data.sniff.SniffItem
@@ -135,10 +135,10 @@ class WebViewActivity : Activity() {
             runCatching { settings.setSafeBrowsingEnabled(true) }
             webViewClient = object : WebViewClientCompat() {
                 // 0.1.101 浏览器防护：外部应用跳转拦截、本地风险域名警示、HTTPS 优先、清除追踪参数
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val u = request?.url ?: return false
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val u = request.url ?: return false
                     val scheme = u.scheme ?: return false
-                    val pageHost = GuardRules.hostOf(view?.url)
+                    val pageHost = GuardRules.hostOf(view.url)
                     if (scheme != "http" && scheme != "https") {
                         if (GuardSettings.get(this@WebViewActivity, GuardSettings.JUMP)) {
                             GuardStats.add(this@WebViewActivity, "jump", pageHost ?: "")
@@ -174,9 +174,9 @@ class WebViewActivity : Activity() {
                 }
 
                 // HTTPS 升级失败（站点不支持 https 或证书不通过）→ 回退一次 http，记入本会话豁免表避免死循环
-                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                    val u = request?.url?.toString() ?: return
-                    if (request?.isForMainFrame == true && u.startsWith("https://")) {
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceErrorCompat) {
+                    val u = request.url?.toString() ?: return
+                    if (request.isForMainFrame && u.startsWith("https://")) {
                         val host = request.url.host?.lowercase().orEmpty()
                         if (host.isNotBlank() && httpsBypass.add(host)) {
                             runCatching { view?.loadUrl(u.replaceFirst("https://", "http://")) }
