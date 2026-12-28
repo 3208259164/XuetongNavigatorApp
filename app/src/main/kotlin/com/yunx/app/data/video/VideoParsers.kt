@@ -267,9 +267,13 @@ object VideoParsers {
                 skipped++
                 continue
             }
-            val nm = (if (nameIdx >= 0) cells.getOrNull(nameIdx)?.takeIf { urlIn(it) == null } else null)
+            var nm = (if (nameIdx >= 0) cells.getOrNull(nameIdx)?.takeIf { urlIn(it) == null } else null)
                 ?: cells.firstOrNull { urlIn(it) == null && it.isNotBlank() }
                 ?: ""
+            if (nm.isBlank() && cells.size == 1) {
+                // 「名称 地址」写在同一行的单格：把地址去掉剩下的就是名称
+                nm = cells[0].replace(url, "").trim().trim(',', ';', '|', ':', '：', '-', '—', ' ', '\t')
+            }
             val e = SubEntry(nm.trim(), url, true)
             if (seen.add(keyOf(e.api))) out.add(e) else skipped++
         }

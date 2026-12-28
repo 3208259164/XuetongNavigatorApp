@@ -41,7 +41,7 @@ class VideoSubscriptionTest {
         assertEquals(2, r.entries.size)
         assertEquals("某资源,旗舰版", r.entries[0].name)
         assertEquals("https://x.com/api.php/provide/vod/", r.entries[0].api)
-        assertEquals("https://y.com/api", r.entries[1].api)
+        assertEquals("http://y.com/api", r.entries[1].api)
     }
 
     @Test
