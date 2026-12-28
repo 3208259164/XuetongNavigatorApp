@@ -11,6 +11,8 @@ package com.yunx.app.ui.screens
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -61,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yunx.app.data.video.Episode
 import com.yunx.app.data.video.SubEntry
+import com.yunx.app.data.video.SubParseResult
 import com.yunx.app.data.video.VideoItem
 import com.yunx.app.data.video.VideoSource
 import com.yunx.app.data.video.VideoSourceStore
@@ -68,12 +71,14 @@ import com.yunx.app.data.video.VodClass
 import com.yunx.app.ui.preview.PreviewKind
 import com.yunx.app.ui.preview.PreviewLauncher
 import com.yunx.app.ui.preview.PreviewMedia
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 private const val VIDEO_UA =
     "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
@@ -885,37 +890,61 @@ private fun SourceMgmtScreen(
     var busy by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val seedCount = remember { VideoSourceStore.seedFromAssets(ctx).size }
-    // 0.1.98 订阅导入预览：先解析、勾选、并发测活，再决定导入
-    var preview by remember { mutableStateOf<List<SubEntry>?>(null) }
-    var previewInfo by remember { mutableStateOf("") }
-    var previewSel by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var previewState by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // 0.1.100 订阅导入：文件 / 订阅链接 / 剪贴板 / 粘贴 → 独立预览页（多仓展开、LazyColumn 虚拟列表、可停止测活）
+    var preview by remember { mutableStateOf<SubParseResult?>(null) }
 
-    fun clearPreview() {
-        preview = null
-        previewInfo = ""
-        previewSel = emptySet()
-        previewState = emptyMap()
+    fun openPreviewText(text: String, singleUrl: String?) {
+        val parsed = VideoSourceStore.parseSubscription(text)
+        if (parsed.entries.isNotEmpty()) {
+            preview = parsed
+            return
+        }
+        if (singleUrl != null) {
+            preview = SubParseResult(listOf(SubEntry(VideoSourceStore.hostOf(singleUrl), singleUrl, true)), 0, 1, "sites")
+            return
+        }
+        msg = "没解析出可用接口：支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址或名称加地址"
     }
 
-    fun startPreview(list: List<SubEntry>, info: String) {
-        preview = list
-        previewInfo = info
-        previewSel = list.map { it.api }.toSet()
-        previewState = list.associate { it.api to "…" }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = "file"
         msg = ""
         scope.launch {
-            val sem = Semaphore(4)
-            coroutineScope {
-                list.map { e ->
-                    async {
-                        val r = sem.withPermit { VideoSourceStore.check(VideoSource("p", e.name, e.api)) }
-                        val st = if (r.first) "✓ " + r.second + "ms" else "✗ 不可用"
-                        previewState = previewState + (e.api to st)
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)?.use { inp ->
+                        val bytes = inp.readBytes()
+                        if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
                     }
-                }.awaitAll()
+                }.getOrNull()
             }
+            busy = ""
+            if (text.isNullOrBlank()) {
+                msg = "文件读取失败，或超过 5MB"
+                return@launch
+            }
+            openPreviewText(text, null)
         }
+    }
+
+    val clipboard = LocalClipboardManager.current
+
+    val pv = preview
+    if (pv != null) {
+        VideoImportScreen(
+            initial = pv,
+            existing = remember(sources) { sources.map { VideoSourceStore.keyOf(it.api) }.toSet() },
+            onDone = { chosen ->
+                val (merged, added) = VideoSourceStore.mergeInto(sources, chosen)
+                onChange(merged)
+                preview = null
+                bulk = ""
+                msg = "已选 " + chosen.size + " 条，新增 " + added + " 个源，跳过 " + (chosen.size - added) + " 个已存在"
+            },
+            onCancel = { preview = null }
+        )
+        return
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -956,100 +985,48 @@ private fun SourceMgmtScreen(
                             val input = subUrl.trim()
                             busy = "sub"
                             msg = ""
-                            clearPreview()
                             VideoSourceStore.saveSubUrl(ctx, input)
                             scope.launch {
                                 val isUrl = input.startsWith("http://") || input.startsWith("https://")
                                 val raw = if (isUrl) VideoSourceStore.fetchSubscriptionText(input) else null
                                 busy = ""
-                                val text = raw ?: if (isUrl) "" else input
+                                if (isUrl && raw == null) {
+                                    msg = "订阅拉取失败：地址不可达，或内容为空"
+                                    return@launch
+                                }
+                                val text = raw ?: input
                                 val parsed = VideoSourceStore.parseSubscription(text)
                                 if (parsed.entries.isNotEmpty()) {
-                                    startPreview(parsed.entries, "识别 ${parsed.total} 条，可用 ${parsed.entries.size} 条，跳过 ${parsed.skipped} 条")
-                                } else if (isUrl && raw != null) {
-                                    val looksSub = raw.contains("\"sites\"") || raw.contains("\"sources\"") || raw.contains("\"urls\"")
+                                    preview = parsed
+                                } else if (isUrl) {
+                                    val looksSub = raw != null && (raw.contains("\"sites\"") || raw.contains("\"sources\"") || raw.contains("\"urls\""))
                                     if (looksSub) {
                                         msg = "清单里没有可用的 json/xml 采集接口（跳过 " + parsed.skipped + " 条爬虫或非 http 源）"
                                     } else {
-                                        val one = listOf(SubEntry(VideoSourceStore.hostOf(input), input, true))
-                                        startPreview(one, "识别为单个采集接口")
+                                        preview = SubParseResult(listOf(SubEntry(VideoSourceStore.hostOf(input), input, true)), 0, 1, "sites")
                                     }
                                 } else {
-                                    msg = "订阅拉取失败：地址不可达，或内容不是有效清单（支持 CSV、JSON 数组、sources/urls/TVBox sites、每行一个地址）"
+                                    msg = "没解析出可用接口：支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址"
                                 }
                             }
                         }) { Text(if (busy == "sub") "拉取中…" else "拉取并预览") }
+                        TextButton(enabled = busy.isBlank(), onClick = { filePicker.launch(arrayOf("*/*")) }) {
+                            Text(if (busy == "file") "读取中…" else "选择文件")
+                        }
+                        TextButton(enabled = busy.isBlank(), onClick = {
+                            val txt = clipboard.getText()?.text?.trim().orEmpty()
+                            if (txt.isEmpty()) {
+                                msg = "剪贴板是空的"
+                            } else {
+                                subUrl = txt
+                                openPreviewText(txt, null)
+                            }
+                        }) { Text("读取剪贴板") }
                         TextButton(enabled = busy.isBlank(), onClick = {
                             subUrl = VideoSourceStore.DEFAULT_SUB_URL
                             VideoSourceStore.saveSubUrl(ctx, subUrl)
                             msg = "已恢复默认订阅地址"
                         }) { Text("恢复默认地址") }
-                    }
-                    val pv = preview
-                    if (pv != null) {
-                        Text(
-                            "导入预览：$previewInfo（点条目可取消勾选）",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
-                        )
-                        pv.take(60).forEach { e ->
-                            val on = previewSel.contains(e.api)
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    previewSel = if (on) previewSel - e.api else previewSel + e.api
-                                }.padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(if (on) "☑" else "☐")
-                                Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                    Text(
-                                        e.name.ifBlank { VideoSourceStore.hostOf(e.api) },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        e.api,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Text(previewState[e.api] ?: "…", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                        if (pv.size > 60) {
-                            Text("还有 ${pv.size - 60} 条未展开，导入时按勾选状态处理", style = MaterialTheme.typography.labelSmall)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(enabled = previewSel.isNotEmpty(), onClick = {
-                                val chosen = pv.filter { previewSel.contains(it.api) }
-                                val (merged, added) = VideoSourceStore.mergeInto(sources, chosen)
-                                onChange(merged)
-                                msg = "共 ${pv.size} 条，已选 ${chosen.size} 条，新增 $added 个源，跳过 ${chosen.size - added} 个已存在"
-                                clearPreview()
-                                bulk = ""
-                            }) { Text("导入所选（${previewSel.size}）") }
-                            TextButton(onClick = { clearPreview() }) { Text("取消") }
-                            TextButton(enabled = busy.isBlank(), onClick = {
-                                val chosen = pv.filter { previewSel.contains(it.api) }
-                                if (chosen.isEmpty()) return@TextButton
-                                busy = "probe"
-                                scope.launch {
-                                    val sem = Semaphore(4)
-                                    coroutineScope {
-                                        chosen.map { e ->
-                                            async {
-                                                val r = sem.withPermit { VideoSourceStore.check(VideoSource("p", e.name, e.api)) }
-                                                val st = if (r.first) "✓ " + r.second + "ms" else "✗ 不可用"
-                                                previewState = previewState + (e.api to st)
-                                            }
-                                        }.awaitAll()
-                                    }
-                                    busy = ""
-                                }
-                            }) { Text("重新测活") }
-                        }
                     }
                     TextButton(enabled = busy.isBlank(), onClick = {
                         val (merged, added) = VideoSourceStore.restoreSeed(ctx, sources)
@@ -1076,12 +1053,11 @@ private fun SourceMgmtScreen(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(enabled = busy.isBlank(), onClick = {
-                            val parsed = VideoSourceStore.parseSubscription(bulk)
-                            if (parsed.entries.isEmpty()) {
-                                msg = "没解析出可用地址（每行要包含 http:// 或 https:// 开头的接口地址；也支持 CSV 与 JSON 清单）"
+                            if (bulk.isBlank()) {
+                                msg = "先把清单内容粘进上面的输入框"
                                 return@TextButton
                             }
-                            startPreview(parsed.entries, "识别 ${parsed.total} 条，可用 ${parsed.entries.size} 条，跳过 ${parsed.skipped} 条")
+                            openPreviewText(bulk, null)
                         }) { Text("解析并预览") }
                         if (bulk.isNotBlank()) {
                             TextButton(onClick = { bulk = "" }) { Text("清空") }

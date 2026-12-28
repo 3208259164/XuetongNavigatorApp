@@ -12,8 +12,9 @@ package com.yunx.app.data.video
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 订阅文本解析结果：entries 为去重后的源；skipped 是跳过条数（爬虫源、非 http、重复等）；total 为原始条数 */
-data class SubParseResult(val entries: List<SubEntry>, val skipped: Int, val total: Int)
+/** 订阅文本解析结果：entries 为去重后的源；skipped 是跳过条数（爬虫源、非 http、重复等）；total 为原始条数；
+ *  kind 为 warehouse 表示这是 TVBox 多仓（entries 里每条是仓库地址，需要再展开一层），sites 表示已经是采集接口 */
+data class SubParseResult(val entries: List<SubEntry>, val skipped: Int, val total: Int, val kind: String = "sites")
 
 object VideoParsers {
 
@@ -177,20 +178,28 @@ object VideoParsers {
     }
 
     private fun parseSubscriptionJsonAny(raw: String): SubParseResult? = runCatching {
+        var jsonKind = "sites"
         val arr: JSONArray = if (raw.trimStart().startsWith("[")) JSONArray(raw) else {
             val o = JSONObject(raw)
-            o.optJSONArray("sources")
-                ?: o.optJSONArray("urls")
+            val urls = o.optJSONArray("urls")
+            if (urls != null) jsonKind = "warehouse"
+            urls
+                ?: o.optJSONArray("sources")
                 ?: o.optJSONArray("sites")
                 ?: o.optJSONArray("list")
                 ?: return@runCatching null
         }
         val total = arr.length()
         var skipped = 0
+        var apiFieldCount = 0
+        var urlOnlyCount = 0
         val out = ArrayList<SubEntry>()
         val seen = HashSet<String>()
         for (i in 0 until total) {
             val item = arr.opt(i)
+            if (item is JSONObject) {
+                if (item.has("api")) apiFieldCount++ else if (item.has("url")) urlOnlyCount++
+            }
             val e: SubEntry? = when (item) {
                 is JSONObject -> entryFromJsonObject(item)
                 is String -> urlIn(item)?.let { SubEntry("", it, true) }
@@ -202,7 +211,9 @@ object VideoParsers {
             }
             if (seen.add(keyOf(e.api))) out.add(e) else skipped++
         }
-        SubParseResult(out, skipped, total)
+        // 顶层是数组、每条只有 url 没有 api：按 TVBox 多仓清单看待
+        if (jsonKind == "sites" && apiFieldCount == 0 && urlOnlyCount > 0) jsonKind = "warehouse"
+        SubParseResult(out, skipped, total, jsonKind)
     }.getOrNull()
 
     /** 拆一行 CSV：支持双引号包裹与引号内分隔符 */
@@ -277,7 +288,9 @@ object VideoParsers {
             val e = SubEntry(nm.trim(), url, true)
             if (seen.add(keyOf(e.api))) out.add(e) else skipped++
         }
-        return SubParseResult(out, skipped, total)
+        // 没有任何名称（纯 URL 列表）→ 多半是仓库地址清单，界面上按多仓展开
+        val kind = if (out.isNotEmpty() && out.all { it.name.isBlank() }) "warehouse" else "sites"
+        return SubParseResult(out, skipped, total, kind)
     }
 
     /**
@@ -295,4 +308,71 @@ object VideoParsers {
         }
         return parseCsvOrLines(t)
     }
+
+    // ------------------------------------------------------------ 0.1.100 XML 采集接口兼容 --
+
+    private fun firstChildText(el: org.w3c.dom.Element?, tag: String): String {
+        if (el == null) return ""
+        val list = el.getElementsByTagName(tag)
+        if (list.length == 0) return ""
+        return (list.item(0)?.textContent ?: "").trim()
+    }
+
+    /**
+     * 苹果CMS XML 格式（?at=xml）转成与 JSON 接口相同的 {"list":[{...}]} 结构：
+     *   <rss><list page="1" pagecount="9"><video><id>..</id><name>..</name><pic>..</pic><type>..</type>
+     *   <year>..</year><note>..</note><des>..</des><actor>..</actor>
+     *   <dl><dd flag="m3u8"><![CDATA[第1集$url#第2集$url]]></dd></dl></video></list></rss>
+     * 解析失败返回 null。
+     */
+    fun xmlToJson(xml: String): JSONObject? = runCatching {
+        val t = xml.trim()
+        if (!t.startsWith("<")) return@runCatching null
+        val f: javax.xml.parsers.DocumentBuilderFactory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        runCatching { f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+        runCatching { f.isExpandEntityReferences = false }
+        val db = f.newDocumentBuilder()
+        val doc = db.parse(org.xml.sax.InputSource(java.io.StringReader(t)))
+        val root = doc.documentElement ?: return@runCatching null
+        val videos = root.getElementsByTagName("video")
+        val list = JSONArray()
+        for (i in 0 until videos.length) {
+            val v = videos.item(i) as? org.w3c.dom.Element ?: continue
+            val o = JSONObject()
+            o.put("vod_id", firstChildText(v, "id"))
+            o.put("vod_name", firstChildText(v, "name"))
+            o.put("vod_pic", firstChildText(v, "pic"))
+            o.put("type_name", firstChildText(v, "type"))
+            o.put("vod_year", firstChildText(v, "year"))
+            o.put("vod_remarks", firstChildText(v, "note"))
+            o.put("vod_content", firstChildText(v, "des"))
+            o.put("vod_actor", firstChildText(v, "actor"))
+            val dds = v.getElementsByTagName("dd")
+            val froms = ArrayList<String>()
+            val groups = ArrayList<String>()
+            for (k in 0 until dds.length) {
+                val dd = dds.item(k) as? org.w3c.dom.Element ?: continue
+                val flag = dd.getAttribute("flag").trim().ifBlank { "线路" + (froms.size + 1) }
+                val body = (dd.textContent ?: "").trim()
+                if (body.contains("$")) {
+                    froms.add(flag)
+                    groups.add(body)
+                }
+            }
+            o.put("vod_play_from", froms.joinToString("$$$"))
+            o.put("vod_play_url", groups.joinToString("$$$"))
+            list.put(o)
+        }
+        val out = JSONObject()
+        out.put("list", list)
+        runCatching {
+            val pageEls = root.getElementsByTagName("list")
+            val pageEl = if (pageEls.length > 0) pageEls.item(0) as? org.w3c.dom.Element else null
+            if (pageEl != null) {
+                pageEl.getAttribute("page").toIntOrNull()?.let { out.put("page", it) }
+                pageEl.getAttribute("pagecount").toIntOrNull()?.let { out.put("pagecount", it) }
+            }
+        }
+        out
+    }.getOrNull()
 }

@@ -163,6 +163,13 @@ object VideoSourceStore {
     /** 把接口地址与参数拼起来，兼容已经带 ? 的地址 */
     fun buildUrl(api: String, params: String): String = VideoParsers.buildUrl(api, params)
 
+    /** 接口返回统一转成 JSONObject：XML 接口（at=xml 或老站默认 XML）走 xmlToJson 转换 */
+    private fun jsonOf(raw: String): JSONObject? {
+        val t = raw.trimStart()
+        if (t.startsWith("<")) return VideoParsers.xmlToJson(raw)
+        return runCatching { JSONObject(raw) }.getOrNull()
+    }
+
     private fun httpGet(url: String): String? = httpGet(url, shortClient)
 
     private fun httpGet(url: String, client: OkHttpClient): String? {
@@ -190,7 +197,7 @@ object VideoSourceStore {
         val enc = URLEncoder.encode(keyword, "UTF-8")
         val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=$pg"), searchClient) ?: return@withContext null
         val items = runCatching {
-            val root = JSONObject(raw)
+            val root = jsonOf(raw) ?: return@runCatching null
             val list = root.optJSONArray("list") ?: JSONArray()
             (0 until list.length()).mapNotNull { i ->
                 val o = list.optJSONObject(i) ?: return@mapNotNull null
@@ -215,7 +222,7 @@ object VideoSourceStore {
         val enc = URLEncoder.encode(id, "UTF-8")
         val raw = httpGet(buildUrl(source.api, "ac=videolist&ids=$enc&pg=1")) ?: return@withContext null
         runCatching {
-            val root = JSONObject(raw)
+            val root = jsonOf(raw) ?: return@runCatching null
             val list = root.optJSONArray("list") ?: return@runCatching null
             val o = list.optJSONObject(0) ?: return@runCatching null
             parseItem(source, o)
@@ -227,7 +234,7 @@ object VideoSourceStore {
         val t = if (typeId.isBlank()) "" else "&t=$typeId"
         val raw = httpGet(buildUrl(source.api, "ac=videolist&pg=$page$t")) ?: return@withContext null
         runCatching {
-            val root = JSONObject(raw)
+            val root = jsonOf(raw) ?: return@runCatching null
             val list = root.optJSONArray("list") ?: JSONArray()
             val items = (0 until list.length()).mapNotNull { i ->
                 val o = list.optJSONObject(i) ?: return@mapNotNull null
@@ -272,8 +279,9 @@ object VideoSourceStore {
         val raw = httpGet(buildUrl(source.api, "ac=videolist&wd=$enc&pg=1"))
         val ms = System.currentTimeMillis() - t0
         if (raw == null) return@withContext Triple(false, ms, "连不上或超时")
-        val ok = runCatching { JSONObject(raw).has("list") || JSONObject(raw).has("code") }.getOrDefault(false)
-        if (ok) Triple(true, ms, "可用 ${ms}ms") else Triple(false, ms, "返回的不是接口 JSON（可能被拦截）")
+        val j = runCatching { jsonOf(raw) }.getOrNull()
+        val ok = j != null && (j.has("list") || j.has("code"))
+        if (ok) Triple(true, ms, "可用 ${ms}ms") else Triple(false, ms, "返回的不是接口数据（可能被拦截）")
     }
 
     /** 去掉 HTML 标签与常见实体，压成一行文字 */

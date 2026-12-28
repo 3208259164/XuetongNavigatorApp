@@ -5,6 +5,8 @@
 package com.yunx.app.data.video
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,6 +95,45 @@ class VideoSubscriptionTest {
     fun emptyAndGarbage() {
         assertTrue(VideoParsers.parseSubscription("").entries.isEmpty())
         assertTrue(VideoParsers.parseSubscription("这不是地址也不是 JSON").entries.isEmpty())
+    }
+
+    @Test
+    fun warehouseKindDetected() {
+        val urls = """{"urls":[{"name":"仓A","url":"https://a.com/tv.json"},{"name":"仓B","url":"https://b.com/tv.json"}]}"""
+        val r1 = VideoParsers.parseSubscription(urls)
+        assertEquals(2, r1.entries.size)
+        assertEquals("warehouse", r1.kind)
+        assertEquals("https://a.com/tv.json", r1.entries[0].api)
+
+        val arr = """[{"name":"仓A","url":"https://a.com/tv.json"}]"""
+        assertEquals("warehouse", VideoParsers.parseSubscription(arr).kind)
+
+        val bareLines = "https://a.com/tv.json\nhttps://b.com/tv.json\n"
+        val r3 = VideoParsers.parseSubscription(bareLines)
+        assertEquals("warehouse", r3.kind)
+        assertEquals(2, r3.entries.size)
+
+        val sites = """{"sites":[{"key":"a","name":"A","api":"https://a.com/api","type":1}]}"""
+        assertEquals("sites", VideoParsers.parseSubscription(sites).kind)
+    }
+
+    @Test
+    fun xmlApiParsedToJson() {
+        val xml = """<rss version="5.1"><list page="1" pagecount="3"><video><id>42</id><name>测试片</name><pic>https://p/1.jpg</pic><type>动作片</type><year>2024</year><note>HD</note><des>简介</des><actor>某人</actor><dl><dd flag="m3u8"><![CDATA[第1集${'$'}https://v/a.m3u8#第2集${'$'}https://v/b.m3u8]]></dd><dd flag="mp4"><![CDATA[正片${'$'}https://v/c.mp4]]></dd></dl></video></list></rss>"""
+        val json = VideoParsers.xmlToJson(xml)
+        assertNotNull(json)
+        val list = json!!.getJSONArray("list")
+        assertEquals(1, list.length())
+        val o = list.getJSONObject(0)
+        assertEquals("42", o.getString("vod_id"))
+        assertEquals("测试片", o.getString("vod_name"))
+        assertEquals("HD", o.getString("vod_remarks"))
+        assertEquals("m3u8\$\$\$mp4", o.getString("vod_play_from"))
+        val item = VideoParsers.parseItem(VideoSource("s", "n", "https://x"), o)
+        assertEquals(2, item.lines.size)
+        assertEquals(2, item.lines[0].episodes.size)
+        assertEquals("https://v/b.m3u8", item.lines[0].episodes[1].url)
+        assertNull(VideoParsers.xmlToJson("not xml"))
     }
 
     @Test
