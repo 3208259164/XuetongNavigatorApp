@@ -39,6 +39,15 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.yunx.app.data.plugin.PluginHook
+import com.yunx.app.data.guard.GuardLists
+import com.yunx.app.data.guard.GuardRules
+import com.yunx.app.data.guard.GuardSettings
+import com.yunx.app.data.guard.GuardStats
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.WebResourceError
+import androidx.webkit.SafeBrowsingResponseCompat
+import androidx.webkit.WebViewClientCompat
 import com.yunx.app.data.sniff.SniffEngine
 import com.yunx.app.data.sniff.SniffHook
 import com.yunx.app.data.sniff.SniffItem
@@ -63,6 +72,7 @@ class WebViewActivity : Activity() {
     private var fullMode = false
     private var fullBack: TextView? = null
     private var fullToggle: TextView? = null
+    private val httpsBypass = HashSet<String>()
 
     private var peekPx = 0
     private var expandPx = 0
@@ -72,6 +82,8 @@ class WebViewActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        GuardLists.ensureLoaded(this)
+        GuardStats.ensureLoaded(this)
         val url = intent?.getStringExtra(EXTRA_URL)
         if (url.isNullOrBlank()) { finish(); return }
         fullMode = intent?.getBooleanExtra(EXTRA_FULL, false) == true
@@ -109,24 +121,87 @@ class WebViewActivity : Activity() {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
-                databaseEnabled = true
+                databaseEnabled = false
                 loadWithOverviewMode = true
                 useWideViewPort = true
                 builtInZoomControls = true
                 displayZoomControls = false
-                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                mediaPlaybackRequiresUserGesture = false
+                mixedContentMode = if (GuardSettings.get(this@WebViewActivity, GuardSettings.HTTPS)) WebSettings.MIXED_CONTENT_NEVER_ALLOW else WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                mediaPlaybackRequiresUserGesture = true
+                allowFileAccess = false
+                allowContentAccess = false
                 userAgentString = userAgentString.replace("; wv", "")
             }
-            webViewClient = object : WebViewClient() {
+            runCatching { settings.setSafeBrowsingEnabled(true) }
+            webViewClient = object : WebViewClientCompat() {
+                // 0.1.101 浏览器防护：外部应用跳转拦截、本地风险域名警示、HTTPS 优先、清除追踪参数
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val u = request?.url ?: return false
                     val scheme = u.scheme ?: return false
+                    val pageHost = GuardRules.hostOf(view?.url)
                     if (scheme != "http" && scheme != "https") {
+                        if (GuardSettings.get(this@WebViewActivity, GuardSettings.JUMP)) {
+                            GuardStats.add(this@WebViewActivity, "jump", pageHost ?: "")
+                            confirmExternalJump(u, pageHost)
+                            return true
+                        }
                         runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) }
                         return true
                     }
+                    val main = request.isForMainFrame
+                    val host = u.host?.lowercase().orEmpty()
+                    if (main && GuardSettings.get(this@WebViewActivity, GuardSettings.RISK) &&
+                        GuardLists.isRiskUrl(u.toString(), pageHost)
+                    ) {
+                        GuardStats.add(this@WebViewActivity, "risk", host)
+                        confirmRiskSite(u.toString(), view)
+                        return true
+                    }
+                    if (main && scheme == "http" && GuardSettings.get(this@WebViewActivity, GuardSettings.HTTPS) &&
+                        host.isNotBlank() && !httpsBypass.contains(host)
+                    ) {
+                        view?.loadUrl(u.toString().replaceFirst("http://", "https://"))
+                        return true
+                    }
+                    if (main && GuardSettings.get(this@WebViewActivity, GuardSettings.STRIP)) {
+                        val stripped = GuardRules.stripTrackingParams(u.toString())
+                        if (stripped != u.toString()) {
+                            view?.loadUrl(stripped)
+                            return true
+                        }
+                    }
                     return false
+                }
+
+                // HTTPS 升级失败（站点不支持 https 或证书不通过）→ 回退一次 http，记入本会话豁免表避免死循环
+                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                    val u = request?.url?.toString() ?: return
+                    if (request?.isForMainFrame == true && u.startsWith("https://")) {
+                        val host = request.url.host?.lowercase().orEmpty()
+                        if (host.isNotBlank() && httpsBypass.add(host)) {
+                            runCatching { view?.loadUrl(u.replaceFirst("https://", "http://")) }
+                        }
+                    }
+                }
+
+                // 系统 Safe Browsing 命中：计数并显示自己的警示框（默认返回安全页）
+                override fun onSafeBrowsingHit(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    threatType: Int,
+                    callback: SafeBrowsingResponseCompat
+                ) {
+                    val host = request.url.host?.lowercase().orEmpty()
+                    GuardStats.add(this@WebViewActivity, "risk", host)
+                    runCatching {
+                        AlertDialog.Builder(this@WebViewActivity)
+                            .setTitle("风险网站警告")
+                            .setMessage("安全浏览把这个网址标记为已知威胁（钓鱼、恶意软件或诈骗）。\n\n" + request.url.toString())
+                            .setPositiveButton("仍然访问") { _, _ -> runCatching { callback.proceed(true) } }
+                            .setNegativeButton("返回安全页面") { _, _ -> runCatching { callback.backToSafety(true) } }
+                            .setCancelable(false)
+                            .show()
+                    }
                 }
                 override fun onPageStarted(view: WebView?, u: String?, f: Bitmap?) {
                     hostView?.text = hostOf(u ?: "")
@@ -147,6 +222,15 @@ class WebViewActivity : Activity() {
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                     return try {
                         val u = request?.url?.toString() ?: return null
+                        // 浏览器防护：广告 / 追踪器 / 风险域名子资源拦截（同站放行）
+                        val pageHost = GuardRules.hostOf(sniffBridge?.base ?: view?.url)
+                        val blockedCat = GuardLists.check(this@WebViewActivity, u, pageHost)
+                        if (blockedCat != null) {
+                            GuardStats.add(this@WebViewActivity, blockedCat, GuardRules.hostOf(u) ?: "")
+                            return android.webkit.WebResourceResponse(
+                                "text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0))
+                            )
+                        }
                         val h = request.requestHeaders ?: emptyMap()
                         val dest = h["Sec-Fetch-Dest"] ?: ""
                         val accept = h["Accept"] ?: ""
@@ -164,6 +248,17 @@ class WebViewActivity : Activity() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     prog?.progress = newProgress
                     prog?.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                }
+
+                // 网页权限请求（摄像头 / 麦克风等）：默认拒绝
+                override fun onPermissionRequest(request: PermissionRequest?) {
+                    runCatching { request?.deny() }
+                    Toast.makeText(this@WebViewActivity, "已拒绝网页的摄像头或麦克风请求", Toast.LENGTH_SHORT).show()
+                }
+
+                // 定位请求：默认拒绝，不弹系统授权
+                override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                    runCatching { callback?.invoke(origin, false, false) }
                 }
             }
             setDownloadListener { dlUrl, _, _, _, _ ->
@@ -954,6 +1049,28 @@ class WebViewActivity : Activity() {
         }
     }
 
+    /** 外部应用跳转确认（0.1.101）：不直接拉起，用户确认后再打开 */
+    private fun confirmExternalJump(u: Uri, pageHost: String?) {
+        val scheme = (u.scheme ?: "").lowercase()
+        AlertDialog.Builder(this)
+            .setTitle("是否打开外部应用")
+            .setMessage((pageHost ?: "当前网页") + " 想要打开其他应用（" + scheme + "://）\n" + u)
+            .setPositiveButton("打开") { _, _ -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) } }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 本地风险名单命中的警示（系统 Safe Browsing 之外的第二道） */
+    private fun confirmRiskSite(url: String, view: WebView?) {
+        AlertDialog.Builder(this)
+            .setTitle("风险网站警告")
+            .setMessage("这个网址在钓鱼或恶意网站名单里：\n\n" + url)
+            .setPositiveButton("仍然访问") { _, _ -> runCatching { view?.loadUrl(url) } }
+            .setNegativeButton("返回安全页面") { _, _ -> runCatching { if (view?.canGoBack() == true) view.goBack() } }
+            .setCancelable(false)
+            .show()
+    }
+
     /** 0.1.96：全屏 / 推特式 = 同一个 WebView 的两种布局，切换不重载页面，已嗅探资源不丢 */
     private fun setFullMode(full: Boolean) {
         fullMode = full
@@ -972,6 +1089,10 @@ class WebViewActivity : Activity() {
         val wv = web ?: return
         val anchor = bar ?: return
         val pop = PopupMenu(this, anchor)
+        pop.menu.add("保护报告").setOnMenuItemClickListener {
+            runCatching { startActivity(Intent(this@WebViewActivity, ProtectionReportActivity::class.java)) }
+            true
+        }
         pop.menu.add("刷新").setOnMenuItemClickListener { wv.reload(); true }
         pop.menu.add(if (fullMode) "推特式浏览" else "全屏浏览").setOnMenuItemClickListener {
             setFullMode(!fullMode)
@@ -995,7 +1116,13 @@ class WebViewActivity : Activity() {
         if (wv != null && wv.canGoBack()) wv.goBack() else super.onBackPressed()
     }
 
+    override fun onPause() {
+        super.onPause()
+        runCatching { GuardStats.flush(this) }
+    }
+
     override fun onDestroy() {
+        runCatching { GuardStats.flush(this) }
         runCatching { sniffUi?.release() }
         sniffUi = null
         web?.let { it.loadUrl("about:blank"); it.destroy() }
