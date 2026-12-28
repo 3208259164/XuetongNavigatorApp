@@ -63,7 +63,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yunx.app.data.video.Episode
 import com.yunx.app.data.video.SubEntry
+import com.yunx.app.data.video.SubFileReader
 import com.yunx.app.data.video.SubParseResult
+import com.yunx.app.data.video.VideoParsers
 import com.yunx.app.data.video.VideoItem
 import com.yunx.app.data.video.VideoSource
 import com.yunx.app.data.video.VideoSourceStore
@@ -75,6 +77,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -909,22 +912,66 @@ private fun SourceMgmtScreen(
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = "file"
-        msg = ""
+        msg = "正在读取文件…"
         scope.launch {
-            val text = withContext(Dispatchers.IO) {
+            // 0.1.103 大文件导入：不再 readBytes 后按 5MB 一刀切，改成流式读取 + 流式解析（内容见 SubFileReader 与 VideoParsers.parseSubscription(Reader)）
+            val meta = withContext(Dispatchers.IO) {
                 runCatching {
-                    ctx.contentResolver.openInputStream(uri)?.use { inp ->
-                        val bytes = inp.readBytes()
-                        if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
-                    }
-                }.getOrNull()
+                    ctx.contentResolver.query(
+                        uri,
+                        arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE),
+                        null, null, null
+                    )?.use { c ->
+                        if (c.moveToFirst()) {
+                            val ni = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                            val si = c.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                            val nm = if (ni >= 0) c.getString(ni) ?: "" else ""
+                            val sz = if (si >= 0 && !c.isNull(si)) c.getLong(si) else -1L
+                            nm to sz
+                        } else "" to -1L
+                    } ?: ("" to -1L)
+                }.getOrDefault("" to -1L)
             }
+            var counter: SubFileReader.CountingInputStream? = null
+            val ticker = launch {
+                while (true) {
+                    delay(200)
+                    val cur = counter ?: continue
+                    msg = "正在读取 " + meta.first.ifBlank { "文件" } + "  " + fmtBytes(cur.count) +
+                        (if (meta.second > 0) " / " + fmtBytes(meta.second) else "") + "，边读边解析…"
+                }
+            }
+            var parsed: SubParseResult? = null
+            var fail: String? = null
+            withContext(Dispatchers.IO) {
+                try {
+                    val inp = ctx.contentResolver.openInputStream(uri)
+                    if (inp == null) {
+                        fail = "打不开这个文件（系统没给出数据流）"
+                    } else {
+                        inp.use { raw ->
+                            val rd = SubFileReader.openReader(raw) { counter = it }
+                            rd.use { reader -> parsed = VideoParsers.parseSubscription(reader) }
+                        }
+                    }
+                } catch (e: Exception) {
+                    fail = if (counter?.exceeded == true) "文件超过 " + (SubFileReader.MAX_BYTES / 1024 / 1024) + "MB 安全上限，请确认选的是订阅文件"
+                    else "文件读取失败：" + (e.message ?: e.javaClass.simpleName)
+                }
+            }
+            ticker.cancel()
             busy = ""
-            if (text.isNullOrBlank()) {
-                msg = "文件读取失败，或超过 5MB"
+            msg = ""
+            val res = parsed
+            if (res == null) {
+                msg = fail ?: "文件读取失败"
                 return@launch
             }
-            openPreviewText(text, null)
+            if (res.entries.isNotEmpty()) {
+                preview = res
+                return@launch
+            }
+            msg = res.error ?: ("文件里没解析出可用接口：识别 " + res.total + " 条，跳过 " + res.skipped + " 条。支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址")
         }
     }
 
@@ -969,7 +1016,7 @@ private fun SourceMgmtScreen(
                     // --- 推荐源订阅 ---
                     Text("推荐源订阅", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "填订阅地址（或直接粘贴内容）：支持 CSV（名称,接口地址）、JSON 数组、{sources:[...]}、{urls:[...]}、TVBox 的 {sites:[...]}（爬虫源自动跳过）与每行一个接口地址。先解析预览并测活，勾选后再导入；也可以直接填一个 MacCMS 接口地址。",
+                        "填订阅地址（或直接粘贴内容）：支持 CSV（名称,接口地址）、JSON 数组、{sources:[...]}、{urls:[...]}、TVBox 的 {sites:[...]}（爬虫源自动跳过）与每行一个接口地址。先解析预览并测活，勾选后再导入；也可以直接填一个 MacCMS 接口地址。选择文件按流式边读边解析，不限 5MB（安全上限 1GB），几十 MB 的大清单也能直接读；一次最多保留前 20000 条。",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 2.dp)
                     )
@@ -1191,3 +1238,11 @@ private fun SourceMgmtScreen(
 
 /** 搜索结果的同名聚合组 */
 private data class ResultGroup(val key: String, val title: String, val items: List<VideoItem>)
+
+/** 字节数显示（读文件进度用） */
+private fun fmtBytes(n: Long): String = when {
+    n >= 1024L * 1024 * 1024 -> String.format(java.util.Locale.US, "%.2f GB", n / 1073741824.0)
+    n >= 1024L * 1024 -> String.format(java.util.Locale.US, "%.1f MB", n / 1048576.0)
+    n >= 1024L -> String.format(java.util.Locale.US, "%.0f KB", n / 1024.0)
+    else -> n.toString() + " B"
+}

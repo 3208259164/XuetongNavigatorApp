@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.video.SubEntry
 import com.yunx.app.data.video.SubParseResult
 import com.yunx.app.data.video.VideoSource
+import com.yunx.app.data.video.VideoParsers
 import com.yunx.app.data.video.VideoSourceStore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -57,7 +58,7 @@ fun VideoImportScreen(
     val scope = rememberCoroutineScope()
     var kind by remember { mutableStateOf(initial.kind) }
     var entries by remember { mutableStateOf(initial.entries) }
-    var info by remember { mutableStateOf("识别 ${initial.total} 条，可用 ${initial.entries.size} 条，跳过 ${initial.skipped} 条") }
+    var info by remember { mutableStateOf("识别 ${initial.total} 条，可用 ${initial.entries.size} 条，跳过 ${initial.skipped} 条" + if (initial.truncated) "（超过 " + VideoParsers.MAX_SUB_ENTRIES + " 条上限，只保留前 " + initial.entries.size + " 条）" else "") }
     var title by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf(initial.entries.filter { !existing.contains(VideoSourceStore.keyOf(it.api)) }.map { it.api }.toSet()) }
     val probeState = remember { mutableStateMapOf<String, String>() }
@@ -104,7 +105,7 @@ fun VideoImportScreen(
         title = srcTitle
         sel = res.entries.filter { !existing.contains(VideoSourceStore.keyOf(it.api)) }.map { it.api }.toSet()
         probeState.clear()
-        info = prefix + "识别 " + res.total + " 条，可用 " + res.entries.size + " 条，跳过 " + res.skipped + " 条"
+        info = prefix + "识别 " + res.total + " 条，可用 " + res.entries.size + " 条，跳过 " + res.skipped + " 条" + if (res.truncated) "（超过 " + VideoParsers.MAX_SUB_ENTRIES + " 条上限，只保留前 " + res.entries.size + " 条）" else ""
         if (res.kind == "sites" && res.entries.isNotEmpty()) startProbe(res.entries)
     }
 
