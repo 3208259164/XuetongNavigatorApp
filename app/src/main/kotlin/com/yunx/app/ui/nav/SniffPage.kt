@@ -219,7 +219,7 @@ class SniffPageController(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), 0, dp(8), dp(12))
         }
-        scroll.addView(lb, ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scroll.addView(lb, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         col.addView(scroll)
         listBox = lb
 
