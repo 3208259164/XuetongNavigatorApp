@@ -12,6 +12,9 @@ package com.yunx.app.data.video
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** 订阅文本解析结果：entries 为去重后的源；skipped 是跳过条数（爬虫源、非 http、重复等）；total 为原始条数 */
+data class SubParseResult(val entries: List<SubEntry>, val skipped: Int, val total: Int)
+
 object VideoParsers {
 
     /** 去 HTML 标签与常见实体，按字数截断 */
@@ -142,4 +145,150 @@ object VideoParsers {
     /** 按历史耗时排序：快源在前，没记录的按 6000ms 算；原顺序保持不变（sortedWith 稳定） */
     fun sortByHealth(sources: List<VideoSource>, health: Map<String, Long>): List<VideoSource> =
         sources.sortedBy { health[it.id] ?: 6000L }
+
+    // ------------------------------------------------------------ 0.1.98 统一订阅解析 --
+
+    private val URL_RE = Regex("https?://[^\\s\"',;]+")
+
+    private fun urlIn(text: String): String? =
+        URL_RE.find(text)?.groupValues?.get(0)?.trim()?.trimEnd('.', ')', '）', '，', ',')?.takeIf { it.length > 8 }
+
+    private fun entryFromJsonObject(item: JSONObject): SubEntry? {
+        val hasTvboxShape = item.has("type") || item.has("key")
+        val type = item.optString("type").trim()
+        val apiRaw = item.optString("api").trim()
+        if (hasTvboxShape) {
+            // TVBox sites 风格：type 0/xml、1/json 可直接调用；3 爬虫 jar、4 远程脚本、2 python 等跳过
+            if (!apiRaw.startsWith("http", true)) return null
+            if (type.isNotEmpty() && type != "0" && type != "1" && type != "xml" && type != "json") return null
+        }
+        val api = apiRaw
+            .ifBlank { item.optString("url") }
+            .ifBlank { item.optString("address") }
+            .ifBlank { item.optString("link") }
+            .trim()
+        if (api.isBlank()) return null
+        val m = urlIn(api) ?: return null
+        val name = item.optString("name").trim()
+            .ifBlank { item.optString("title").trim() }
+            .ifBlank { item.optString("key").trim() }
+        val on = if (item.has("on")) item.optBoolean("on", true) else item.optBoolean("enabled", true)
+        return SubEntry(name, m, on)
+    }
+
+    private fun parseSubscriptionJsonAny(raw: String): SubParseResult? = runCatching {
+        val arr: JSONArray = if (raw.trimStart().startsWith("[")) JSONArray(raw) else {
+            val o = JSONObject(raw)
+            o.optJSONArray("sources")
+                ?: o.optJSONArray("urls")
+                ?: o.optJSONArray("sites")
+                ?: o.optJSONArray("list")
+                ?: return@runCatching null
+        }
+        val total = arr.length()
+        var skipped = 0
+        val out = ArrayList<SubEntry>()
+        val seen = HashSet<String>()
+        for (i in 0 until total) {
+            val item = arr.opt(i)
+            val e: SubEntry? = when (item) {
+                is JSONObject -> entryFromJsonObject(item)
+                is String -> urlIn(item)?.let { SubEntry("", it, true) }
+                else -> null
+            }
+            if (e == null) {
+                skipped++
+                continue
+            }
+            if (seen.add(keyOf(e.api))) out.add(e) else skipped++
+        }
+        SubParseResult(out, skipped, total)
+    }.getOrNull()
+
+    /** 拆一行 CSV：支持双引号包裹与引号内分隔符 */
+    fun splitCsvLine(line: String, sep: Char): List<String> {
+        val out = ArrayList<String>()
+        val sb = StringBuilder()
+        var quoted = false
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
+            if (c == '"') {
+                if (quoted && i + 1 < line.length && line[i + 1] == '"') {
+                    sb.append('"')
+                    i++
+                } else {
+                    quoted = !quoted
+                }
+            } else if (c == sep && !quoted) {
+                out.add(sb.toString().trim())
+                sb.setLength(0)
+            } else {
+                sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString().trim())
+        return out
+    }
+
+    private fun parseCsvOrLines(t: String): SubParseResult {
+        val lines = t.split('\n').map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (lines.isEmpty()) return SubParseResult(emptyList(), 0, 0)
+        val sep: Char = listOf('\t', ';', ',').maxByOrNull { c -> lines.take(5).sumOf { l -> l.count { it == c } } }
+            ?.takeIf { c -> lines.take(5).any { it.contains(c) } } ?: ','
+        val rows = lines.map { if (it.contains(sep)) splitCsvLine(it, sep) else listOf(it) }
+        var header: List<String>? = null
+        var start = 0
+        if (urlIn(rows[0].joinToString(" ")) == null) {
+            header = rows[0]
+            start = 1
+        }
+        var nameIdx = -1
+        var urlIdx = -1
+        header?.forEachIndexed { i, h ->
+            val lh = h.lowercase()
+            if (urlIdx < 0 && (lh.contains("url") || lh.contains("api") || lh.contains("地址") ||
+                    lh.contains("接口") || lh.contains("link") || lh.contains("链接") || lh.contains("address"))
+            ) urlIdx = i
+            if (nameIdx < 0 && (lh.contains("name") || lh.contains("名称") || lh.contains("标题") ||
+                    lh.contains("title") || lh.contains("名字"))
+            ) nameIdx = i
+        }
+        val out = ArrayList<SubEntry>()
+        val seen = HashSet<String>()
+        var skipped = 0
+        var total = 0
+        for (ri in start until rows.size) {
+            val cells = rows[ri]
+            total++
+            val url = cells.firstNotNullOfOrNull { urlIn(it) }
+            if (url == null) {
+                skipped++
+                continue
+            }
+            val nm = (if (nameIdx >= 0) cells.getOrNull(nameIdx)?.takeIf { urlIn(it) == null } else null)
+                ?: cells.firstOrNull { urlIn(it) == null && it.isNotBlank() }
+                ?: ""
+            val e = SubEntry(nm.trim(), url, true)
+            if (seen.add(keyOf(e.api))) out.add(e) else skipped++
+        }
+        return SubParseResult(out, skipped, total)
+    }
+
+    /**
+     * 统一订阅解析：
+     *   JSON 数组 / {sources:[...]} / {urls:[{url,name}]} / TVBox {sites:[{key,name,api,type}]}（跳过爬虫站点）
+     *   CSV（名称,接口地址[,类型]，可带表头，也行尾分号或制表符分隔）
+     *   每行一个接口地址，或 名称,地址 / 名称 地址
+     */
+    fun parseSubscription(raw: String): SubParseResult {
+        val t = raw.trim().removePrefix("\uFEFF").trim()
+        if (t.isEmpty()) return SubParseResult(emptyList(), 0, 0)
+        if (t.startsWith("[") || t.startsWith("{")) {
+            val j = parseSubscriptionJsonAny(t)
+            if (j != null) return j
+        }
+        return parseCsvOrLines(t)
+    }
 }

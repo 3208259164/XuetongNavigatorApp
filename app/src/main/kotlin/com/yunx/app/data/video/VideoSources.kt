@@ -290,16 +290,26 @@ object VideoSourceStore {
     /** 解析订阅 JSON（实现见 VideoParsers） */
     private fun parseSubscriptionJson(raw: String): List<SubEntry>? = VideoParsers.parseSubscriptionJson(raw)
 
+    /** 统一订阅解析（CSV / JSON 数组 / sources / urls / TVBox sites / 每行一个地址），实现见 VideoParsers */
+    fun parseSubscription(text: String): SubParseResult = VideoParsers.parseSubscription(text)
+
+    /** 拉取订阅原文（供界面先预览、测活，再决定导入哪些） */
+    suspend fun fetchSubscriptionText(url: String): String? = withContext(Dispatchers.IO) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
+        httpGet(url)
+    }
+
     /** 拉取订阅清单；拉取或解析失败返回 null，清单本身为空时返回空列表 */
     suspend fun fetchSubscription(url: String): List<SubEntry>? = withContext(Dispatchers.IO) {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return@withContext null
         val raw = httpGet(url) ?: return@withContext null
-        val list = parseSubscriptionJson(raw) ?: return@withContext null
-        if (list.isEmpty() && (raw.contains("\"list\"") || raw.contains("\"code\""))) {
-            // 填的是单个 MacCMS 接口本身的地址：直接当成一条源
+        val parsed = VideoParsers.parseSubscription(raw)
+        if (parsed.entries.isNotEmpty()) return@withContext parsed.entries
+        // 填的是单个 MacCMS 接口本身的地址（返回 {code,list,...}）：直接当成一条源
+        if (raw.trimStart().startsWith("{") && (raw.contains("\"list\"") || raw.contains("\"code\""))) {
             return@withContext listOf(SubEntry(hostOf(url), url.trim(), true))
         }
-        list
+        parseSubscriptionJson(raw)
     }
 
     /** 把一批「名称-地址」并进现有列表（按接口地址去重），返回合并后的列表与新增条数 */
