@@ -1,17 +1,15 @@
 /*
- * 学通导航 - 全屏网页 Activity 壳（0.1.91）
+ * 学通导航 - 全屏网页入口（0.1.96 起转发到 WebViewActivity 的全屏模式）
  *
- * WebViewActivity（推特式底部盖板）的 ⋯ 菜单里「全屏浏览」用它打开：
- * 只有网页本身 + 一条细进度 + 返回，内部复用 FullWebScreen（同一套 WebView 设置与插件注入）。
+ * 全屏浏览与推特式现在是同一个 WebView 的两种布局：切换不重新加载页面，
+ * 嗅探到的资源列表两边共用。这个类保留给旧调用点，收到 URL 后转发过去。
  */
 
 package com.yunx.app.ui.nav
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import com.yunx.app.ui.screens.FullWebScreen
-import com.yunx.app.ui.theme.ComposeEmptyActivityTheme
 
 class FullWebActivity : ComponentActivity() {
 
@@ -22,11 +20,13 @@ class FullWebActivity : ComponentActivity() {
             finish()
             return
         }
-        setContent {
-            ComposeEmptyActivityTheme {
-                FullWebScreen(url = url, onClose = { finish() })
-            }
+        runCatching {
+            startActivity(Intent(this, WebViewActivity::class.java).apply {
+                putExtra(WebViewActivity.EXTRA_URL, url)
+                putExtra(WebViewActivity.EXTRA_FULL, true)
+            })
         }
+        finish()
     }
 
     companion object {
