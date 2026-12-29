@@ -153,7 +153,7 @@ object VideoLinkStore {
             moved = db.videoLinkDao().insertAll(links).count { it != -1L }
         }
         runCatching {
-            withTransaction {
+            db.withTransaction {
                 db.videoSourceDao().clear()
                 keep.mapIndexed { i, s -> VideoSourceEntity(s.id, s.name, s.api, s.on, i) }
                     .chunked(BATCH).forEach { db.videoSourceDao().insertAll(it) }
