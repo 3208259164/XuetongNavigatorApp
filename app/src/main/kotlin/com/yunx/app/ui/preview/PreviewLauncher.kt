@@ -68,7 +68,13 @@ data class PreviewRequest(
     /** 播放位置回报（约每 3 秒一次）：参数是 (媒体下标, 当前毫秒) */
     val onPosition: ((Int, Long) -> Unit)? = null,
     /** 整条列表都播放失败时回调：影视聚合用来自动换到下一条线路 */
-    val onAllFailed: (() -> Unit)? = null
+    val onAllFailed: (() -> Unit)? = null,
+    /** 媒体列表的单位名：影视聚合按集，视频清单一条就是一条视频（用条，失败时不提第二集） */
+    val mediaUnit: String = "集",
+    /** 单条媒体播放失败时的下一条入口（视频清单用：试下一条视频；影视聚合不传） */
+    val onNextMedia: (() -> Unit)? = null,
+    /** 失败条上「下一条」按钮的文字 */
+    val nextMediaLabel: String = ""
 )
 
 /**
@@ -92,7 +98,10 @@ object PreviewLauncher {
         onDownload: ((Int) -> Unit)? = null,
         startPositionMs: Long = 0,
         onPosition: ((Int, Long) -> Unit)? = null,
-        onAllFailed: (() -> Unit)? = null
+        onAllFailed: (() -> Unit)? = null,
+        mediaUnit: String = "集",
+        onNextMedia: (() -> Unit)? = null,
+        nextMediaLabel: String = ""
     ) {
         val valid = items.filter { it.url.isNotBlank() }
         if (valid.isEmpty()) return
@@ -103,7 +112,10 @@ object PreviewLauncher {
             onDownload = onDownload,
             startPositionMs = startPositionMs,
             onPosition = onPosition,
-            onAllFailed = onAllFailed
+            onAllFailed = onAllFailed,
+            mediaUnit = mediaUnit,
+            onNextMedia = onNextMedia,
+            nextMediaLabel = nextMediaLabel
         )
     }
 

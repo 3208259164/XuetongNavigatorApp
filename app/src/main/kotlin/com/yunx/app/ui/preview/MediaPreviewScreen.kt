@@ -264,19 +264,24 @@ private fun MediaPager(
                     onError = {
                         val failed = failedPages + page
                         failedPages = failed
+                        val unit = request.mediaUnit
+                        val single = media.size == 1
                         // 全部集都失败：通知调用方（影视聚合据此自动换下一条线路）
                         if (failed.size >= media.size) request.onAllFailed?.invoke()
                         if (page < media.lastIndex && (page + 1) !in failed) {
-                            playErrMsg = "第 ${page + 1} 集播放失败，已自动切到第 ${page + 2} 集"
+                            playErrMsg = "第 ${page + 1} $unit 播放失败，已自动切到第 ${page + 2} $unit"
                             scope.launch { pagerState.animateScrollToPage(page + 1) }
+                        } else if (single) {
+                            // 0.1.110：清单里一条就是一条视频，没有第二集，也不该说线路
+                            playErrMsg = "这条视频播放失败（播放地址可能已失效）"
                         } else if (page >= media.lastIndex) {
                             playErrMsg = if (failed.size >= media.size) {
-                                "这一线路的 ${media.size} 集都播不了，返回换一条线路试试"
+                                "这一线路的 ${media.size} $unit 都播不了，返回换一条线路试试"
                             } else {
-                                "第 ${page + 1} 集播放失败（播放地址可能已失效），返回换一条线路试试"
+                                "第 ${page + 1} $unit 播放失败（播放地址可能已失效），返回换一条线路试试"
                             }
                         } else {
-                            playErrMsg = "第 ${page + 1} 集播放失败，后面几集也不通，返回换一条线路试试"
+                            playErrMsg = "第 ${page + 1} $unit 播放失败，后面几$unit 也不通，返回换一条线路试试"
                         }
                     }
                 )
@@ -307,6 +312,21 @@ private fun MediaPager(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
+                    if (media.size == 1 && request.onNextMedia != null) {
+                        Text(
+                            text = request.nextMediaLabel.ifBlank { "下一条" },
+                            modifier = Modifier
+                                .padding(start = 10.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
+                                    playErrMsg = ""
+                                    request.onNextMedia?.invoke()
+                                }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                     Text(
                         text = "关闭",
                         modifier = Modifier

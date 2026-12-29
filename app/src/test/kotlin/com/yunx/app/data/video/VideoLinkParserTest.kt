@@ -107,6 +107,15 @@ class VideoLinkParserTest {
     }
 
     @Test
+    fun embedPageDetection() {
+        // 0.1.110：Doodstream 等外链播放页不能当 mp4 交给播放器
+        assertTrue(VideoLinkParser.looksLikeEmbedPage("https://my3cloud.com/e/mxbptrom7fr6?autoplay=1&s=ae.direct"))
+        assertTrue(VideoLinkParser.looksLikeEmbedPage("https://doodstream.com/e/abc123"))
+        assertFalse(VideoLinkParser.looksLikeEmbedPage("https://cdn.arabx.sbs/wp-content/uploads/2026/12/f4829a238fa63fb4587579b26b3eed2b.mp4"))
+        assertFalse(VideoLinkParser.looksLikeEmbedPage("https://adultembed.com/player/embed/38905/"))
+    }
+
+    @Test
     fun embedPageHelpers() {
         val html = "<script>var NONCE = \"abc123\", VIDEO_ID = 7259099; var SOURCES = [{\"id\": 11760385, \"label\": \"Server 1\"}];</script>"
         val info = VideoLinkParser.embedResolveInfo(html, "https://x.com/player/embed/7259099/")

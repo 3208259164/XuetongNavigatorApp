@@ -130,6 +130,8 @@ object VideoLinkResolver {
         }
         val json = runCatching { JSONObject(respText) }.getOrNull() ?: return null
         val type = json.optString("type")
+        // 0.1.110：embed 类（外链播放页，例如 Doodstream）拿不到 CDN 直链，直接交给内置浏览器
+        if (type.equals("embed", true)) return null
         val r = json.optString("r").ifBlank { json.optString("url") }.ifBlank { json.optString("src") }
         if (r.isBlank()) return null
         val isHlsType = type.equals("hls", true)
@@ -149,9 +151,9 @@ object VideoLinkResolver {
             val loc = hr.header("Location")
             if (hr.isSuccessful && loc == null) {
                 // 200 直接是媒体（少见）
-                val ct = hr.header("Content-Type").orEmpty()
-                if (ct.startsWith("video/") || ct.contains("mpegurl")) {
-                    return ResolvedMedia(hop, headers, isHlsType || ct.contains("mpegurl"))
+                val ct = hr.header("Content-Type")
+                if (contentTypeMedia(ct)) {
+                    return ResolvedMedia(hop, headers, isHlsType || ct.orEmpty().contains("mpegurl"))
                 }
                 return null
             }
@@ -159,8 +161,33 @@ object VideoLinkResolver {
             val finalUrl = if (loc.startsWith("http", true)) loc else {
                 runCatching { URI(hop).resolve(loc).toString() }.getOrNull() ?: return null
             }
+            // 0.1.110：302 的目标不一定是视频（Doodstream 等给的是 HTML 播放页），必须确认是媒体
+            if (VideoLinkParser.looksLikeEmbedPage(finalUrl)) return null
+            if (!isPlayableTarget(finalUrl)) return null
             val isHls = isHlsType || finalUrl.lowercase().substringBefore('?').endsWith(".m3u8")
             return ResolvedMedia(finalUrl, headers, isHls)
         }
+    }
+
+    /** 响应头里的 Content-Type 是不是媒体 */
+    private fun contentTypeMedia(ct: String?): Boolean {
+        val c = ct?.lowercase().orEmpty()
+        return c.startsWith("video/") || c.contains("mpegurl")
+    }
+
+    /**
+     * 目标地址是不是真媒体：按后缀能认出来最好；认不出来就带 Range: bytes=0-0 探一次
+     * （只取 1 字节）看 Content-Type，HTML 页面一律不算。
+     */
+    private fun isPlayableTarget(url: String): Boolean {
+        if (VideoLinkParser.isDirectMediaUrl(url)) return true
+        return runCatching {
+            val req = Request.Builder().url(url)
+                .header("User-Agent", UA)
+                .header("Range", "bytes=0-0")
+                .header("Accept", "*/*")
+                .build()
+            HttpClients.apiClient().newCall(req).execute().use { r -> contentTypeMedia(r.header("Content-Type")) }
+        }.getOrDefault(false)
     }
 }

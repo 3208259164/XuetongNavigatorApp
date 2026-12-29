@@ -111,7 +111,7 @@ fun ToolsScreen(
     }
     if (showVideoList) {
         BackHandler(enabled = true) { showVideoList = false }
-        VideoListScreen(onBack = { showVideoList = false })
+        VideoListScreen(onBack = { showVideoList = false }, onDownloadMedia = onDownloadMedia)
         return
     }
     if (showPlugins) {

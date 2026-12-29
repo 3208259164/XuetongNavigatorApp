@@ -13,6 +13,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.yunx.app.data.video.VideoSourceStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,7 +83,10 @@ private const val LINK_PAGE = 60
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VideoListScreen(onBack: () -> Unit) {
+fun VideoListScreen(
+    onBack: () -> Unit,
+    onDownloadMedia: (url: String, fileName: String, headers: Map<String, String>) -> Unit = { _, _, _ -> }
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -95,6 +106,10 @@ fun VideoListScreen(onBack: () -> Unit) {
     var msg by remember { mutableStateOf("") }
     var playingTitle by remember { mutableStateOf("") }
     var delTarget by remember { mutableStateOf<VideoLink?>(null) }
+    // 0.1.110：搜索框随列表方向收起/展开；有焦点或关键词非空时锁住展开
+    var searchShown by remember { mutableStateOf(true) }
+    var searchFocused by remember { mutableStateOf(false) }
+    val searchHidePx = with(LocalDensity.current) { 24.dp.toPx() }
 
     // 搜索防抖 300ms
     LaunchedEffect(q) {
@@ -136,6 +151,33 @@ fun VideoListScreen(onBack: () -> Unit) {
                 if (rows.isNotEmpty() && last >= rows.size - 8) loadMore()
             }
     }
+    LaunchedEffect(listState) {
+        var last = -1
+        var acc = 0f
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { pair ->
+                val cur = pair.first * 100000 + pair.second
+                if (last < 0) {
+                    last = cur
+                    return@collect
+                }
+                val d = (cur - last).toFloat()
+                last = cur
+                if (d == 0f) return@collect
+                if ((d > 0f && acc < 0f) || (d < 0f && acc > 0f)) acc = 0f
+                acc += d
+                if (searchFocused || q.isNotBlank()) {
+                    searchShown = true
+                    acc = 0f
+                } else if (acc > searchHidePx) {
+                    searchShown = false
+                    acc = 0f
+                } else if (acc < -searchHidePx) {
+                    searchShown = true
+                    acc = 0f
+                }
+            }
+    }
 
     // 导入时每 300ms 刷一次进度（字节数由计数流更新，行数由写库循环更新）
     LaunchedEffect(importing) {
@@ -159,12 +201,21 @@ fun VideoListScreen(onBack: () -> Unit) {
 
     fun play(link: VideoLink) {
         if (playingTitle.isNotBlank()) return
+        // 0.1.110：清单里一条就是一条视频（没有第二集），失败时给的是下一条视频
+        val curIdx = rows.indexOfFirst { it.id == link.id }
+        val next = if (curIdx >= 0) rows.getOrNull(curIdx + 1) else null
         playingTitle = link.title
         msg = ""
         scope.launch {
             val r = runCatching { VideoLinkResolver.resolve(link.url) }.getOrNull()
             playingTitle = ""
             if (r != null && r.url.isNotBlank()) {
+                // 断点续播 + 观看记忆：按地址记，复用影视聚合的存储（line/ep 固定 0）
+                val histKey = "vl:" + link.url
+                val resume = (VideoSourceStore.loadHistory(ctx, histKey)?.get("ms") ?: 0).toLong()
+                VideoSourceStore.saveHistory(ctx, histKey, 0, 0, resume)
+                val safeName = link.title.replace(Regex("[\\\\/:*?\"<>|\r\n]"), " ").trim().take(60).ifBlank { "video" }
+                val nextCb: (() -> Unit)? = if (next != null) ({ play(next) }) else null
                 PreviewLauncher.openMedia(
                     items = listOf(
                         PreviewMedia(
@@ -175,7 +226,13 @@ fun VideoListScreen(onBack: () -> Unit) {
                             isHls = r.isHls
                         )
                     ),
-                    title = link.title
+                    title = link.title,
+                    onDownload = { onDownloadMedia(r.url, safeName + if (r.isHls) ".m3u8" else ".mp4", r.headers) },
+                    startPositionMs = resume,
+                    onPosition = { _, ms -> if (ms >= 5000) VideoSourceStore.savePosition(ctx, histKey, ms) },
+                    mediaUnit = "条视频",
+                    onNextMedia = nextCb,
+                    nextMediaLabel = "下一条视频"
                 )
             } else {
                 msg = "这条解析不出直链，已用网页打开播放页"
@@ -226,13 +283,25 @@ fun VideoListScreen(onBack: () -> Unit) {
             }
             HorizontalDivider()
 
-            OutlinedTextField(
-                value = q,
-                onValueChange = { q = it },
-                singleLine = true,
-                placeholder = { Text(if (total > 0) "搜索标题 / 地址，共 " + total + " 条" else "搜索标题 / 地址") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            )
+            AnimatedVisibility(
+                visible = searchShown,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    singleLine = true,
+                    placeholder = { Text(if (total > 0) "搜索标题 / 地址，共 " + total + " 条" else "搜索标题 / 地址") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .onFocusChanged { searchFocused = it.isFocused }
+                )
+            }
+            if (!searchShown) {
+                TextButton(onClick = { searchShown = true }, modifier = Modifier.padding(start = 8.dp)) { Text("搜索") }
+            }
 
             if (groups.isNotEmpty()) {
                 LazyRow(

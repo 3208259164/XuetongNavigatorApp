@@ -88,6 +88,21 @@ object VideoLinkParser {
             path.endsWith(".html") && isDirectMediaUrl(u)
     }
 
+    /**
+     * 外链播放页（Doodstream 家族域名，或形如 /e/<id> 的地址）：返回的是 HTML 播放器页，不是能播的视频直链。
+     * 0.1.110：解析器拿到这种 302 目标时直接判失败，交给内置浏览器打开，不再把它当 mp4 交给 ExoPlayer。
+     */
+    fun looksLikeEmbedPage(url: String): Boolean {
+        val u = url.trim()
+        val host = hostOf(u).lowercase()
+        if (host.contains("doodstream") || host.contains("my3cloud") || host.contains("dood.") ||
+            host.contains("ds2play") || host.contains("d0000d") || host.contains("doodcdn") ||
+            host.contains("doodwatch") || host.contains("dood.pm")
+        ) return true
+        val path = runCatching { java.net.URI(u).path ?: "" }.getOrDefault("").lowercase()
+        return Regex("^/e/[a-z0-9]+/?$").matches(path)
+    }
+
     /** embed 播放页的解析参数：页面里的 NONCE、VIDEO_ID 与第一个播放服务器 SOURCES[0].id */
     class EmbedResolveInfo(val nonce: String, val videoId: String, val sourceId: String)
 

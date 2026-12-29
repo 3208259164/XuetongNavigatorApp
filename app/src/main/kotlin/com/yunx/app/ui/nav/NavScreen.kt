@@ -9,6 +9,15 @@ package com.yunx.app.ui.nav
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -203,6 +212,41 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
     var gTools by remember { mutableStateOf<List<GlobalHit>?>(null) }
 
     val scope = rememberCoroutineScope()
+
+    // 0.1.110：顶部搜索框随列表方向收起/展开。向下滚收起，向上滚或点搜索按钮展开；
+    // 搜索框有焦点或关键词非空时锁住展开，输入过程中不会突然收起。
+    val mainList = rememberLazyListState()
+    var searchShown by rememberSaveable { mutableStateOf(true) }
+    var searchFocused by remember { mutableStateOf(false) }
+    val searchHidePx = with(LocalDensity.current) { 24.dp.toPx() }
+    LaunchedEffect(mainList) {
+        var last = -1
+        var acc = 0f
+        snapshotFlow { mainList.firstVisibleItemIndex to mainList.firstVisibleItemScrollOffset }
+            .collect { pair ->
+                val cur = pair.first * 100000 + pair.second
+                if (last < 0) {
+                    last = cur
+                    return@collect
+                }
+                val d = (cur - last).toFloat()
+                last = cur
+                if (d == 0f) return@collect
+                if ((d > 0f && acc < 0f) || (d < 0f && acc > 0f)) acc = 0f
+                acc += d
+                if (searchFocused || q.isNotBlank()) {
+                    searchShown = true
+                    acc = 0f
+                } else if (acc > searchHidePx) {
+                    searchShown = false
+                    acc = 0f
+                } else if (acc < -searchHidePx) {
+                    searchShown = true
+                    acc = 0f
+                }
+            }
+    }
+
     // 收藏导出 / 导入：格式与网页版完全相同（Snug 式），导出文件可再导回网站，反之亦然
     var favExportItems by remember { mutableStateOf<List<NavItem>>(emptyList()) }
     var showFavExport by remember { mutableStateOf(false) }
@@ -476,6 +520,11 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 .padding(inner)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
+            AnimatedVisibility(
+                visible = searchShown,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -485,7 +534,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                 OutlinedTextField(
                     value = q,
                     onValueChange = { q = it },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).onFocusChanged { searchFocused = it.isFocused },
                     singleLine = true,
                     placeholder = { Text("搜站点、分类或简介") },
                     shape = RoundedCornerShape(12.dp)
@@ -515,6 +564,16 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                             )
                         }
                     }
+                }
+            }
+            }
+
+            if (!searchShown) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { searchShown = true }) { Text("搜索") }
                 }
             }
 
@@ -555,7 +614,7 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             }
             HorizontalDivider()
 
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(state = mainList, modifier = Modifier.fillMaxSize()) {
                 if (q.isNotBlank() && viewMode.isEmpty() && globalHits.isNotEmpty()) {
                     val bySrc = globalHits.groupBy { it.source }
                     for (src in listOf("书库", "指南", "隐私工具")) {
