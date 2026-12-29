@@ -1,0 +1,404 @@
+/*
+ * 学通导航 - 视频清单（0.1.108）
+ *
+ * 一条视频 = 一条清单条目（video_links 表），不是影视接口源。
+ *   - 导入：CSV / TSV / M3U / 每行一个地址，一个文件多大都行，流式分批写库（url 去重）；
+ *   - 浏览：搜索（防抖）、分组筛选、LazyColumn 分页（每页 PAGE 条，滑到底加载下一页）、长按删除；
+ *   - 播放三级：直链直接播 → 播放页用站点解析器（VideoLinkResolver）拿 CDN 直链交给 ExoPlayer →
+ *     解析失败退到内置 WebView 打开播放页（页面自带播放器，内置嗅探也能抓媒体）。
+ */
+package com.yunx.app.ui.screens
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.yunx.app.data.video.LinkImportProgress
+import com.yunx.app.ui.preview.PreviewKind
+import com.yunx.app.ui.preview.PreviewLauncher
+import com.yunx.app.ui.preview.PreviewMedia
+import com.yunx.app.data.video.VideoLink
+import com.yunx.app.data.video.VideoLinkResolver
+import com.yunx.app.data.video.VideoLinkStore
+import com.yunx.app.ui.nav.WebViewActivity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** 清单每页条数：LazyColumn 只组合可见行，数据再多也不卡 */
+private const val LINK_PAGE = 60
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun VideoListScreen(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var q by remember { mutableStateOf("") }
+    var kw by remember { mutableStateOf("") }
+    var grp by remember { mutableStateOf("") }
+    var groups by remember { mutableStateOf(listOf<String>()) }
+    val rows = remember { mutableStateListOf<VideoLink>() }
+    var total by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var moreLoading by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    var importing by remember { mutableStateOf(false) }
+    val prog = remember { LinkImportProgress() }
+    var tick by remember { mutableStateOf(0) }
+    var msg by remember { mutableStateOf("") }
+    var playingTitle by remember { mutableStateOf("") }
+    var delTarget by remember { mutableStateOf<VideoLink?>(null) }
+
+    // 搜索防抖 300ms
+    LaunchedEffect(q) {
+        delay(300)
+        kw = q.trim()
+    }
+
+    // 首次 / 分组变 / 关键词变 / 导入或删除后：从第 0 页重载
+    LaunchedEffect(grp, kw, reloadKey) {
+        loading = true
+        val l = VideoLinkStore.page(ctx, grp, kw, LINK_PAGE, 0)
+        val c = VideoLinkStore.count(ctx, grp, kw)
+        val g = VideoLinkStore.groups(ctx)
+        rows.clear()
+        rows.addAll(l)
+        total = c
+        groups = g
+        if (grp.isNotBlank() && grp !in g && l.isEmpty()) grp = ""
+        loading = false
+    }
+
+    // 非 suspend 的本地函数 + scope.launch：避免在 Composable 里声明局部 suspend 函数
+    fun loadMore() {
+        if (moreLoading || loading || rows.size >= total) return
+        moreLoading = true
+        scope.launch {
+            val l = VideoLinkStore.page(ctx, grp, kw, LINK_PAGE, rows.size)
+            val known = rows.map { it.id }.toSet()
+            rows.addAll(l.filter { it.id !in known })
+            if (l.isEmpty()) total = rows.size
+            moreLoading = false
+        }
+    }
+
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { last ->
+                if (rows.isNotEmpty() && last >= rows.size - 8) loadMore()
+            }
+    }
+
+    // 导入时每 300ms 刷一次进度（字节数由计数流更新，行数由写库循环更新）
+    LaunchedEffect(importing) {
+        while (importing) {
+            tick++
+            delay(300)
+        }
+    }
+
+    fun openWebPlay(url: String, title: String) {
+        val i = Intent(ctx, WebViewActivity::class.java).apply {
+            putExtra(WebViewActivity.EXTRA_URL, url)
+            putExtra(WebViewActivity.EXTRA_NAME, title.ifBlank { "视频播放" })
+            putExtra(WebViewActivity.EXTRA_CAT, "视频清单")
+            putExtra(WebViewActivity.EXTRA_SUB, "")
+            putExtra(WebViewActivity.EXTRA_DESC, "视频清单条目：播放页（解析不出直链时用网页播放）")
+            putExtra(WebViewActivity.EXTRA_STATUS, "ok")
+        }
+        runCatching { ctx.startActivity(i) }
+    }
+
+    fun play(link: VideoLink) {
+        if (playingTitle.isNotBlank()) return
+        playingTitle = link.title
+        msg = ""
+        scope.launch {
+            val r = runCatching { VideoLinkResolver.resolve(link.url) }.getOrNull()
+            playingTitle = ""
+            if (r != null && r.url.isNotBlank()) {
+                PreviewLauncher.openMedia(
+                    items = listOf(
+                        PreviewMedia(
+                            url = r.url,
+                            kind = PreviewKind.VIDEO,
+                            title = link.title,
+                            headers = r.headers,
+                            isHls = r.isHls
+                        )
+                    ),
+                    title = link.title
+                )
+            } else {
+                msg = "这条解析不出直链，已用网页打开播放页"
+                openWebPlay(link.url, link.title)
+            }
+        }
+    }
+
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (importing) return@rememberLauncherForActivityResult
+        importing = true
+        msg = ""
+        prog.bytesRead = 0
+        prog.readRows = 0
+        prog.addedRows = 0
+        prog.skipped = 0
+        scope.launch {
+            val name = queryName(ctx, uri)
+            val res = VideoLinkStore.importFromUri(ctx, uri, name, prog) { c -> prog.bytesRead = c.count }
+            importing = false
+            msg = if (res.error != null) {
+                res.error + "（已写入 " + res.added + " 条）"
+            } else {
+                "导入完成：读到 " + res.read + " 条，新增 " + res.added + " 条，重复跳过 " + res.skipped + " 条"
+            }
+            reloadKey++
+        }
+    }
+
+    BackHandler(enabled = true) { onBack() }
+
+    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)) { inner ->
+        Column(Modifier.fillMaxSize().padding(inner)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) { Text("←") }
+                Text(
+                    "视频清单",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = {
+                    runCatching { importPicker.launch(arrayOf("text/*", "application/csv", "*/*")) }
+                }, enabled = !importing) { Text(if (importing) "导入中…" else "导入") }
+            }
+            HorizontalDivider()
+
+            OutlinedTextField(
+                value = q,
+                onValueChange = { q = it },
+                singleLine = true,
+                placeholder = { Text(if (total > 0) "搜索标题 / 地址，共 " + total + " 条" else "搜索标题 / 地址") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+
+            if (groups.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    item {
+                        AssistChip(onClick = { grp = "" }, label = { Text("全部") })
+                    }
+                    items(groups) { g ->
+                        AssistChip(
+                            onClick = { grp = if (grp == g) "" else g },
+                            label = { Text(g, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        )
+                    }
+                }
+            }
+
+            if (importing) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Text(
+                        "正在导入… 已读 " + fmtSize(prog.bytesRead) + "，已读 " + prog.readRows +
+                            " 条，新增 " + prog.addedRows + " 条",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    CircularProgressIndicator(
+                        modifier = Modifier.height(3.dp).fillMaxWidth(),
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+            if (playingTitle.isNotBlank()) {
+                Text(
+                    "正在解析播放地址：" + playingTitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+            if (msg.isNotBlank()) {
+                Text(
+                    msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            if (!loading && rows.isEmpty() && !importing) {
+                Column(Modifier.fillMaxSize().padding(24.dp)) {
+                    Text(
+                        if (total == 0) "还没有视频清单。点右上角「导入」，选 CSV（title / embed_url / thumb / duration / categories 列）或 M3U、或每行一个地址的文本。" else "没有匹配的条目",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "提示：CSV 里一行是一条视频，不是影视接口源；源（MacCMS 接口）请在「影视聚合」里添加。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 28.dp)
+                ) {
+                    itemsIndexed(rows, key = { _, it -> it.id }) { idx, it ->
+                        if (idx >= rows.size - 8) {
+                            LaunchedEffect(rows.size) { loadMore() }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .combinedClickable(onClick = { play(it) }, onLongClick = { delTarget = it })
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (it.thumb.isNotBlank()) {
+                                AsyncImage(
+                                    model = it.thumb,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(width = 72.dp, height = 44.dp)
+                                )
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    it.title.ifBlank { it.url },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val sub = buildString {
+                                    if (it.duration.isNotBlank()) append(fmtDur(it.duration)).append("  ")
+                                    if (it.group.isNotBlank()) append(it.group).append("  ")
+                                    append(if (it.url.contains("embed", true) || it.url.contains("player", true)) "播放页" else "直链")
+                                }
+                                Text(
+                                    sub,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                    if (moreLoading) {
+                        item {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center) {
+                                Text("加载更多…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    delTarget?.let { t ->
+        AlertDialog(
+            onDismissRequest = { delTarget = null },
+            title = { Text("删除这条视频？") },
+            text = { Text(t.title.ifBlank { t.url }, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+            confirmButton = {
+                TextButton(onClick = {
+                    delTarget = null
+                    scope.launch {
+                        VideoLinkStore.delete(ctx, t.id)
+                        reloadKey++
+                    }
+                }) { Text("删除") }
+            },
+            dismissButton = { TextButton(onClick = { delTarget = null }) { Text("取消") } }
+        )
+    }
+}
+
+/** 取文件显示名（SAF Uri 不一定有，退回路径尾段） */
+private fun queryName(ctx: Context, uri: Uri): String {
+    runCatching {
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val n = c.getString(0)
+                if (!n.isNullOrBlank()) return n
+            }
+        }
+    }
+    return uri.lastPathSegment ?: "清单文件"
+}
+
+private fun fmtSize(b: Long): String = when {
+    b >= 1024 * 1024 -> String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0)
+    b >= 1024 -> String.format(java.util.Locale.US, "%.0f KB", b / 1024.0)
+    else -> b.toString() + " B"
+}
+
+/** 时长：CSV 里是秒数（纯数字），显示成 m:ss；已是 mm:ss 就原样返回 */
+private fun fmtDur(s: String): String {
+    val t = s.trim()
+    val sec = t.toLongOrNull() ?: return t
+    if (sec <= 0) return t
+    val m = sec / 60
+    val r = sec % 60
+    return if (m >= 60) String.format(java.util.Locale.US, "%d:%02d:%02d", m / 60, m % 60, r)
+    else String.format(java.util.Locale.US, "%d:%02d", m, r)
+}

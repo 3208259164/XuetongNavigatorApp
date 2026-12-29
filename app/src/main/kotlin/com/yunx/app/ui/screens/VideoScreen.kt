@@ -69,6 +69,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.yunx.app.data.video.Episode
 import com.yunx.app.data.video.SubEntry
+import com.yunx.app.data.video.VideoLinkParser
 import com.yunx.app.data.video.SubFileReader
 import com.yunx.app.data.video.SubParseResult
 import com.yunx.app.data.video.VideoParsers
@@ -1035,6 +1036,13 @@ private fun SourceMgmtScreen(
             if (res.done && res.entries.isEmpty()) {
                 runCatching { opened?.close() }
                 msg = res.error ?: ("文件里没解析出可用接口：识别 " + res.total + " 条，跳过 " + res.skipped + " 条。支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址")
+                return@launch
+            }
+            // 0.1.108：每行一条视频（播放页 / 嵌入页 / 直链）的文件是「视频清单」，不是接口源，不能当源导入
+            val playLike = res.entries.count { VideoLinkParser.isPlayPageUrl(it.api) }
+            if (res.entries.isNotEmpty() && playLike * 2 >= res.entries.size) {
+                runCatching { opened?.close() }
+                msg = "这个文件是视频清单（一行一条视频的播放页或直链），不是影视接口源。请到 工具 → 视频清单 导入；这里只加 MacCMS 接口源（地址一般以 /api.php/provide/vod/ 结尾）。"
                 return@launch
             }
             runCatching { sessionState.value?.close() }

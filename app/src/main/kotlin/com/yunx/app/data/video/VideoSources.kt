@@ -131,6 +131,13 @@ object VideoSourceStore {
         val dao = db.videoSourceDao()
         val rows = dao.loadAll()
         if (rows.isNotEmpty()) {
+            // 0.1.108：旧版把整份视频清单当成「源」导进来了（每行一条视频的播放页地址）。
+            // 这些不是接口源，启动时挪回视频清单表（video_links）并从源表移除，不再当源显示。
+            val (play, keep) = rows.partition { VideoLinkParser.isPlayPageUrl(it.api) }
+            if (play.isNotEmpty()) {
+                runCatching { VideoLinkStore.moveFromSources(ctx, play, keep) }
+                return keep.map { VideoSource(it.id, it.name, it.api, it.on) }
+            }
             return rows.map { VideoSource(it.id, it.name, it.api, it.on) }
         }
         // 从旧版 SharedPreferences 迁移

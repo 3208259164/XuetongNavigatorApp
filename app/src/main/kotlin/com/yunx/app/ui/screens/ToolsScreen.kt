@@ -76,6 +76,7 @@ fun ToolsScreen(
     var showRec by remember { mutableStateOf(false) }
     var showBook by remember { mutableStateOf(false) }
     var showPlugins by remember { mutableStateOf(false) }
+    var showVideoList by remember { mutableStateOf(false) }
     if (showStore) {
         BackHandler(enabled = true) { showStore = false }
         GitHubStoreScreen(onBack = { showStore = false }, onInstallApk = onInstallApk)
@@ -106,6 +107,11 @@ fun ToolsScreen(
     if (showBook) {
         BackHandler(enabled = true) { showBook = false }
         BooksScreen(onBack = { showBook = false })
+        return
+    }
+    if (showVideoList) {
+        BackHandler(enabled = true) { showVideoList = false }
+        VideoListScreen(onBack = { showVideoList = false })
         return
     }
     if (showPlugins) {
@@ -149,6 +155,13 @@ fun ToolsScreen(
                         desc = "进页即自动加载最新片单（海报网格、分类筛选、下滑翻页），多源并发搜索、多线路切换、选集内置播放；包内已内置 8 个源，支持订阅更新、批量粘贴与手动添加。",
                         badge = "已内置"
                     ) { showVideo = true }
+                }
+                item {
+                    ToolCard(
+                        title = "视频清单",
+                        desc = "导入 CSV / M3U 视频清单：一行一条视频（标题、播放页或直链、封面、时长、分组），存在单独的清单表里，不当成影视源。支持搜索、分组筛选、分页浏览、长按删除；点条目播放时自动解析播放页拿直链，解析失败改用内置网页播放。",
+                        badge = "新"
+                    ) { showVideoList = true }
                 }
                 item { ToolGroupTitle("热榜") }
                 item {
