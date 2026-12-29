@@ -107,6 +107,18 @@ class VideoLinkParserTest {
     }
 
     @Test
+    fun embedPageMultipleSources() {
+        val html = "VIDEO_ID = 123; SOURCES = [{\"id\": 111, \"label\": \"Server 1\", \"source_type\": \"embed\"}, " +
+            "{\"id\": 222, \"label\": \"Server 2 (Direct CDN)\", \"source_type\": \"direct\"}]; NONCE = \"abcdef123456\";"
+        val infos = VideoLinkParser.embedResolveInfos(html, "https://x.com/player/embed/123/")
+        assertEquals(2, infos.size)
+        assertEquals("111", infos[0].sourceId)
+        assertEquals("222", infos[1].sourceId)
+        assertEquals("abcdef123456", infos[1].nonce)
+        assertEquals("123", infos[1].videoId)
+    }
+
+    @Test
     fun embedPageDetection() {
         // 0.1.110：Doodstream 等外链播放页不能当 mp4 交给播放器
         assertTrue(VideoLinkParser.looksLikeEmbedPage("https://my3cloud.com/e/mxbptrom7fr6?autoplay=1&s=ae.direct"))

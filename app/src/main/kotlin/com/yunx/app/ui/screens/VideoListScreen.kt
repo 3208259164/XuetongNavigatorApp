@@ -21,6 +21,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.yunx.app.data.video.VideoSourceStore
+import com.yunx.app.data.video.VideoLinkImportRunner
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,7 +106,9 @@ fun VideoListScreen(
     var reloadKey by remember { mutableStateOf(0) }
 
     var importing by remember { mutableStateOf(false) }
-    val prog = remember { LinkImportProgress() }
+    // 0.1.111：导入跑在应用级作用域（VideoLinkImportRunner），页面只观察进度，离开页面不会取消导入
+    val prog = VideoLinkImportRunner.progress
+    var loadErr by remember { mutableStateOf("") }
     var tick by remember { mutableStateOf(0) }
     var msg by remember { mutableStateOf("") }
     var playingTitle by remember { mutableStateOf("") }
@@ -117,18 +124,31 @@ fun VideoListScreen(
         kw = q.trim()
     }
 
-    // 首次 / 分组变 / 关键词变 / 导入或删除后：从第 0 页重载
+    // 首次 / 分组变 / 关键词变 / 导入或删除后 / 回到前台：从第 0 页重载
     LaunchedEffect(grp, kw, reloadKey) {
         loading = true
-        val l = VideoLinkStore.page(ctx, grp, kw, LINK_PAGE, 0)
-        val c = VideoLinkStore.count(ctx, grp, kw)
+        val pr = VideoLinkStore.pageErr(ctx, grp, kw, LINK_PAGE, 0)
+        val cr = VideoLinkStore.countErr(ctx, grp, kw)
+        val l = pr.first
+        val c = cr.first
         val g = VideoLinkStore.groups(ctx)
         rows.clear()
         rows.addAll(l)
         total = c
         groups = g
+        loadErr = pr.second ?: cr.second ?: ""
         if (grp.isNotBlank() && grp !in g && l.isEmpty()) grp = ""
         loading = false
+    }
+
+    // 0.1.111：从后台回来 / 从别的页面回来时重新查一次，避免界面停在旧数据或空列表
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) reloadKey++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // 非 suspend 的本地函数 + scope.launch：避免在 Composable 里声明局部 suspend 函数
@@ -136,7 +156,9 @@ fun VideoListScreen(
         if (moreLoading || loading || rows.size >= total) return
         moreLoading = true
         scope.launch {
-            val l = VideoLinkStore.page(ctx, grp, kw, LINK_PAGE, rows.size)
+            val pr = VideoLinkStore.pageErr(ctx, grp, kw, LINK_PAGE, rows.size)
+            val l = pr.first
+            if (pr.second != null) loadErr = pr.second ?: ""
             val known = rows.map { it.id }.toSet()
             rows.addAll(l.filter { it.id !in known })
             if (l.isEmpty()) total = rows.size
@@ -183,6 +205,29 @@ fun VideoListScreen(
     LaunchedEffect(importing) {
         while (importing) {
             tick++
+            delay(300)
+        }
+    }
+
+    // 0.1.111：导入在应用级作用域执行，本页只轮询观察 running / lastResult；
+    // 导入途中退出页面也不取消，重新进入仍能看到进度或刚完成的结果
+    LaunchedEffect(Unit) {
+        if (VideoLinkImportRunner.running) importing = true
+        while (true) {
+            if (VideoLinkImportRunner.running) {
+                importing = true
+            } else if (importing) {
+                importing = false
+                val res = VideoLinkImportRunner.lastResult
+                if (res != null) {
+                    msg = if (res.error != null) {
+                        res.error + "（已写入 " + res.added + " 条）"
+                    } else {
+                        "导入完成：读到 " + res.read + " 条，新增 " + res.added + " 条，重复跳过 " + res.skipped + " 条"
+                    }
+                }
+                reloadKey++
+            }
             delay(300)
         }
     }
@@ -246,21 +291,8 @@ fun VideoListScreen(
         if (importing) return@rememberLauncherForActivityResult
         importing = true
         msg = ""
-        prog.bytesRead = 0
-        prog.readRows = 0
-        prog.addedRows = 0
-        prog.skipped = 0
-        scope.launch {
-            val name = queryName(ctx, uri)
-            val res = VideoLinkStore.importFromUri(ctx, uri, name, prog) { c -> prog.bytesRead = c.count }
-            importing = false
-            msg = if (res.error != null) {
-                res.error + "（已写入 " + res.added + " 条）"
-            } else {
-                "导入完成：读到 " + res.read + " 条，新增 " + res.added + " 条，重复跳过 " + res.skipped + " 条"
-            }
-            reloadKey++
-        }
+        // 0.1.111：交给应用级执行器，退出页面也会继续导完
+        VideoLinkImportRunner.start(ctx, uri, queryName(ctx, uri))
     }
 
     BackHandler(enabled = true) { onBack() }
@@ -274,9 +306,19 @@ fun VideoListScreen(
                 TextButton(onClick = onBack) { Text("←") }
                 Text(
                     "视频清单",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
+                    style = MaterialTheme.typography.titleMedium
                 )
+                // 0.1.111：总数常驻显示；搜索收起后把搜索入口收进这一行，不再多占一行
+                Text(
+                    "共 $total 条",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    maxLines = 1
+                )
+                if (!searchShown) {
+                    TextButton(onClick = { searchShown = true }) { Text("搜索") }
+                }
                 TextButton(onClick = {
                     runCatching { importPicker.launch(arrayOf("text/*", "application/csv", "*/*")) }
                 }, enabled = !importing) { Text(if (importing) "导入中…" else "导入") }
@@ -299,10 +341,6 @@ fun VideoListScreen(
                         .onFocusChanged { searchFocused = it.isFocused }
                 )
             }
-            if (!searchShown) {
-                TextButton(onClick = { searchShown = true }, modifier = Modifier.padding(start = 8.dp)) { Text("搜索") }
-            }
-
             if (groups.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -345,6 +383,15 @@ fun VideoListScreen(
                 Text(
                     msg,
                     style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            if (loadErr.isNotBlank()) {
+                Text(
+                    "读取视频清单失败：" + loadErr,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }

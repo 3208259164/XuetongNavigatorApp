@@ -12,7 +12,10 @@ import androidx.room.withTransaction
 import com.yunx.app.data.db.AppDatabase
 import com.yunx.app.data.db.VideoLinkEntity
 import com.yunx.app.data.db.VideoSourceEntity
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 界面用的一条清单视频 */
@@ -59,6 +62,19 @@ object VideoLinkStore {
 
     suspend fun count(ctx: Context, grp: String, kw: String): Int = withContext(Dispatchers.IO) {
         runCatching { AppDatabase.get(ctx).videoLinkDao().count(grp, kw) }.getOrDefault(0)
+    }
+
+    /** 0.1.111：首页列表查询，把错误一并带出来（查询失败不再静默当空列表） */
+    suspend fun pageErr(ctx: Context, grp: String, kw: String, limit: Int, offset: Int): Pair<List<VideoLink>, String?> =
+        withContext(Dispatchers.IO) {
+            runCatching { AppDatabase.get(ctx).videoLinkDao().page(grp, kw, limit, offset).map { linkOf(it) } }
+                .fold({ it to null }, { emptyList<VideoLink>() to ("读取失败：" + (it.message ?: it.javaClass.simpleName)) })
+        }
+
+    /** 0.1.111：计数同 pageErr，错误一并返回 */
+    suspend fun countErr(ctx: Context, grp: String, kw: String): Pair<Int, String?> = withContext(Dispatchers.IO) {
+        runCatching { AppDatabase.get(ctx).videoLinkDao().count(grp, kw) }
+            .fold({ it to null }, { 0 to ("计数失败：" + (it.message ?: it.javaClass.simpleName)) })
     }
 
     suspend fun groups(ctx: Context): List<String> = withContext(Dispatchers.IO) {
@@ -160,5 +176,49 @@ object VideoLinkStore {
             }
         }
         return moved
+    }
+}
+
+/**
+ * 0.1.111：视频清单导入的应用级执行器。
+ * 导入大文件很慢，原来跑在页面的 rememberCoroutineScope 里，退出页面就会被取消；
+ * 改由这里在应用级 IO 协程里跑，页面只观察 running / progress / lastResult，离开再回来仍能看到进度或结果。
+ */
+object VideoLinkImportRunner {
+    val progress = LinkImportProgress()
+
+    @Volatile
+    var running: Boolean = false
+        private set
+
+    @Volatile
+    var lastResult: LinkImportResult? = null
+        private set
+
+    @Volatile
+    var lastName: String = ""
+        private set
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun start(ctx: Context, uri: Uri, name: String) {
+        if (running) return
+        running = true
+        lastName = name
+        lastResult = null
+        progress.bytesRead = 0
+        progress.readRows = 0
+        progress.addedRows = 0
+        progress.skipped = 0
+        val app = ctx.applicationContext
+        scope.launch {
+            val r = runCatching {
+                VideoLinkStore.importFromUri(app, uri, name, progress) { c -> progress.bytesRead = c.count }
+            }.getOrElse {
+                LinkImportResult(0, 0, 0, "导入失败：" + (it.message ?: it.javaClass.simpleName))
+            }
+            lastResult = r
+            running = false
+        }
     }
 }

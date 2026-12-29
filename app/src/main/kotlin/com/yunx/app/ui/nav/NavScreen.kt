@@ -568,15 +568,6 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
             }
             }
 
-            if (!searchShown) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = { searchShown = true }) { Text("搜索") }
-                }
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -591,6 +582,10 @@ fun NavScreen(scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
+                // 0.1.111：搜索框收起后，搜索入口并到这一行右端，不再单独占一行
+                if (!searchShown) {
+                    TextButton(onClick = { searchShown = true }) { Text("搜索") }
+                }
                 if (viewMode == "fav") {
                     TextButton(onClick = { showCustomAdd = true }) { Text("添加") }
                     TextButton(onClick = {

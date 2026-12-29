@@ -90,11 +90,13 @@ object VideoLinkResolver {
         }.getOrNull()
         val headers = mapOf("User-Agent" to UA, "Referer" to finalPage)
 
-        // 站点解析器：embed 页的 resolve 接口
-        val info = VideoLinkParser.embedResolveInfo(html, finalPage)
-        if (info != null && origin != null) {
-            val media = runCatching { resolveEmbed(client, jar, origin, finalPage, info, headers) }.getOrNull()
-            if (media != null) return media
+        // 站点解析器：embed 页的 resolve 接口（0.1.111：多个播放服务器逐个试，前一个 embed 类拿不到直链就换下一个）
+        val infos = VideoLinkParser.embedResolveInfos(html, finalPage).take(4)
+        if (infos.isNotEmpty() && origin != null) {
+            for (info in infos) {
+                val media = runCatching { resolveEmbed(client, jar, origin, finalPage, info, headers) }.getOrNull()
+                if (media != null) return media
+            }
         }
 
         // 兜底：页面源码里直接写着的媒体地址 / <video src>

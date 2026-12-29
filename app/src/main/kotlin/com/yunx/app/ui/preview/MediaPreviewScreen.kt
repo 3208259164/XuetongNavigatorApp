@@ -19,6 +19,7 @@
 package com.yunx.app.ui.preview
 
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -128,6 +129,7 @@ fun MediaPreviewScreen(
     modifier: Modifier = Modifier
 ) {
     val snackbarHostState = rememberGlobalSnackbarHostState()
+    val ctx = LocalContext.current
     // 系统返回键等价于返回按钮
     BackHandler(onBack = onClose)
     // 视频点「全屏」时收起本页自己的顶栏，让画面占满整屏
@@ -164,7 +166,14 @@ fun MediaPreviewScreen(
                     },
                     actions = {
                         if (downloadCurrent != null) {
-                            IconButton(onClick = { downloadCurrent(currentPage) }) {
+                            IconButton(onClick = {
+                                downloadCurrent(currentPage)
+                                // 0.1.111：点下载立刻给反馈（是否入队由调用方完成，这里只做提示）
+                                runCatching {
+                                    val t = request.media.getOrNull(currentPage)?.title.orEmpty().take(28)
+                                    Toast.makeText(ctx, if (t.isBlank()) "已加入下载" else "已加入下载：" + t, Toast.LENGTH_SHORT).show()
+                                }
+                            }) {
                                 Icon(
                                     Icons.Outlined.Download,
                                     contentDescription = stringResource(R.string.rs_download)
@@ -341,7 +350,7 @@ private fun MediaPager(
             }
         }
 
-        // 页码「3 / 9」：只在多于一条媒体时显示
+        // 0.1.111：上一集 / 下一集 + 页码。多集（影视聚合）走 pager 翻页；单条（视频清单）用下一条视频按钮
         if (media.size > 1) {
             Surface(
                 modifier = Modifier
@@ -350,11 +359,52 @@ private fun MediaPager(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest
             ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val canPrev = pagerState.currentPage > 0
+                    Text(
+                        text = "上一集",
+                        modifier = Modifier
+                            .clickable(enabled = canPrev) {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (canPrev) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${media.size}",
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val canNext = pagerState.currentPage < media.lastIndex
+                    Text(
+                        text = "下一集",
+                        modifier = Modifier
+                            .clickable(enabled = canNext) {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (canNext) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else if (request.onNextMedia != null) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp),
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest
+            ) {
                 Text(
-                    text = "${pagerState.currentPage + 1} / ${media.size}",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    text = request.nextMediaLabel.ifBlank { "下一条" },
+                    modifier = Modifier
+                        .clickable { request.onNextMedia?.invoke() }
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -567,6 +617,10 @@ internal fun MediaPlayerPane(
                 PlayerView(ctx).apply {
                     useController = true
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    // 0.1.111：PlayerView 自带的上一集/下一集按钮依赖 ExoPlayer 播放列表命令，
+                    // 这里每一集是独立播放器实例，那两个按钮永远不可用；关掉，用页面自绘的上一集/下一集
+                    setShowNextButton(false)
+                    setShowPreviousButton(false)
                     // ★ 只有设过监听器，media3 才会显示全屏按钮 —— 内联场景不设，按钮自然不出现
                     if (allowFullscreen) {
                         setFullscreenButtonClickListener { isFullScreen -> onFullscreenChanged(isFullScreen) }

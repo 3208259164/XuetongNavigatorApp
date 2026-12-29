@@ -121,6 +121,28 @@ object VideoLinkParser {
         return EmbedResolveInfo(nonce, vid, sid)
     }
 
+    /** 0.1.111：页面里的全部播放服务器（SOURCES 数组可能有多个，旧实现只取第一个） */
+    fun embedResolveInfos(html: String, pageUrl: String): List<EmbedResolveInfo> {
+        val nonce = Regex("NONCE\\s*=\\s*[\"']([^\"']+)[\"']").find(html)?.groupValues?.get(1) ?: return emptyList()
+        val vid = Regex("VIDEO_ID\\s*=\\s*[\"']?(\\d+)").find(html)?.groupValues?.get(1)
+            ?: Regex("/(\\d+)/?(?:\\?.*)?$").find(pageUrl)?.groupValues?.get(1) ?: return emptyList()
+        val out = ArrayList<EmbedResolveInfo>()
+        val si = html.indexOf("SOURCES")
+        if (si >= 0) {
+            val end = html.indexOf("];", si)
+            val seg = if (end > si) html.substring(si, end + 2) else html.substring(si, minOf(html.length, si + 4000))
+            Regex("[\"']?id[\"']?\\s*:\\s*[\"']?(\\d+)").findAll(seg).forEach { m ->
+                val id = m.groupValues[1]
+                if (out.none { it.sourceId == id }) out.add(EmbedResolveInfo(nonce, vid, id))
+            }
+        }
+        if (out.isEmpty()) {
+            val sid = Regex("SOURCE_ID\\s*=\\s*[\"']?(\\d+)").find(html)?.groupValues?.get(1) ?: return emptyList()
+            out.add(EmbedResolveInfo(nonce, vid, sid))
+        }
+        return out
+    }
+
     /** 页面源码里直接写着的媒体地址（<video>/<source> src 或裸链），没有返回 null */
     fun extractMediaUrl(html: String, pageUrl: String): String? {
         val norm = html.replace("\\/", "/")
