@@ -8,6 +8,9 @@
 package com.yunx.app.data.video
 
 import android.content.Context
+import androidx.room.withTransaction
+import com.yunx.app.data.db.AppDatabase
+import com.yunx.app.data.db.VideoSourceEntity
 import com.yunx.app.data.network.HttpClients
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -111,18 +114,65 @@ object VideoSourceStore {
     fun restoreSeed(ctx: Context, existing: List<VideoSource>): Pair<List<VideoSource>, Int> =
         mergeInto(existing, seedFromAssets(ctx))
 
-    fun load(ctx: Context): List<VideoSource> {
-        var raw = prefs(ctx).getString(KEY, "") ?: ""
-        // 首次安装（还没有存过源列表）：把包内种子清单种进去，装上就有源可用
-        if (raw.isBlank() && !prefs(ctx).getBoolean("seeded", false)) {
-            val seed = seedFromAssets(ctx)
+    /**
+     * 读取源列表（0.1.104 起存 Room 的 video_sources 表，读写都在 IO 线程）：
+     *   - 首次升级（表为空）：先把 0.1.103 及以前存在 SharedPreferences 里的大 JSON 迁过来；
+     *   - 全新安装（两边都空且没种过）：把包内种子清单写进表里，装上就有源可用。
+     */
+    suspend fun load(ctx: Context): List<VideoSource> = withContext(Dispatchers.IO) {
+        val result = runCatching { loadFromRoom(ctx) }.getOrNull()
+        if (result != null) return@withContext result
+        // Room 打不开（极少见）：退回旧的 prefs 解析，至少能读到源
+        loadLegacyPrefs(ctx)
+    }
+
+    private suspend fun loadFromRoom(ctx: Context): List<VideoSource> {
+        val db = AppDatabase.get(ctx)
+        val dao = db.videoSourceDao()
+        val rows = dao.loadAll()
+        if (rows.isNotEmpty()) {
+            return rows.map { VideoSource(it.id, it.name, it.api, it.on) }
+        }
+        // 从旧版 SharedPreferences 迁移
+        val legacy = loadLegacyPrefs(ctx)
+        if (legacy.isNotEmpty()) {
+            writeRoom(ctx, legacy)
+            runCatching { prefs(ctx).edit().remove(KEY).apply() }
+            return legacy
+        }
+        // 全新安装：种内置源
+        if (!prefs(ctx).getBoolean("seeded", false)) {
             prefs(ctx).edit().putBoolean("seeded", true).apply()
+            val seed = seedFromAssets(ctx)
             if (seed.isNotEmpty()) {
                 val (merged, _) = mergeInto(emptyList(), seed)
-                save(ctx, merged)
-                raw = prefs(ctx).getString(KEY, "") ?: ""
+                writeRoom(ctx, merged)
+                return merged
             }
         }
+        return emptyList()
+    }
+
+    private suspend fun writeRoom(ctx: Context, list: List<VideoSource>) {
+        val db = AppDatabase.get(ctx)
+        val dao = db.videoSourceDao()
+        val rows = list.mapIndexed { i, it -> VideoSourceEntity(it.id, it.name, it.api, it.on, i) }
+        db.withTransaction {
+            dao.clear()
+            rows.chunked(500).forEach { dao.insertAll(it) }
+        }
+    }
+
+    /** 保存源列表（Room，事务内分批写；调用方放在协程里，本函数自己切到 IO） */
+    suspend fun save(ctx: Context, list: List<VideoSource>) {
+        withContext(Dispatchers.IO) {
+            runCatching { writeRoom(ctx, list) }
+        }
+    }
+
+    /** 旧版（0.1.103 及以前）存在 SharedPreferences 里的大 JSON，迁移用 */
+    private fun loadLegacyPrefs(ctx: Context): List<VideoSource> {
+        val raw = prefs(ctx).getString(KEY, "") ?: ""
         if (raw.isBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(raw)
@@ -139,14 +189,6 @@ object VideoSourceStore {
                 )
             }
         }.getOrDefault(emptyList())
-    }
-
-    fun save(ctx: Context, list: List<VideoSource>) {
-        val arr = JSONArray()
-        list.forEach { s ->
-            arr.put(JSONObject().put("id", s.id).put("name", s.name).put("api", s.api).put("on", s.on))
-        }
-        runCatching { prefs(ctx).edit().putString(KEY, arr.toString()).apply() }
     }
 
     fun loadSubUrl(ctx: Context): String = prefs(ctx).getString(KEY_SUB, DEFAULT_SUB_URL)?.ifBlank { DEFAULT_SUB_URL } ?: DEFAULT_SUB_URL

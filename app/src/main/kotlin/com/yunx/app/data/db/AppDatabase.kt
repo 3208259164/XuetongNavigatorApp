@@ -29,8 +29,8 @@ import com.yunx.app.data.security.PlaintextCredentialCipher
 import com.yunx.app.util.DiagnosticLog
 
 @Database(
-    entities = [QuarkAccountEntity::class, DownloadTaskEntity::class, UCAccountEntity::class, XunleiAccountEntity::class, BaiduAccountEntity::class, C139AccountEntity::class, Pan123AccountEntity::class, Pan115AccountEntity::class, GuangYaAccountEntity::class, ILanzouAccountEntity::class, LanzouAccountEntity::class, BookmarkEntity::class, VideoAccountEntity::class, HistoryEntity::class],
-    version = 26,
+    entities = [QuarkAccountEntity::class, DownloadTaskEntity::class, UCAccountEntity::class, XunleiAccountEntity::class, BaiduAccountEntity::class, C139AccountEntity::class, Pan123AccountEntity::class, Pan115AccountEntity::class, GuangYaAccountEntity::class, ILanzouAccountEntity::class, LanzouAccountEntity::class, BookmarkEntity::class, VideoAccountEntity::class, HistoryEntity::class, VideoSourceEntity::class],
+    version = 27,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -58,6 +58,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun rawLanzouAccountDao(): LanzouAccountDao
 
     abstract fun bookmarkDao(): BookmarkDao
+
+    abstract fun videoSourceDao(): VideoSourceDao
 
     abstract fun historyDao(): HistoryDao
 
@@ -108,7 +110,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_22_23,
                         MIGRATION_23_24,
                         MIGRATION_24_25,
-                        MIGRATION_25_26
+                        MIGRATION_25_26,
+                        MIGRATION_26_27
                     )
                     // 早期开发版（1-8）无可靠 schema；从 v9 起必须保留凭证和下载任务
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6, 7, 8)
@@ -403,6 +406,15 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "ALTER TABLE `resolve_history` ADD COLUMN `detail` TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
+        /** v27：影视源改 Room 存储（0.1.104），替代 SharedPreferences 里的大 JSON。 */
+        internal val MIGRATION_26_27: Migration = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `video_sources` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `api` TEXT NOT NULL, `on` INTEGER NOT NULL, `ord` INTEGER NOT NULL, PRIMARY KEY(`id`))"
                 )
             }
         }

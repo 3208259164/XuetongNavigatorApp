@@ -1,11 +1,13 @@
 /*
- * 学通导航 - 影视接口订阅导入预览页（0.1.100）
+ * 学通导航 - 影视接口订阅导入预览页（0.1.100；0.1.104 分批加载 + 测活节流）
  *
  * 从文件 / 订阅链接 / 剪贴板 / 粘贴解析出来的清单：
  *   - kind = warehouse（TVBox 多仓：{"urls":[...]} 或一行一个地址）：先列仓库，点条目或「展开全部」进入下一层
  *   - kind = sites（采集接口）：LazyColumn 列表，勾选 + 并发测活（可停止）+ 已存在标记，确认后导入
  *
- * 列表用 LazyColumn 虚拟化，几百条也能顺畅滚动；测活 4 路并发、逐条回填、可随时停止。
+ * 0.1.104 起大文件走分批流式读取：pager 每次只从文件流里读一批（IMPORT_PAGE 条），滑到底部自动加载下一批，
+ * 不再有 2 万条硬截断，也不会把整份清单一次塞进状态里；测活固定 4 个 worker、一次最多测 PROBE_MAX 条，
+ * 小清单（≤ AUTO_PROBE_MAX）进入预览才自动测活。
  */
 package com.yunx.app.ui.screens
 
@@ -18,14 +20,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.yunx.app.data.video.SubEntry
 import com.yunx.app.data.video.SubParseResult
 import com.yunx.app.data.video.VideoSource
-import com.yunx.app.data.video.VideoParsers
 import com.yunx.app.data.video.VideoSourceStore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,18 +51,38 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.atomic.AtomicInteger
+
+/** 预览页每批从文件流里读多少条（0.1.104） */
+private const val IMPORT_PAGE = 200
+
+/** 一次测活最多测多少条：大清单点一次测几万条要跑几个小时，改成按批测 */
+private const val PROBE_MAX = 200
+
+/** 小清单（不超过这么多条）进入预览时自动测活；大清单不自动测，避免一打开就卡 */
+private const val AUTO_PROBE_MAX = 100
 
 @Composable
 fun VideoImportScreen(
     initial: SubParseResult,
     existing: Set<String>,
     onDone: (List<SubEntry>) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    pager: (suspend (Int) -> SubParseResult)? = null
 ) {
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     var kind by remember { mutableStateOf(initial.kind) }
-    var entries by remember { mutableStateOf(initial.entries) }
-    var info by remember { mutableStateOf("识别 ${initial.total} 条，可用 ${initial.entries.size} 条，跳过 ${initial.skipped} 条" + if (initial.truncated) "（超过 " + VideoParsers.MAX_SUB_ENTRIES + " 条上限，只保留前 " + initial.entries.size + " 条）" else "") }
+    val entries = remember { mutableStateListOf<SubEntry>().apply { addAll(initial.entries) } }
+    var total by remember { mutableStateOf(initial.total) }
+    var skippedCount by remember { mutableStateOf(initial.skipped) }
+    var allDone by remember { mutableStateOf(initial.done) }
+    var canPage by remember { mutableStateOf(pager != null && !initial.done) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var parseErr by remember { mutableStateOf(initial.error) }
+    var prefix by remember { mutableStateOf("") }
+    var probeHint by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var sel by remember { mutableStateOf(initial.entries.filter { !existing.contains(VideoSourceStore.keyOf(it.api)) }.map { it.api }.toSet()) }
     val probeState = remember { mutableStateMapOf<String, String>() }
@@ -70,25 +94,34 @@ fun VideoImportScreen(
     var expandText by remember { mutableStateOf("") }
 
     fun startProbe(list: List<SubEntry>) {
+        if (list.isEmpty()) return
+        val batch = if (list.size > PROBE_MAX) list.subList(0, PROBE_MAX) else list
+        probeHint = if (list.size > PROBE_MAX) "一次最多测活 " + PROBE_MAX + " 条，本次取前 " + PROBE_MAX + " 条（共 " + list.size + " 条）" else ""
         val my = probeToken + 1
         probeToken = my
         probeDone = 0
-        probeTotal = list.size
+        probeTotal = batch.size
         probing = true
-        list.forEach { if (!probeState.containsKey(it.api)) probeState[it.api] = "…" }
+        batch.forEach { if (!probeState.containsKey(it.api)) probeState[it.api] = "…" }
         scope.launch {
-            val sem = Semaphore(4)
+            // 固定 4 个 worker 从队列里取：不一次起 N 个协程（2 万条各起一个协程会占用大量内存并卡顿）
+            val idx = AtomicInteger(0)
+            val workers = minOf(4, batch.size)
             coroutineScope {
-                list.map { e ->
-                    async {
-                        if (probeToken != my) return@async
-                        val r = sem.withPermit { VideoSourceStore.check(VideoSource("p", e.name, e.api)) }
-                        if (probeToken == my) {
+                repeat(workers) {
+                    launch {
+                        while (true) {
+                            if (probeToken != my) break
+                            val i = idx.getAndIncrement()
+                            if (i >= batch.size) break
+                            val e = batch[i]
+                            val r = VideoSourceStore.check(VideoSource("p", e.name, e.api))
+                            if (probeToken != my) break
                             probeState[e.api] = if (r.first) "✓ " + r.second + "ms" else "✗ 不可用"
                             probeDone += 1
                         }
                     }
-                }.awaitAll()
+                }
             }
             if (probeToken == my) probing = false
         }
@@ -99,14 +132,52 @@ fun VideoImportScreen(
         probing = false
     }
 
-    fun applyResult(res: SubParseResult, srcTitle: String, prefix: String) {
+    /** 从文件流里再读一批（最多 IMPORT_PAGE 条），追加到列表末尾；连续空批（全是无效行）最多连读 20 批 */
+    fun loadMore() {
+        val p = pager ?: return
+        if (loadingMore || !canPage || allDone) return
+        loadingMore = true
+        scope.launch {
+            var added = 0
+            var guard = 0
+            while (guard < 20) {
+                guard++
+                val res = runCatching { p(IMPORT_PAGE) }.getOrNull()
+                if (res == null) {
+                    parseErr = "读取下一批失败（文件流已失效，重新选文件即可）"
+                    allDone = true
+                    break
+                }
+                if (res.entries.isNotEmpty()) {
+                    entries.addAll(res.entries)
+                    added += res.entries.size
+                }
+                total = res.total
+                skippedCount = res.skipped
+                kind = res.kind
+                if (res.error != null) parseErr = res.error
+                if (res.done) allDone = true
+                if (added > 0 || allDone) break
+            }
+            loadingMore = false
+        }
+    }
+
+    fun applyResult(res: SubParseResult, srcTitle: String, prefixText: String) {
         kind = res.kind
-        entries = res.entries
+        entries.clear()
+        entries.addAll(res.entries)
+        total = res.total
+        skippedCount = res.skipped
+        prefix = prefixText
+        parseErr = res.error
         title = srcTitle
         sel = res.entries.filter { !existing.contains(VideoSourceStore.keyOf(it.api)) }.map { it.api }.toSet()
         probeState.clear()
-        info = prefix + "识别 " + res.total + " 条，可用 " + res.entries.size + " 条，跳过 " + res.skipped + " 条" + if (res.truncated) "（超过 " + VideoParsers.MAX_SUB_ENTRIES + " 条上限，只保留前 " + res.entries.size + " 条）" else ""
-        if (res.kind == "sites" && res.entries.isNotEmpty()) startProbe(res.entries)
+        probeHint = ""
+        canPage = false
+        allDone = true
+        if (res.kind == "sites" && res.entries.isNotEmpty() && res.entries.size <= AUTO_PROBE_MAX) startProbe(res.entries)
     }
 
     /** 展开一个仓库：拉取它的 JSON / CSV 再解析成采集接口 */
@@ -136,9 +207,14 @@ fun VideoImportScreen(
             }
             if (res.kind == "warehouse") {
                 kind = "warehouse"
-                entries = res.entries
+                entries.clear()
+                entries.addAll(res.entries)
+                total = res.total
+                skippedCount = res.skipped
                 sel = emptySet()
                 probeState.clear()
+                canPage = false
+                allDone = true
                 info = "下一层仍是仓库清单（" + res.entries.size + " 个），继续点开展开"
             } else {
                 applyResult(res, nm, "仓库 " + nm + " 展开：")
@@ -179,13 +255,34 @@ fun VideoImportScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (initial.kind == "sites" && initial.entries.isNotEmpty()) startProbe(initial.entries)
+        // 0.1.104：只对小清单自动测活；大清单改为手动「测活所选」，不再一进来就起几万个请求
+        if (initial.kind == "sites" && initial.entries.isNotEmpty() && initial.entries.size <= AUTO_PROBE_MAX) startProbe(initial.entries)
+    }
+
+    // 首页批里全是无效行时先自动往后读，直到读到有效条目或到文件末尾
+    LaunchedEffect(canPage, allDone, entries.size, loadingMore) {
+        if (canPage && !allDone && !loadingMore && entries.isEmpty()) loadMore()
+    }
+
+    val nearEnd by remember {
+        derivedStateOf {
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            entries.isNotEmpty() && last >= entries.size - 6
+        }
+    }
+    LaunchedEffect(nearEnd, canPage, allDone, loadingMore, entries.size) {
+        if (nearEnd && canPage && !allDone && !loadingMore) loadMore()
     }
 
     BackHandler(enabled = true) {
         if (probing) stopProbe()
         onCancel()
     }
+
+    val countText = prefix + "识别 " + total + " 条，已加载 " + entries.size + " 条，跳过 " + skippedCount + " 条" +
+        (if (canPage && !allDone) "（下滑到底自动从文件里读下一批）" else "") +
+        (parseErr?.let { "　" + it } ?: "") +
+        (if (probeHint.isNotBlank()) "　" + probeHint else "")
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -209,10 +306,18 @@ fun VideoImportScreen(
             }
         }
         Text(
-            info,
+            countText,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
         )
+        if (info.isNotBlank()) {
+            Text(
+                info,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            )
+        }
 
         if (kind == "warehouse") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -223,8 +328,8 @@ fun VideoImportScreen(
                     Text(expandText, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                items(entries, key = { it.api }) { e ->
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
+                itemsIndexed(entries) { _, e ->
                     Row(
                         Modifier.fillMaxWidth().clickable(enabled = !expanding) { expandOne(e) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -247,6 +352,29 @@ fun VideoImportScreen(
                     }
                     HorizontalDivider()
                 }
+                if (canPage && !allDone) {
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(enabled = !loadingMore, onClick = { loadMore() }) {
+                                Text(if (loadingMore) "读取中…" else "继续加载（已加载 " + entries.size + " 条）")
+                            }
+                            Text(
+                                "从文件流里往后续读，不会整份读进内存",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                    }
+                }
+                if (canPage && allDone && entries.isNotEmpty()) {
+                    item {
+                        Text(
+                            "已读到文件末尾，共 " + entries.size + " 条",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
             }
             return@Column
         }
@@ -265,16 +393,19 @@ fun VideoImportScreen(
                 TextButton(onClick = { stopProbe() }) { Text("停止") }
             } else {
                 Text(
-                    if (probeState.isNotEmpty()) "测活完成" else "",
+                    if (probeState.isNotEmpty()) "已测 " + probeDone + "/" + probeTotal else "",
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(enabled = entries.isNotEmpty(), onClick = { startProbe(entries) }) { Text("重新测活") }
+                TextButton(enabled = entries.isNotEmpty(), onClick = {
+                    val chosen = entries.filter { sel.contains(it.api) }
+                    startProbe(if (chosen.isNotEmpty()) chosen else entries)
+                }) { Text("测活所选") }
             }
         }
 
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            items(entries, key = { it.api }) { e ->
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
+            itemsIndexed(entries) { _, e ->
                 val k = VideoSourceStore.keyOf(e.api)
                 val exists = existing.contains(k)
                 val on = sel.contains(e.api)
@@ -309,6 +440,29 @@ fun VideoImportScreen(
                     )
                 }
                 HorizontalDivider()
+            }
+            if (canPage && !allDone) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(enabled = !loadingMore, onClick = { loadMore() }) {
+                            Text(if (loadingMore) "读取中…" else "继续加载（已加载 " + entries.size + " 条）")
+                        }
+                        Text(
+                            "从文件流里往后续读，不会整份读进内存",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                }
+            }
+            if (canPage && allDone && entries.isNotEmpty()) {
+                item {
+                    Text(
+                        "已读到文件末尾，共 " + entries.size + " 条",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
             }
         }
     }
