@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,10 +34,12 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +47,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +64,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.yunx.app.data.video.Episode
 import com.yunx.app.data.video.SubEntry
@@ -83,6 +89,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
+/** 0.1.104：文件导入预览每次从流里读多少条 */
+private const val FILE_PAGE = 200
+
 private const val VIDEO_UA =
     "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 
@@ -93,7 +102,13 @@ fun VideoScreen(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var sources by remember { mutableStateOf(VideoSourceStore.load(ctx)) }
+    // 0.1.104：源列表改从 Room 读（IO 线程），不再在主线程解析 SharedPreferences 里的大 JSON
+    var sources by remember { mutableStateOf<List<VideoSource>>(emptyList()) }
+    var sourcesReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        sources = VideoSourceStore.load(ctx)
+        sourcesReady = true
+    }
     var showMgmt by remember { mutableStateOf(false) }
     var q by remember { mutableStateOf("") }
     var searched by remember { mutableStateOf(false) }
@@ -117,12 +132,17 @@ fun VideoScreen(
     var cats by remember { mutableStateOf<List<VodClass>>(emptyList()) }
     var catId by remember { mutableStateOf("") }
     var showFilter by remember { mutableStateOf(false) }
+    var pickerOpen by remember { mutableStateOf(false) }
     var latest by remember { mutableStateOf<List<VideoItem>>(emptyList()) }
     var page by remember { mutableStateOf(1) }
     var pageCount by remember { mutableStateOf(1) }
     var latestLoading by remember { mutableStateOf(false) }
     var latestErr by remember { mutableStateOf("") }
 
+    if (!sourcesReady) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     if (showMgmt) {
         BackHandler(enabled = true) { showMgmt = false }
         SourceMgmtScreen(
@@ -130,7 +150,7 @@ fun VideoScreen(
             onBack = { showMgmt = false },
             onChange = { list ->
                 sources = list
-                VideoSourceStore.save(ctx, list)
+                scope.launch { VideoSourceStore.save(ctx, list) }
             }
         )
         return
@@ -467,22 +487,19 @@ fun VideoScreen(
                         .padding(vertical = 4.dp)
                 ) {
                     Text("影视源", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    // 0.1.104：源可能有几万个，不能一次把所有源都组合成 FilterChip（会卡死主线程）；
+                    // 改成按钮打开可搜索的懒加载选择器，只渲染屏幕上看得见的几行
+                    TextButton(
+                        onClick = { pickerOpen = true },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        active.forEach { s ->
-                            FilterChip(
-                                selected = s.id == curSrc?.id,
-                                onClick = {
-                                    curSrcId = s.id
-                                    catId = ""
-                                    cats = emptyList()
-                                    showFilter = false
-                                },
-                                label = { Text(s.name) }
-                            )
-                        }
+                        Text(
+                            (curSrc?.name ?: "未选择") + "（共 " + active.size + " 个源，点击搜索切换）",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("▾")
                     }
                     if (cats.isNotEmpty()) {
                         Text(
@@ -511,6 +528,20 @@ fun VideoScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { showFilter = false }) { Text("收起") }
+                    }
+                    if (pickerOpen) {
+                        SourcePickerDialog(
+                            sources = active,
+                            currentId = curSrc?.id,
+                            onPick = { s ->
+                                pickerOpen = false
+                                curSrcId = s.id
+                                catId = ""
+                                cats = emptyList()
+                                showFilter = false
+                            },
+                            onDismiss = { pickerOpen = false }
+                        )
                     }
                 }
             }
@@ -895,8 +926,39 @@ private fun SourceMgmtScreen(
     val seedCount = remember { VideoSourceStore.seedFromAssets(ctx).size }
     // 0.1.100 订阅导入：文件 / 订阅链接 / 剪贴板 / 粘贴 → 独立预览页（多仓展开、LazyColumn 虚拟列表、可停止测活）
     var preview by remember { mutableStateOf<SubParseResult?>(null) }
+    var srcQuery by remember { mutableStateOf("") }
+    val enabledCount = remember(sources) { sources.count { it.on } }
+    val filteredSources = remember(sources, srcQuery) {
+        val kw = srcQuery.trim().lowercase()
+        if (kw.isEmpty()) sources else sources.filter { it.name.lowercase().contains(kw) || it.api.lowercase().contains(kw) }
+    }
+    // 0.1.104 大文件分批读取：SubStreamSession 持有打开的文件流，滑到底部再拉下一批
+    val sessionState = remember { mutableStateOf<VideoParsers.SubStreamSession?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { sessionState.value?.close() }
+            sessionState.value = null
+        }
+    }
+    fun closePreview() {
+        runCatching { sessionState.value?.close() }
+        sessionState.value = null
+        preview = null
+    }
+    suspend fun loadNextPage(max: Int): SubParseResult {
+        val sess = sessionState.value ?: return SubParseResult(emptyList(), 0, 0, "sites", null, true)
+        return withContext(Dispatchers.IO) {
+            val b = sess.nextBatch(max)
+            SubParseResult(b.entries, b.skipped, b.total, b.kind, b.error, b.done)
+        }
+    }
+    val pager: (suspend (Int) -> SubParseResult)? = if (sessionState.value != null) {
+        ({ max: Int -> loadNextPage(max) })
+    } else null
 
     fun openPreviewText(text: String, singleUrl: String?) {
+        runCatching { sessionState.value?.close() }
+        sessionState.value = null
         val parsed = VideoSourceStore.parseSubscription(text)
         if (parsed.entries.isNotEmpty()) {
             preview = parsed
@@ -914,7 +976,7 @@ private fun SourceMgmtScreen(
         busy = "file"
         msg = "正在读取文件…"
         scope.launch {
-            // 0.1.103 大文件导入：不再 readBytes 后按 5MB 一刀切，改成流式读取 + 流式解析（内容见 SubFileReader 与 VideoParsers.parseSubscription(Reader)）
+            // 0.1.104：选文件后先读一批做预览（SubStreamSession 可分批续读），不再整份解析，也不再有 2 万条截断
             val meta = withContext(Dispatchers.IO) {
                 runCatching {
                     ctx.contentResolver.query(
@@ -941,7 +1003,8 @@ private fun SourceMgmtScreen(
                         (if (meta.second > 0) " / " + fmtBytes(meta.second) else "") + "，边读边解析…"
                 }
             }
-            var parsed: SubParseResult? = null
+            var first: SubParseResult? = null
+            var opened: VideoParsers.SubStreamSession? = null
             var fail: String? = null
             withContext(Dispatchers.IO) {
                 try {
@@ -949,10 +1012,11 @@ private fun SourceMgmtScreen(
                     if (inp == null) {
                         fail = "打不开这个文件（系统没给出数据流）"
                     } else {
-                        inp.use { raw ->
-                            val rd = SubFileReader.openReader(raw) { counter = it }
-                            rd.use { reader -> parsed = VideoParsers.parseSubscription(reader) }
-                        }
+                        val rd = SubFileReader.openReader(inp) { counter = it }
+                        val sess = VideoParsers.SubStreamSession(rd)
+                        opened = sess
+                        val b = sess.nextBatch(FILE_PAGE)
+                        first = SubParseResult(b.entries, b.skipped, b.total, b.kind, b.error, b.done)
                     }
                 } catch (e: Exception) {
                     fail = if (counter?.exceeded == true) "文件超过 " + (SubFileReader.MAX_BYTES / 1024 / 1024) + "MB 安全上限，请确认选的是订阅文件"
@@ -962,16 +1026,20 @@ private fun SourceMgmtScreen(
             ticker.cancel()
             busy = ""
             msg = ""
-            val res = parsed
+            val res = first
             if (res == null) {
+                runCatching { opened?.close() }
                 msg = fail ?: "文件读取失败"
                 return@launch
             }
-            if (res.entries.isNotEmpty()) {
-                preview = res
+            if (res.done && res.entries.isEmpty()) {
+                runCatching { opened?.close() }
+                msg = res.error ?: ("文件里没解析出可用接口：识别 " + res.total + " 条，跳过 " + res.skipped + " 条。支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址")
                 return@launch
             }
-            msg = res.error ?: ("文件里没解析出可用接口：识别 " + res.total + " 条，跳过 " + res.skipped + " 条。支持 CSV（名称,接口地址）、JSON 数组、sources / urls / TVBox sites、每行一个地址")
+            runCatching { sessionState.value?.close() }
+            sessionState.value = opened
+            preview = res
         }
     }
 
@@ -982,14 +1050,15 @@ private fun SourceMgmtScreen(
         VideoImportScreen(
             initial = pv,
             existing = remember(sources) { sources.map { VideoSourceStore.keyOf(it.api) }.toSet() },
+            pager = pager,
             onDone = { chosen ->
                 val (merged, added) = VideoSourceStore.mergeInto(sources, chosen)
+                closePreview()
                 onChange(merged)
-                preview = null
                 bulk = ""
                 msg = "已选 " + chosen.size + " 条，新增 " + added + " 个源，跳过 " + (chosen.size - added) + " 个已存在"
             },
-            onCancel = { preview = null }
+            onCancel = { closePreview() }
         )
         return
     }
@@ -998,12 +1067,20 @@ private fun SourceMgmtScreen(
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("返回") }
             Text(
-                "源管理（${sources.count { it.on }}/${sources.size} 启用）",
+                "源管理（" + enabledCount + "/" + sources.size + " 启用）",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
         }
+        // 0.1.104：源多了以后靠搜索定位（两万个源也不会一次性组合进列表，LazyColumn 只渲染可见行）
+        OutlinedTextField(
+            value = srcQuery,
+            onValueChange = { srcQuery = it },
+            singleLine = true,
+            placeholder = { Text("搜索源（名称 / 接口地址），共 " + sources.size + " 个") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -1192,7 +1269,16 @@ private fun SourceMgmtScreen(
                     )
                 }
             }
-            items(sources, key = { it.id }) { s ->
+            if (sources.isNotEmpty() && filteredSources.isEmpty()) {
+                item {
+                    Text(
+                        "没有匹配「" + srcQuery.trim() + "」的源",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            items(filteredSources, key = { it.id }) { s ->
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1245,4 +1331,65 @@ private fun fmtBytes(n: Long): String = when {
     n >= 1024L * 1024 -> String.format(java.util.Locale.US, "%.1f MB", n / 1048576.0)
     n >= 1024L -> String.format(java.util.Locale.US, "%.0f KB", n / 1024.0)
     else -> n.toString() + " B"
+}
+
+/** 影视源选择器（0.1.104）：可搜索 + LazyColumn 懒加载，几万个源也不会卡 */
+@Composable
+private fun SourcePickerDialog(
+    sources: List<VideoSource>,
+    currentId: String?,
+    onPick: (VideoSource) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var q by remember { mutableStateOf("") }
+    val filtered = remember(q, sources) {
+        val kw = q.trim().lowercase()
+        if (kw.isEmpty()) sources
+        else sources.filter { it.name.lowercase().contains(kw) || it.api.lowercase().contains(kw) }
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            tonalElevation = 6.dp,
+            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().heightIn(max = 560.dp)
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text("选择影视源", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "共 " + sources.size + " 个源，当前匹配 " + filtered.size + " 个",
+                    style = MaterialTheme.typography.labelSmall
+                )
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    singleLine = true,
+                    placeholder = { Text("搜索源名称或接口地址") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                )
+                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    itemsIndexed(filtered) { _, s ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onPick(s) }.padding(vertical = 10.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (s.id == currentId) "◉" else "○", modifier = Modifier.padding(end = 8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    s.api,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("关闭") }
+                }
+            }
+        }
+    }
 }
