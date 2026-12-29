@@ -210,7 +210,7 @@
     <string name="em_credential_legacy_key_missing">旧加密密钥已不存在，无法解密历史凭证</string>
 
     <!-- 日志导出 -->
-    <string name="em_log_export_title">学通导航（YunX）日志导出\n</string>
+    <string name="em_log_export_title">学通导航日志导出\n</string>
     <string name="em_log_export_time">导出时间：%1$s\n</string>
     <string name="em_log_app_version">应用版本：%1$s（%2$d）\n</string>
     <string name="em_log_device">设备：%1$s %2$s\n</string>

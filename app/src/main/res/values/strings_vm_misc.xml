@@ -153,13 +153,13 @@
     <string name="vm_support_free_notice">学通导航完全免费开源，所有功能无需捐赠即可正常使用。如果你觉得它帮到了你，愿意的话可以扫码表达一下心意，你的支持会成为持续维护与更新的动力～</string>
     <string name="vm_support_thanks">感谢每一位支持者 ❤</string>
     <string name="vm_support_no_storage_permission">未授予存储权限，无法保存到相册</string>
-    <string name="vm_support_saved_to_gallery">已保存到相册（Pictures/YunX）</string>
+    <string name="vm_support_saved_to_gallery">已保存到相册（Pictures/Xuetong）</string>
     <string name="vm_support_save_failed">保存失败</string>
     <string name="vm_support_saved">已保存到相册</string>
     <string name="vm_support_save_qr_of">保存 %1$s 的二维码</string>
-    <string name="vm_support_saved_hint">✓ 二维码已保存到 相册/Pictures/YunX</string>
-    <string name="vm_support_role_author">作者 CYQawa</string>
-    <string name="vm_support_role_collaborator">协作者 tidain</string>
+    <string name="vm_support_saved_hint">✓ 二维码已保存到 相册/Pictures/Xuetong</string>
+    <string name="vm_support_role_author">作者</string>
+    <string name="vm_support_role_collaborator">协作者</string>
     <string name="vm_support_qr_hint">保存二维码到相册后，打开微信「扫一扫」即可捐赠</string>
     <string name="vm_support_next_card">（下一张）</string>
     <string name="vm_support_swipe_hint">左右滑动切换</string>

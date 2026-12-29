@@ -3,7 +3,7 @@
     ★ 僅供資源覆蓋，無需重複授權頭。
 -->
 <resources>
-    <string name="process_text_action">用雲析解析</string>
+    <string name="process_text_action">用學通導航解析</string>
 
     <string name="language_follow_system">跟隨系統</string>
     <string name="language_zh_hans">简体中文</string>
@@ -86,7 +86,7 @@
     <string name="section_link_open">連結喚起</string>
     <string name="settings_link_open">網盤連結一鍵喚起</string>
     <string name="section_about">關於</string>
-    <string name="settings_about_app">關於雲析</string>
+    <string name="settings_about_app">關於學通導航</string>
     <string name="settings_support_dev">支持開發</string>
     <string name="settings_qq_group">QQ 交流群</string>
     <string name="settings_github_repo">GitHub 儲存庫</string>
@@ -125,7 +125,7 @@
     <string name="settings_export_log_desc">匯出崩潰日誌與應用程式資訊，便於排查問題</string>
     <string name="settings_export_auth_desc">使用至少 8 位密碼加密網盤與影音平台的 Cookie/JWT 後匯出</string>
     <string name="settings_import_auth_desc">選擇加密或明文的認證備份檔案，還原網盤與影音平台登入</string>
-    <string name="settings_link_open_desc">點分享連結（或分享到雲析）直接進來解析；可依平台逐個開關</string>
+    <string name="settings_link_open_desc">點分享連結（或分享到學通導航）直接進來解析；可依平台逐個開關</string>
     <string name="settings_about_app_desc">版本資訊、支援平台與技術說明</string>
     <string name="settings_support_dev_desc">微信掃碼捐贈，支持專案持續維護</string>
     <string name="settings_qq_group_desc">群號 %1$s（點擊加入群聊，長按複製群號）</string>
@@ -160,7 +160,7 @@
     <string name="option_retry_never">不自動重試</string>
     <string name="option_retry_times">失敗後自動重試 %1$d 次</string>
     <string name="dialog_battery_title">保持背景下載</string>
-    <string name="dialog_battery_message">為確保關閉螢幕後下載不中斷，建議將雲析加入「忽略電池最佳化」白名單。是否前往系統設定？</string>
+    <string name="dialog_battery_message">為確保關閉螢幕後下載不中斷，建議將學通導航加入「忽略電池最佳化」白名單。是否前往系統設定？</string>
     <string name="action_go_settings">前往設定</string>
     <string name="action_not_now">暫不</string>
     <string name="dialog_mirror_title">GitHub 下載鏡像</string>
@@ -175,7 +175,7 @@
     <string name="dialog_proxy_port">代理連接埠（如 7890）</string>
     <string name="dialog_proxy_hint">代理用於加速 GitHub 等海外資源；未啟用時所有請求直連。</string>
     <string name="dialog_engine_dir_title">自訂 Gopeed 下載目錄</string>
-    <string name="dialog_engine_dir_message">Gopeed 只能依真實檔案路徑落盤，讀不了系統檔案選擇器給的目錄。請填一個絕對路徑，例如 %1$s/YunX。</string>
+    <string name="dialog_engine_dir_message">Gopeed 只能依真實檔案路徑落盤，讀不了系統檔案選擇器給的目錄。請填一個絕對路徑，例如 %1$s/學通導航。</string>
     <string name="dialog_engine_dir_label">目錄路徑</string>
     <string name="dialog_log_title">匯出日誌</string>
     <string name="dialog_log_choose">選擇日誌匯出方式：</string>

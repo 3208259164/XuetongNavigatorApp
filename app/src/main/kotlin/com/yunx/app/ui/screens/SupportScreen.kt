@@ -274,13 +274,13 @@ private val sponsorCards = listOf(
     SponsorCard(
         roleRes = R.string.vm_support_role_author,
         drawableRes = R.drawable.weixin,
-        fileTag = "cyqawa",
+        fileTag = "author",
         hintRes = R.string.vm_support_qr_hint
     ),
     SponsorCard(
         roleRes = R.string.vm_support_role_collaborator,
         drawableRes = R.drawable.sponsor_tidain_weixin,
-        fileTag = "tidain",
+        fileTag = "collaborator",
         hintRes = R.string.vm_support_qr_hint
     )
 )
@@ -701,12 +701,12 @@ private fun SponsorCodeCard(
 private fun saveQrToGallery(context: Context, @DrawableRes drawableRes: Int, fileTag: String): Boolean = runCatching {
     val bitmap: Bitmap = BitmapFactory.decodeResource(context.resources, drawableRes)
         ?: return@runCatching false
-    val fileName = "yunx_wechat_qr_${fileTag}_${System.currentTimeMillis()}.jpg"
+    val fileName = "xuetong_wechat_qr_${fileTag}_${System.currentTimeMillis()}.jpg"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/YunX")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Xuetong")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = context.contentResolver.insert(

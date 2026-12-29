@@ -235,6 +235,8 @@ fun VideoListScreen(
     fun openWebPlay(url: String, title: String) {
         val i = Intent(ctx, WebViewActivity::class.java).apply {
             putExtra(WebViewActivity.EXTRA_URL, url)
+            // 0.1.112：视频清单的网页播放默认全屏（不传 EXTRA_FULL 会落到推特式布局），菜单里仍可切推特式
+            putExtra(WebViewActivity.EXTRA_FULL, true)
             putExtra(WebViewActivity.EXTRA_NAME, title.ifBlank { "视频播放" })
             putExtra(WebViewActivity.EXTRA_CAT, "视频清单")
             putExtra(WebViewActivity.EXTRA_SUB, "")

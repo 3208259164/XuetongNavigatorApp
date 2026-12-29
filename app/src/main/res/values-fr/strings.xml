@@ -3,7 +3,7 @@
     ★ Android 字符串资源里撇号必须转义为 \'，否则 aapt2 会报错。
 -->
 <resources>
-    <string name="process_text_action">Analyser avec YunX</string>
+    <string name="process_text_action">Analyser avec Xuetong</string>
 
     <string name="language_follow_system">Suivre le système</string>
     <string name="language_zh_hans">简体中文</string>
@@ -86,7 +86,7 @@
     <string name="section_link_open">Ouverture de liens</string>
     <string name="settings_link_open">Ouvrir les liens de stockage en un geste</string>
     <string name="section_about">À propos</string>
-    <string name="settings_about_app">À propos de YunX</string>
+    <string name="settings_about_app">À propos de Xuetong</string>
     <string name="settings_support_dev">Soutenir le développement</string>
     <string name="settings_qq_group">Groupe QQ</string>
     <string name="settings_github_repo">Dépôt GitHub</string>
@@ -125,7 +125,7 @@
     <string name="settings_export_log_desc">Exporter les journaux de plantage et les infos de l\'application pour faciliter le diagnostic</string>
     <string name="settings_export_auth_desc">Chiffrer les cookies/JWT des stockages et plateformes vidéo avec un mot de passe d\'au moins 8 caractères, puis exporter</string>
     <string name="settings_import_auth_desc">Choisir une sauvegarde d\'identifiants chiffrée ou en clair pour restaurer les connexions aux stockages et plateformes vidéo</string>
-    <string name="settings_link_open_desc">Ouvrir directement les liens de partage pour analyse (ou partager vers YunX) ; activable par plateforme</string>
+    <string name="settings_link_open_desc">Ouvrir directement les liens de partage pour analyse (ou partager vers Xuetong) ; activable par plateforme</string>
     <string name="settings_about_app_desc">Version, plateformes prises en charge et notes techniques</string>
     <string name="settings_support_dev_desc">Scannez le code QR WeChat pour faire un don et soutenir le projet</string>
     <string name="settings_qq_group_desc">Numéro de groupe %1$s (toucher pour rejoindre, appui long pour copier)</string>
@@ -160,7 +160,7 @@
     <string name="option_retry_never">Ne jamais réessayer</string>
     <string name="option_retry_times">Réessayer jusqu\'à %1$d fois après un échec</string>
     <string name="dialog_battery_title">Continuer le téléchargement en arrière-plan</string>
-    <string name="dialog_battery_message">Pour que les téléchargements continuent écran éteint, ajoutez YunX à la liste blanche d\'optimisation de la batterie. Ouvrir les paramètres système ?</string>
+    <string name="dialog_battery_message">Pour que les téléchargements continuent écran éteint, ajoutez Xuetong à la liste blanche d\'optimisation de la batterie. Ouvrir les paramètres système ?</string>
     <string name="action_go_settings">Ouvrir les paramètres</string>
     <string name="action_not_now">Plus tard</string>
     <string name="dialog_mirror_title">Miroir de téléchargement GitHub</string>
@@ -175,7 +175,7 @@
     <string name="dialog_proxy_port">Port du proxy (ex. 7890)</string>
     <string name="dialog_proxy_hint">Le proxy accélère les ressources étrangères comme GitHub ; désactivé, toutes les requêtes sont directes.</string>
     <string name="dialog_engine_dir_title">Dossier Gopeed personnalisé</string>
-    <string name="dialog_engine_dir_message">Gopeed ne peut écrire que dans des chemins réels et n\'accepte pas les dossiers du sélecteur de fichiers système. Saisissez un chemin absolu, par ex. %1$s/YunX.</string>
+    <string name="dialog_engine_dir_message">Gopeed ne peut écrire que dans des chemins réels et n\'accepte pas les dossiers du sélecteur de fichiers système. Saisissez un chemin absolu, par ex. %1$s/Xuetong.</string>
     <string name="dialog_engine_dir_label">Chemin du dossier</string>
     <string name="dialog_log_title">Exporter les journaux</string>
     <string name="dialog_log_choose">Choisissez le mode d\'export des journaux :</string>

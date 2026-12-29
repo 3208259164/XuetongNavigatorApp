@@ -211,7 +211,7 @@
     <string name="dialog_proxy_port">代理端口（如 7890）</string>
     <string name="dialog_proxy_hint">代理用于加速 GitHub 等海外资源；不启用时所有请求直连。</string>
     <string name="dialog_engine_dir_title">自定义 Gopeed 下载目录</string>
-    <string name="dialog_engine_dir_message">Gopeed 只能按真实文件路径落盘，读不了系统文件选择器给的目录。请填一个绝对路径，例如 %1$s/YunX。</string>
+    <string name="dialog_engine_dir_message">Gopeed 只能按真实文件路径落盘，读不了系统文件选择器给的目录。请填一个绝对路径，例如 %1$s/Xuetong。</string>
     <string name="dialog_engine_dir_label">目录路径</string>
     <string name="dialog_log_title">导出日志</string>
     <string name="dialog_log_choose">选择日志导出方式：</string>
