@@ -139,4 +139,27 @@ class VideoLinkParserTest {
         assertEquals("https://cdn.a.com/v.mp4", VideoLinkParser.extractMediaUrl("{\"src\":\"https:\\/\\/cdn.a.com\\/v.mp4\"}", "https://x.com/p"))
         assertEquals("https://x.com/media/a.m3u8", VideoLinkParser.extractMediaUrl("<video src=\"/media/a.m3u8\"></video>", "https://x.com/p"))
     }
+
+    @Test
+    fun csvWithoutHeaderPicksThumb() {
+        // 0.1.113：adultembed 导出没有表头，封面在 iframe 后面两列，以前无表头时不读封面导致列表没图
+        val line = "<iframe src=\"https://adultembed.com/player/embed/38905/\" width=\"640\" height=\"360\"></iframe>|" +
+            "https://adultembed.com/media/thumbnails/webp/pz-38905-f.webp|https://adultembed.com/media/thumbnails/webp/pz-38905-f.webp|" +
+            "YesGirlz - Title|Fishnet|||2351|5|0|0"
+        val s = VideoLinkStream(StringReader(line + "\n" +
+            "<iframe src=\"https://adultembed.com/player/embed/39013/\"></iframe>|https://thumbcdn.com/snaps/81z5pfnm9wfxo75o.jpg|" +
+            "https://thumbcdn.com/snaps/81z5pfnm9wfxo75o.jpg|Second Clip|squirt|||1705|0|0|0\n"))
+        val r = s.nextBatch(10).rows
+        assertEquals(2, r.size)
+        assertEquals("https://adultembed.com/player/embed/38905/", r[0].url)
+        assertEquals("YesGirlz - Title", r[0].title)
+        assertEquals("https://adultembed.com/media/thumbnails/webp/pz-38905-f.webp", r[0].thumb)
+        assertEquals("Second Clip", r[1].title)
+        assertEquals("https://thumbcdn.com/snaps/81z5pfnm9wfxo75o.jpg", r[1].thumb)
+        // 无表头的 片子A,video 这类老格式不能把地址当封面
+        val s2 = VideoLinkStream(StringReader("片子A,https://a.com/v/1.mp4\n"))
+        assertEquals("", s2.nextBatch(10).rows[0].thumb)
+        assertTrue(VideoLinkParser.looksLikeImageUrl("https://thumbcdn.com/snaps/ixywkpwsz57m0y84.jpg"))
+        assertFalse(VideoLinkParser.looksLikeImageUrl("https://adultembed.com/player/embed/38905/"))
+    }
 }

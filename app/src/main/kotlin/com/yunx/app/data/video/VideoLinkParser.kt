@@ -71,6 +71,15 @@ object VideoLinkParser {
             path.endsWith(".mov") || path.endsWith(".ts") || path.endsWith(".mp3")
     }
 
+    /** 像封面图的地址：按后缀认，或路径里含常见封面目录名（无表头 CSV 靠它认封面列） */
+    fun looksLikeImageUrl(url: String): Boolean {
+        val path = runCatching { java.net.URI(url.trim()).path ?: "" }.getOrDefault("").lowercase()
+        if (path.endsWith(".jpg") || path.endsWith(".jpeg") || path.endsWith(".png") || path.endsWith(".webp") ||
+            path.endsWith(".gif") || path.endsWith(".bmp") || path.endsWith(".avif")
+        ) return true
+        return path.contains("/thumb/") || path.contains("thumbnails") || path.contains("/snaps/") || path.contains("/cover/")
+    }
+
     /**
      * 判断一个地址是不是「视频/播放页」而不是影视接口（MacCMS 的 /api.php/provide/vod/ 这类）。
      * 用来把误导入成源的视频行清理回清单，也用来拦住「把视频清单当源导入」。
@@ -296,8 +305,18 @@ object VideoLinkParser {
         }
         if (title.isBlank()) title = hostOf(url)
 
-        val thumb = (if (cols != null && cols.thumbIdx >= 0) cells.getOrNull(cols.thumbIdx) else null)
+        var thumb = (if (cols != null && cols.thumbIdx >= 0) cells.getOrNull(cols.thumbIdx) else null)
             ?.let { urlIn(it) } ?: ""
+        if (thumb.isEmpty() && cols == null) {
+            // 无表头（adultembed 这类导出）：封面列没有列名，从同一行里挑第一个像图片的地址
+            for (cellText in cells) {
+                val u = urlIn(cellText) ?: continue
+                if (u != url && looksLikeImageUrl(u)) {
+                    thumb = u
+                    break
+                }
+            }
+        }
         val dur = (if (cols != null && cols.durIdx >= 0) cells.getOrNull(cols.durIdx) else null)?.trim().orEmpty()
         val groups = if (cols != null) cols.groupIdx.flatMap { i ->
             cleanText(cells.getOrNull(i) ?: "").split('|', ',', '，', ';').map { it.trim() }
